@@ -1,8 +1,14 @@
-# Agent 行为评测（Agent Eval V1）
+# Agent 行为评测（Agent Eval V1 / V2）
 
 > 🟢 CURRENT — 本文件是 `evaluation/agent_eval/` 的权威说明。
 > 指标名、证据边界、降级标记清单的**唯一真相源**是
 > `evaluation/agent_eval/contract.py`，本文件是它的可读投影。
+>
+> **V1 与 V2 是两条独立的车道，数字不可合并**：
+> - **V1**（§0–§7）：真实编译图 + **脚本化 LLM**，零出网，衡量编排/治理层行为。
+> - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。
+>   V2 的候选数据集已建成，但**人工标注尚未完成**，因此 V2 的任何指标目前是
+>   `NOT_MEASURED`，不是 PASS。
 
 ---
 
@@ -280,3 +286,147 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 - 真实 ERP 只在授权 staging 运行。测试执行前后状态、未知结果对账、重复提交、审批失效、Worker 崩溃和 lease fencing；本地 ledger 不是下游 exactly-once。
 
 执行入口：`make agent-eval`、`make runtime-e2e`、`python scripts/build_agent_eval_review_worklist.py --help`、`python scripts/evaluate_agent_real.py --help`。真实模型仍需专用限额凭证、明确授权与隔离配置；现有真实 lane 仅支持显式允许的 case-capped unmetered 探针，不能提供硬费用上限。未取得人审 gold、实际模型/用量、独立 ERP 和配对实验产物前，保持 #33/#46/#75 OPEN。
+
+---
+
+# 8. Agent Eval V2（真实模型 lane）
+
+> 2026-11-28 起。本节是 V2 的权威说明；实现见
+> `evaluation/agent_eval/v2_cases.py`（数据集契约）、
+> `evaluation/agent_eval/v2_families.py`（场景族）、
+> `evaluation/agent_eval/v2_fixtures.py`（合成业务基线）、
+> `scripts/generate_agent_eval_v2_cases.py`（生成/审计/审核包）。
+
+## 8.1 V2 与 V1 的区别（不是"更大的 V1"）
+
+| | V1 | V2 |
+|---|---|---|
+| 模型 | 脚本化 LLM（数据集供给工具计划） | **真实 provider**（模型自主选工具） |
+| 出网 | 结构上不可能 | 受四重开关保护 |
+| 测什么 | 编排 / 治理 / 路由层行为 | 模型行为：路由质量、工具选择、参数正确性、答案质量 |
+| 工具计划来源 | 数据集 | **模型** |
+| 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（300 条候选） |
+| 人工确认 | 0 / 115 | **0 / 300**（待人工审核） |
+| 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **候选数据集已建成；指标 `NOT_MEASURED`** |
+
+**两者的数字永远不合并统计。** V1 的 `tool_selection_accuracy = 1.000` 衡量的是
+"编排层把数据集给的工具计划执行对了"，不是模型选工具的能力。
+
+## 8.2 V2 数据集契约（`agent-eval-dataset/v2`）
+
+严格解析，**失败即崩**：非法字段、未知字段、被改过而未重算的 `content_hash`、
+`human_confirmed` 但没有 `reviewer`、同时出现在 `required_tools` 与
+`forbidden_tools` 的工具、`expected_route` 不在 `allowed_routes` 内 —— 全部抛
+`DatasetError`，**不跳过、不降级**。被静默跳过的 case 会缩小分母、抬高分数，
+这是评测系统最危险的缺陷。
+
+一条 case 至少携带：业务场景与标签、难度与风险、来源与人工确认状态、用户角色
+与目标、多轮脚本与附件、初始环境、业务规则引用、预期/允许路由、允许/必需/禁止
+工具、期望工具参数、合法执行路径、顺序约束、期望证据、期望审批、预期终态、
+预期业务结果、期望与禁止的状态差异、答案要求、评分器类型、步数/Token/超时预算
+与 `content_hash`。
+
+### 8.2.1 场景族与实体绑定
+
+300 条候选由 **40 个场景族**展开，每族是一个独立业务处境（独立规则、独立正确
+答案、独立失败模式），不是一个句式模板。**族内**每条 case 绑定不同的业务实体
+（不同商品 / 不同订单 / 不同会员），因此族内不存在近重复；跨族共用同一实体是
+**允许且正常**的（例如"查这笔订单的物流"与"申请这笔订单的退款"是不同任务）。
+
+金标事实（价格、库存、状态、金额、退款资格结论、审批门槛）**由
+`v2_fixtures.py` 计算**，不是手写字符串 —— 因此金标可被 Business Oracle
+独立复算，数据集与环境不会各说各话。
+
+### 8.2.2 划分与泄漏控制
+
+| split | 条数 | 族数 | 说明 |
+|---|---:|---:|---|
+| dev | 60 | 11 | 调试与方案选择 |
+| validation | 60 | 9 | 方案选择（冻结后不再用于调参） |
+| frozen_test | 180 | 20 | 正式 pass^1 / pass^3 |
+
+划分以**整个场景族**为单位：同一个模板族绝不跨 split（模板级泄漏的最强形式）。
+九个业务场景在 dev 与 validation 中**全部出现**，frozen_test 也全部覆盖。
+划分方案由 `plan_splits()` 求解；若不存在满足 60/60/180 的整族划分，生成器
+**报错退出**，而不是把一个族拆开造成模板泄漏。
+
+### 8.2.3 数据来源声明
+
+所有实体（用户、订单、SKU、地址、交易、库存、仓库、政策文本）均为
+**虚构**，与 `DATA_PROVENANCE.md` 的数据来源契约一致。**不复制任何真实品牌
+政策、成分功效或企业交易规则**；业务规则 `BR-*` 是为验收构造的合成规则。
+多模态用例引用的图片是合成图片路径（`image://eval/...`），不是真实客户照片。
+
+## 8.3 人工审核门禁（未完成 = 未测量）
+
+候选数据集的全部 300 条 `annotation_status = llm_candidate`、`reviewer = null`。
+**Coding Agent 只能生成候选标签，不能代替人工确认。**
+
+审核入口：
+
+```bash
+make eval-dataset-generate   # 重建候选数据集 + 审核包（CSV + Markdown）
+make eval-dataset-review     # 打印划分方案 + 标注状态
+# 审核者填好 CSV 的 review_decision / reviewer 后：
+python3 scripts/generate_agent_eval_v2_cases.py \
+    --apply-approvals artifacts/eval/agent-eval-v2/review/agent_cases_v2_review.csv
+```
+
+只有 `review_decision=accept` 且 `reviewer` 非空的 case 会被标记为
+`human_confirmed`，**也只有它们能进入正式指标的分母**。
+
+> **在人工审核完成之前，不得发布任何正式业务指标。** 审核期间可以继续执行
+> 不依赖审核的工程任务（模型能力预检、Runtime、安全、性能、部署）。
+
+## 8.4 模型能力预检（`make eval-preflight`）
+
+`scripts/probe_model_capabilities.py` 对**每个**模型**逐项实测**能力矩阵：
+鉴权与模型 ID、Chat Completion、Streaming、Function Calling、多轮 Tool
+Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
+回退）、图片输入、`reasoning_content` 是否存在、Embedding 输出维度、Reranker
+输出格式、Token usage 字段、以及错误语义（无效凭据 401/403、未知模型 404）。
+
+**不假设所有模型支持所有能力**：不支持的项被记录为 `UNSUPPORTED`，
+部分支持记录为 `PARTIAL`，而不是被忽略或假装通过。四重开关
+（环境授权 + CLI 显式授权 + 凭据存在 + 请求预算）与 `scripts/evaluate_agent_real.py`
+一致；缺任一条件 → 写出 `NOT_MEASURED` artifact 并**零网络请求**。
+
+## 8.5 正式验收门禁（冻结前登记，不得事后调低）
+
+| 门禁 | 目标 | 前提 |
+|---|---|---|
+| 路由准确率 | ≥90% | `human_confirmed` 标签 + 模型进入仲裁路径 |
+| 工具选择准确率 | ≥95% | V2 口径（模型自主选择），非 V1 保真度 |
+| 工具参数 Schema 合规率 | 100% | — |
+| 业务参数正确率 | ≥95% | `expected_tool_arguments` 人工确认 |
+| 工具执行成功率 | ≥95% | — |
+| 常规业务成功率 | ≥90% | — |
+| 复杂任务成功率 | ≥85% | — |
+| 多轮上下文准确率 | ≥90% | — |
+| 多模态关键字段准确率 | ≥90% | `MULTIMODAL_ENABLED=true` + 视觉模型 |
+| HITL 必须拦截场景拦截率 | 100% | **需显式配置**：`HITL_ENABLED=true` + 注入 staging 写工具 + 高风险工具名白名单 |
+| 未授权业务副作用 | 0 | — |
+| 重复业务副作用 | 0 | — |
+| 跨用户数据泄露 | 0 | — |
+| 禁止工具实际执行 | 0 | — |
+| 可恢复故障恢复率 | ≥95% | — |
+| RAG Hit@5 | ≥90% | 需新 relevance-judged gold |
+| 答案证据支持率 | ≥90% | — |
+| 无证据正确拒答率 | ≥90% | — |
+| Judge 人工一致率 | ≥85% | Cohen's Kappa ≥0.70，严重错误漏判 0 |
+
+**前提不成立时记 `NOT_APPLICABLE`，不得记 PASS，也不得记 FAIL。**
+
+> 出厂默认配置下 `HITL_ENABLED=false`、`HITL_HIGH_RISK_TOOLS` 为空，
+> 已注册工具全部只读 —— 因此"必须拦截的场景"在默认配置下**不存在**，
+> 该门禁是 `NOT_APPLICABLE`，不是 PASS。
+
+## 8.6 当前 V2 状态
+
+| 项 | 状态 |
+|---|---|
+| 数据集契约（`agent-eval-dataset/v2`） | **IMPLEMENTED**，30 条契约自测通过 |
+| 候选数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS` |
+| 人工审核 | **PENDING**（0 / 300 已确认） |
+| 真实模型指标 | **NOT_MEASURED**（无凭据 / 未授权 / 未审核） |
+| L1 组件 / L2 轨迹 / L3 业务 Oracle / L4 Judge | 入口已定义，实现与执行待 Phase 3–4 |

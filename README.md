@@ -156,6 +156,17 @@ make runtime-e2e       # 需要真实 PostgreSQL + Redis；缺失时失败，不
 make runtime-chaos     # 真实依赖的 worker crash/recovery 场景
 ```
 
+Agent Eval V2（真实 provider 车道，与上面的脚本化 V1 分开统计）：
+
+```bash
+make eval-dataset-generate   # 重建 300 条候选数据集 + 人工审核包
+make eval-dataset-audit      # 数据集契约审计（配额/划分/模板泄漏/近重复）
+make eval-preflight          # 模型 API 能力预检（默认 NOT_MEASURED；需凭据 + 显式授权）
+```
+
+V2 的候选数据集已建成，但**人工标注尚未完成**，因此 V2 的任何业务指标目前是
+`NOT_MEASURED`，不是达标。详见 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
+
 ## 文档与工程阅读路线
 
 | 时间 | 阅读入口 |
@@ -206,7 +217,7 @@ customer-service-ai-agent/
 - 实际 ERP 写操作、生产多副本与容量、真实 provider 质量、独立人工金标、坐席通知/SLA 和历史会话 provenance 尚未全部验收；分项状态见 [Production Readiness](docs/production-readiness.md)。
 - Run delivery 是 at-least-once；本地 CAS/ledger 不代表外部系统 exactly-once。MCP/A2A 不是安全边界；工业集成须使用批准目录、TLS 信任与凭证。
 
-持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；公开软件 release 历史与最新版本以 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases) 实时元数据为准，变更历史见 tag 与[变更日志](docs/reports/releases/changelog.md)。Runtime version 与 Release/API version 独立管理；软件 release 不代表生产验收。
+持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.0.1`；Runtime version 与 Release/API version 独立管理。
 
 ## License
 

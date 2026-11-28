@@ -166,6 +166,38 @@
   而 run 报成功。修复 + 真实图回归见
   `tests/unit/test_hitl_real_graph_gate.py`。
 
+## Agent 行为评测（Agent Eval V2，2026-11-28 启动）
+
+- V1（脚本化 LLM）与 **V2（真实 provider）** 是两条独立车道，指标**不合并**；
+  V1 当前 `INCONCLUSIVE`（`route_accuracy` `NOT_MEASURED`，n=0/0）。
+- **V2 数据集契约已实现**（`agent-eval-dataset/v2`）：严格解析，非法字段 /
+  未知字段 / 未重算的 `content_hash` / 无 `reviewer` 的 `human_confirmed` 全部
+  fail-closed，不跳过、不降级。契约自测见
+  `pytest -q tests/unit/test_agent_eval_v2_dataset.py`。
+- **候选数据集已建成**：`tests/eval/agent_cases_v2.jsonl`，**300 条** / **40 个
+  场景族** / 划分 `dev 60 + validation 60 + frozen_test 180`；
+  九个业务场景在三个 split 中全部覆盖；划分以**整个族**为单位，模板不跨 split。
+- 金标事实（价格、库存、状态、金额、退款资格、审批门槛）由
+  `evaluation/agent_eval/v2_fixtures.py` **计算**得出，因此可被 Business Oracle
+  独立复算；实体全部虚构，符合 `DATA_PROVENANCE.md`。
+- **人工确认 0 / 300**：全部 `llm_candidate`。**Coding Agent 不能代替人工确认**；
+  在审核完成前**不得发布任何正式业务指标**，V2 指标当前是 `NOT_MEASURED`。
+  审核入口：`make eval-dataset-generate` → 填
+  `artifacts/eval/agent-eval-v2/review/agent_cases_v2_review.csv` →
+  `python3 scripts/generate_agent_eval_v2_cases.py --apply-approvals <csv>`。
+- **模型能力预检入口已实现**：`make eval-preflight`
+  （`scripts/probe_model_capabilities.py`）对每个模型逐项实测鉴权 / chat /
+  stream / function calling / 多轮 tool message / structured output / 图片 /
+  `reasoning_content` / embedding 维度 / reranker 格式 / usage / 错误语义；
+  不支持的能力记 `UNSUPPORTED`，不假设全部支持。缺凭据或缺显式授权 → 零外网
+  请求 + `NOT_MEASURED` artifact。
+- **正式门禁契约已冻结**（见
+  [agent-evaluation.md](agent-evaluation.md) §8.5），**不得事后调低**。其中
+  "HITL 必须拦截场景拦截率 100%" 在出厂默认配置下（`HITL_ENABLED=false`、
+  `HITL_HIGH_RISK_TOOLS` 为空、已注册工具全只读）**没有可拦截的场景**，因此
+  是 `NOT_APPLICABLE`，不是 PASS。
+- 说明见 [Agent Eval 参考](agent-evaluation.md) §8。
+
 ## RAG 评测（gold 数据集状态）
 
 - **649 全量正式指标：NOT_VERIFIED，不得对外发布**（见上「RAG evaluation」节）。
