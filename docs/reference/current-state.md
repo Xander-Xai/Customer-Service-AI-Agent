@@ -196,6 +196,19 @@
   "HITL 必须拦截场景拦截率 100%" 在出厂默认配置下（`HITL_ENABLED=false`、
   `HITL_HIGH_RISK_TOOLS` 为空、已注册工具全只读）**没有可拦截的场景**，因此
   是 `NOT_APPLICABLE`，不是 PASS。
+- **Phase 1 模型能力预检已实测（2026-11-28，真实 provider）**：能力矩阵见
+  [Agent Eval 参考](agent-evaluation.md) §8.4.1。两条直接影响验收设计的结论：
+  (a) `Qwen/Qwen3-VL-8B-Instruct` **不能用于工具调用路径**（带 `tools` 的请求返回
+  HTTP 200 但内容为空、`tool_calls` 为 null），因此混合路由方案必须把工具执行放在
+  Thinking 模型上；(b) provider 默认开启 Qwen3 的"混合思考"通道（实测 30.97s /
+  340 completion tokens，关闭后 4.05s / 20 tokens，且答案全部落在
+  `reasoning_content` 通道上导致 **SSE 整段静默**）—— 仓库已新增
+  `LLM_THINKING_DISABLED_MODELS`（逐模型 id 下发）修复。
+- **凭据存放**：`secrets/provider.env`（git 忽略，永不提交）；默认 lane 的
+  `.env`/`.env.test` **必须保持占位凭据**（`tests/unit/test_offline_lane_contract.py`
+  断言占位串不是出网许可）。评测入口在环境变量缺失时自动加载该文件。
+- **出网前提**：本机需要经代理出网，因此验收环境设置 `LLM_HTTPX_TRUST_ENV=true`；
+  仓库默认仍是 `false`（直连，避免机器级代理静默截获 provider 流量）。
 - 说明见 [Agent Eval 参考](agent-evaluation.md) §8。
 
 ## RAG 评测（gold 数据集状态）

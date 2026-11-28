@@ -320,6 +320,43 @@ SLA_ALERT_COOLDOWN = _int_env("SLA_ALERT_COOLDOWN", 300)
 # ===== 模型熔断器配置（v3.2 新增）=====
 CIRCUIT_BREAKER_FAIL_THRESHOLD = _int_env("CIRCUIT_BREAKER_FAIL_THRESHOLD", 5)
 CIRCUIT_BREAKER_RECOVERY_TIME = _int_env("CIRCUIT_BREAKER_RECOVERY_TIME", 60)
+#: Whether the LLM HTTP client honours the ambient proxy environment.
+#:
+#: The repository deliberately refuses **ambient** proxies: every outbound
+#: client is created with ``trust_env=False`` so that a machine-level
+#: ``HTTP_PROXY`` can never silently intercept provider traffic. That default
+#: is preserved.
+#:
+#: Some deployment environments (including the acceptance sandbox) require an
+#: HTTP proxy for outbound HTTPS; there, a *direct* connection simply cannot
+#: be established and every provider call fails with a connect timeout. This
+#: switch exists for those environments: it is opt-in, explicit and
+#: auditable, and it defaults to the historical behaviour.
+LLM_HTTPX_TRUST_ENV = os.getenv("LLM_HTTPX_TRUST_ENV", "false").strip().lower() == "true"
+
+#: Model ids for which the provider's hybrid-thinking switch is sent as
+#: ``enable_thinking=false``.
+#:
+#: SiliconFlow turns thinking **ON by default** for the Qwen3 family and for
+#: Xing4.1: every call then costs ~11-31s and several hundred completion
+#: tokens, and the whole answer arrives on the ``reasoning_content`` channel
+#: (``llm/client.py`` yields only ``delta.content``, so the SSE path stays
+#: silent for the entire reasoning phase).
+#:
+#: The parameter is **rejected with HTTP 400** ("current model does not
+#: support parameter `enable_thinking`") by Qwen3-VL-8B-Instruct and by the
+#: Thinking family, so it is configured **per model id** and never sent
+#: globally. Every id listed here was verified by the capability preflight
+#: (``scripts/probe_model_capabilities.py``).
+LLM_THINKING_DISABLED_MODELS: tuple[str, ...] = tuple(
+    model.strip()
+    for model in os.getenv(
+        "LLM_THINKING_DISABLED_MODELS",
+        "Qwen/Qwen3-8B,XingChenAGI/Xing4.1-Preview",
+    ).split(",")
+    if model.strip()
+)
+
 LLM_ROUTER_TIMEOUT = _float_env(
     "LLM_ROUTER_TIMEOUT", 4.0
 )  # v4.3: 从 8s 降至 4s，配合熔断器快速 fallback

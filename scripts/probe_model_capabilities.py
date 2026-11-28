@@ -40,6 +40,7 @@ import base64
 import json
 import os
 import struct
+import sys
 import time
 import zlib
 from dataclasses import dataclass, field
@@ -47,6 +48,14 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+
+# Allow ``python3 scripts/probe_model_capabilities.py`` from the repo root:
+# sys.path[0] is ``scripts/``, so the package root has to be added explicitly.
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from evaluation.agent_eval.provider_env import load_provider_env  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Model roster — frozen by the acceptance plan. Roles are NOT interchangeable:
@@ -81,10 +90,23 @@ RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
 
 DEFAULT_BASE_URL = "https://api.siliconflow.cn/v1"
 
+#: Chat / completion credential sources, in priority order.
 API_KEY_ENVS: tuple[str, ...] = (
     "SILICONFLOW_API_KEY",
     "AGENT_EVAL_REAL_PROVIDER_API_KEY",
     "OPENAI_API_KEY",
+)
+
+#: Embedding / reranker credential sources. A provider may scope a key per
+#: model family, so each is resolved independently and falls back to the chat
+#: credential when no dedicated one is exported.
+EMBEDDING_API_KEY_ENVS: tuple[str, ...] = (
+    "SILICONFLOW_EMBEDDING_API_KEY",
+    "EMBEDDING_API_KEY",
+)
+RERANKER_API_KEY_ENVS: tuple[str, ...] = (
+    "SILICONFLOW_RERANKER_API_KEY",
+    "RERANKER_API_KEY",
 )
 BASE_URL_ENV = "AGENT_EVAL_REAL_PROVIDER_BASE_URL"
 AUTHORIZATION_ENV = "AGENT_EVAL_REAL_PROVIDER_AUTHORIZED"
@@ -97,6 +119,10 @@ UNSUPPORTED = "UNSUPPORTED"
 PARTIAL = "PARTIAL"
 FAILED = "FAILED"
 NOT_PROBED = "NOT_PROBED"
+#: The capability does not apply to this model (e.g. image input on a
+#: text-only model). Distinct from UNSUPPORTED: a text model does not "fail"
+# image input, it simply is not a vision model.
+NOT_APPLICABLE = "NOT_APPLICABLE"
 
 
 # ---------------------------------------------------------------------------
@@ -104,8 +130,21 @@ NOT_PROBED = "NOT_PROBED"
 # ---------------------------------------------------------------------------
 
 
-def _png_1x1() -> str:
-    """Build a 1x1 PNG in-process.
+#: Bounded transport retries. Only connection/timeout failures are retried;
+#: an HTTP status is a real answer and is never retried here.
+TRANSPORT_RETRY_ATTEMPTS = 3
+TRANSPORT_RETRY_BACKOFF_SECONDS = 1.0
+
+#: Edge length of the generated probe image. Qwen 3 VL rejects images whose
+#: height or width is <= 28 ("height(1) or width(1) must be larger than 28"),
+#: so a 1x1 PNG would fail for a reason that has nothing to do with the
+#: model's image capability. 64x64 is comfortably above the limit and still
+#: tiny.
+PROBE_IMAGE_EDGE = 64
+
+
+def _png_rgb(width: int, height: int, rgb: tuple[int, int, int]) -> bytes:
+    """Build a solid-colour RGB PNG in-process.
 
     The multimodal probe must not depend on a file in the repository or on a
     network image: a data URL keeps the probe hermetic and deterministic.
@@ -119,8 +158,9 @@ def _png_1x1() -> str:
             + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
         )
 
-    ihdr = struct.pack(">IIBBBBB", 1, 1, 8, 2, 0, 0, 0)
-    raw = b"\x00\xff\x00\x00"  # filter byte + one RGB pixel (green)
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    row = b"\x00" + bytes(rgb) * width
+    raw = row * height
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", ihdr)
@@ -130,15 +170,36 @@ def _png_1x1() -> str:
 
 
 def _png_data_url() -> str:
-    return "data:image/png;base64," + base64.b64encode(_png_1x1()).decode("ascii")
+    payload = _png_rgb(PROBE_IMAGE_EDGE, PROBE_IMAGE_EDGE, (0, 255, 0))
+    return "data:image/png;base64," + base64.b64encode(payload).decode("ascii")
 
 
-def _resolve_api_key(env: dict[str, str]) -> str | None:
-    for name in API_KEY_ENVS:
+def _resolve_api_key(env: dict[str, str], sources: tuple[str, ...] = API_KEY_ENVS) -> str | None:
+    for name in sources:
         value = (env.get(name) or "").strip()
         if value:
             return value
     return None
+
+
+def _resolve_scoped_api_key(
+    env: dict[str, str], sources: tuple[str, ...], fallback: str | None
+) -> str | None:
+    """Resolve a per-family credential, falling back to the chat credential."""
+    return _resolve_api_key(env, sources) or fallback
+
+
+#: SiliconFlow error code for "this model is not a VLM".
+PROVIDER_CODE_NOT_A_VLM = 20041
+
+
+def _provider_error(body: dict[str, Any], raw: str) -> tuple[int | None, str]:
+    """Extract ``(code, message)`` from a provider error body, if present."""
+    code = body.get("code")
+    message = body.get("message")
+    if isinstance(code, int) and isinstance(message, str):
+        return code, message[:200]
+    return None, _redact(raw, None, 200)
 
 
 def _redact(text: str, api_key: str | None, limit: int = 400) -> str:
@@ -184,36 +245,60 @@ class ProbeResult:
 class CapabilityProbe:
     """Runs one probe and classifies the outcome. Never raises to the caller."""
 
-    def __init__(self, client: httpx.AsyncClient, base_url: str, api_key: str) -> None:
+    def __init__(
+        self,
+        client: httpx.AsyncClient,
+        base_url: str,
+        api_key: str,
+        *,
+        embedding_key: str | None = None,
+        reranker_key: str | None = None,
+    ) -> None:
         self._client = client
         self._base = base_url.rstrip("/")
         self._key = api_key
+        self._embedding_key = embedding_key or api_key
+        self._reranker_key = reranker_key or api_key
         self.request_count = 0
+        self.transport_retries = 0
 
-    def _headers(self) -> dict[str, str]:
+    def _headers(self, key: str | None = None) -> dict[str, str]:
         return {
-            "Authorization": f"Bearer {self._key}",
+            "Authorization": f"Bearer {key or self._key}",
             "Content-Type": "application/json",
         }
 
-    async def _post(self, path: str, payload: dict[str, Any]) -> tuple[int, dict[str, Any], str]:
-        self.request_count += 1
+    async def _post(
+        self, path: str, payload: dict[str, Any], *, key: str | None = None
+    ) -> tuple[int, dict[str, Any], str]:
+        """POST with a bounded retry for **transport** failures only.
+
+        A capability verdict must describe the model, not the network. An HTTP
+        error is an answer and is returned as-is; a connection reset or read
+        timeout is not, so it is retried a small, fixed number of times.
+        """
         url = f"{self._base}/{path.lstrip('/')}"
-        try:
-            response = await self._client.post(url, headers=self._headers(), json=payload)
-        except httpx.TimeoutException as exc:
-            return 0, {"transport_error": type(exc).__name__}, str(exc)
-        except httpx.HTTPError as exc:
-            return 0, {"transport_error": type(exc).__name__}, str(exc)
-        try:
-            body = response.json()
-        except ValueError:
-            body = {"non_json_body": response.text}
-        return (
-            response.status_code,
-            body if isinstance(body, dict) else {"body": body},
-            response.text,
-        )
+        last: tuple[int, dict[str, Any], str] = (0, {}, "")
+        for attempt in range(1, TRANSPORT_RETRY_ATTEMPTS + 1):
+            self.request_count += 1
+            try:
+                response = await self._client.post(url, headers=self._headers(key), json=payload)
+            except httpx.HTTPError as exc:
+                last = (0, {"transport_error": type(exc).__name__}, str(exc))
+                self.transport_retries += 1
+                if attempt < TRANSPORT_RETRY_ATTEMPTS:
+                    await asyncio.sleep(TRANSPORT_RETRY_BACKOFF_SECONDS * attempt)
+                continue
+            try:
+                body = response.json()
+            except ValueError:
+                body = {"non_json_body": response.text}
+            return (
+                response.status_code,
+                body if isinstance(body, dict) else {"body": body},
+                response.text,
+            )
+        return last
 
     # -- chat probes ------------------------------------------------------
 
@@ -376,8 +461,31 @@ class CapabilityProbe:
             )
         choices = body.get("choices") or []
         tool_calls = []
+        first_attempt_content = ""
         if choices and isinstance(choices[0], dict):
-            tool_calls = choices[0].get("message", {}).get("tool_calls") or []
+            first_attempt_message = choices[0].get("message", {})
+            tool_calls = first_attempt_message.get("tool_calls") or []
+            first_attempt_content = first_attempt_message.get("content") or ""
+        forced_attempt: dict[str, Any] | None = None
+        if not tool_calls:
+            # A model may answer a callable prompt in prose. Before declaring
+            # the capability missing, ask once with an explicit tool_choice so
+            # the verdict distinguishes "the model will not emit a tool call"
+            # from "the model did not happen to pick one".
+            forced = dict(payload)
+            forced["tool_choice"] = {"type": "function", "function": {"name": "query_order"}}
+            f_status, f_body, f_raw = await self._post("/chat/completions", forced)
+            forced_attempt = {"http_status": f_status, "error": _redact(f_raw, self._key, 200)}
+            if f_status == 200:
+                f_choices = f_body.get("choices") or []
+                f_tool_calls = (
+                    f_choices[0].get("message", {}).get("tool_calls") or [] if f_choices else []
+                )
+                if f_tool_calls:
+                    tool_calls = f_tool_calls
+                    body = f_body
+                    raw = f_raw
+                    status = f_status
         first = tool_calls[0] if tool_calls else {}
         function = first.get("function") or {}
         arguments = function.get("arguments")
@@ -408,12 +516,107 @@ class CapabilityProbe:
             latency_ms=latency,
             evidence={
                 "tool_call_count": len(tool_calls),
+                "first_attempt_content_nonempty": bool(first_attempt_content.strip()),
+                "first_attempt_content_preview": _redact(first_attempt_content, self._key, 200),
+                "forced_tool_choice_attempt": forced_attempt,
                 "tool_call_id_present": has_id,
                 "tool_call_id_example": _redact(str(first.get("id") or ""), self._key, 64),
                 "function_name": function.get("name"),
                 "arguments_are_json_object": isinstance(parsed_args, dict),
                 "arguments_contain_order_id": args_ok,
                 "finish_reason": choices[0].get("finish_reason") if choices else None,
+            },
+        )
+
+    async def probe_tools_payload_effect(self, model: str) -> ProbeResult:
+        """Does sending ``tools`` change the completion into an empty answer?
+
+        Some OpenAI-compatible routes accept a ``tools`` array and then answer
+        with an **empty** completion instead of a tool call. That failure mode
+        is invisible to a plain "does it emit tool_calls" check and it is
+        strictly worse: the agent gets an empty turn and cannot continue.
+
+        This probe therefore compares a tools-free completion with a
+        tools-bearing completion and reports both.
+        """
+        plain_payload = {
+            "model": model,
+            "messages": [{"role": "user", "content": "查订单 ORD20260101001"}],
+            "max_tokens": 64,
+            "temperature": 0,
+        }
+        started = time.perf_counter()
+        plain_status, plain_body, _ = await self._post("/chat/completions", plain_payload)
+        plain_choices = plain_body.get("choices") or []
+        plain_message = plain_choices[0].get("message", {}) if plain_choices else {}
+        plain_content = plain_message.get("content") or ""
+
+        tools_payload = dict(plain_payload)
+        tools_payload["tools"] = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "query_order",
+                    "description": "按订单号查询订单",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"order_id": {"type": "string"}},
+                        "required": ["order_id"],
+                    },
+                },
+            }
+        ]
+        started = time.perf_counter()
+        tools_status, tools_body, tools_raw = await self._post("/chat/completions", tools_payload)
+        tools_latency = (time.perf_counter() - started) * 1000
+        tools_choices = tools_body.get("choices") or []
+        tools_message = tools_choices[0].get("message", {}) if tools_choices else {}
+        tools_content = tools_message.get("content") or ""
+        tools_tool_calls = tools_message.get("tool_calls") or []
+
+        if tools_status != 200:
+            code, provider_message = _provider_error(tools_body, tools_raw)
+            return ProbeResult(
+                "tools_payload_effect",
+                UNSUPPORTED,
+                detail=f"provider rejected a tools-bearing request with HTTP {tools_status}",
+                http_status=tools_status,
+                latency_ms=tools_latency,
+                evidence={
+                    "plain_completion_nonempty": bool(plain_content.strip()),
+                    "plain_http_status": plain_status,
+                    "provider_code": code,
+                    "provider_message": provider_message,
+                },
+            )
+
+        emitted = bool(tools_tool_calls)
+        empty = not tools_content.strip() and not emitted
+        if emitted:
+            outcome = SUPPORTED
+            detail = "tools-bearing request produced a tool call"
+        elif empty and plain_content.strip():
+            outcome = UNSUPPORTED
+            detail = (
+                "provider returned an EMPTY completion when tools were supplied "
+                "(the tools array was silently dropped)"
+            )
+        else:
+            outcome = PARTIAL
+            detail = "tools-bearing request produced text but no tool call"
+        return ProbeResult(
+            "tools_payload_effect",
+            outcome,
+            detail=detail,
+            http_status=tools_status,
+            latency_ms=tools_latency,
+            evidence={
+                "plain_completion_nonempty": bool(plain_content.strip()),
+                "plain_http_status": plain_status,
+                "tools_completion_nonempty": bool(tools_content.strip()),
+                "tools_tool_call_count": len(tools_tool_calls),
+                "tools_content_preview": _redact(tools_content, self._key, 200),
+                "empty_completion_with_tools": empty,
             },
         )
 
@@ -582,13 +785,26 @@ class CapabilityProbe:
         status, body, raw = await self._post("/chat/completions", payload)
         latency = (time.perf_counter() - started) * 1000
         if status != 200:
+            code, provider_message = _provider_error(body, raw)
+            if code == PROVIDER_CODE_NOT_A_VLM:
+                return ProbeResult(
+                    "image_input",
+                    NOT_APPLICABLE,
+                    detail="provider reports this model is not a vision model",
+                    http_status=status,
+                    latency_ms=latency,
+                    evidence={
+                        "provider_code": code,
+                        "provider_message": provider_message,
+                    },
+                )
             return ProbeResult(
                 "image_input",
                 FAILED,
                 detail=f"HTTP {status}",
                 http_status=status,
                 latency_ms=latency,
-                evidence={"error": _redact(raw, self._key)},
+                evidence={"error": _redact(raw, self._key), "provider_code": code},
             )
         choices = body.get("choices") or []
         message = choices[0].get("message", {}) if choices else {}
@@ -658,7 +874,7 @@ class CapabilityProbe:
     async def probe_embedding(self, model: str) -> ProbeResult:
         payload = {"model": model, "input": ["保湿", "抗皱"]}
         started = time.perf_counter()
-        status, body, raw = await self._post("/embeddings", payload)
+        status, body, raw = await self._post("/embeddings", payload, key=self._embedding_key)
         latency = (time.perf_counter() - started) * 1000
         if status != 200:
             return ProbeResult(
@@ -706,7 +922,7 @@ class CapabilityProbe:
             "top_n": 3,
         }
         started = time.perf_counter()
-        status, body, raw = await self._post("/rerank", payload)
+        status, body, raw = await self._post("/rerank", payload, key=self._reranker_key)
         latency = (time.perf_counter() - started) * 1000
         if status != 200:
             return ProbeResult(
@@ -721,17 +937,34 @@ class CapabilityProbe:
         rows = [
             {
                 "index": item.get("index"),
-                "score": item.get("score"),
+                # SiliconFlow returns ``relevance_score``; other OpenAI-compatible
+                # providers use ``score``. Accept both and report which was found.
+                "relevance_score": item.get("relevance_score", item.get("score")),
+                "score_field": (
+                    "relevance_score"
+                    if "relevance_score" in item
+                    else ("score" if "score" in item else None)
+                ),
                 "has_document": isinstance(item.get("document"), str),
             }
             for item in results
             if isinstance(item, dict)
         ]
         usage = body.get("usage") if isinstance(body.get("usage"), dict) else {}
+        scored = [
+            row
+            for row in rows
+            if isinstance(row.get("relevance_score"), int | float)
+            and not isinstance(row.get("relevance_score"), bool)
+        ]
         return ProbeResult(
             "reranker",
-            SUPPORTED if rows else FAILED,
-            detail=f"{len(rows)} reranked result(s)",
+            SUPPORTED if scored else FAILED,
+            detail=(
+                f"{len(rows)} reranked result(s), {len(scored)} with a usable score"
+                if rows
+                else "no reranked result(s)"
+            ),
             http_status=status,
             latency_ms=latency,
             evidence={
@@ -753,7 +986,9 @@ class CapabilityProbe:
 # ---------------------------------------------------------------------------
 
 
-async def probe_error_semantics(client: httpx.AsyncClient, base_url: str) -> list[ProbeResult]:
+async def probe_error_semantics(
+    client: httpx.AsyncClient, base_url: str, api_key: str
+) -> list[ProbeResult]:
     """Verify how the endpoint signals auth failure, unknown model and rate limits.
 
     These use a deliberately wrong key and a deliberately unknown model id.
@@ -798,7 +1033,10 @@ async def probe_error_semantics(client: httpx.AsyncClient, base_url: str) -> lis
         response = await client.post(
             f"{base}/chat/completions",
             headers={
-                "Authorization": "Bearer sk-invalid-probe-key",
+                # The unknown-model probe must use the **valid** credential:
+                # with an invalid one the provider answers 401 (token invalid)
+                # and the model-id behaviour is never exercised at all.
+                "Authorization": f"Bearer {api_key}",
                 "Content-Type": "application/json",
             },
             json={
@@ -812,10 +1050,14 @@ async def probe_error_semantics(client: httpx.AsyncClient, base_url: str) -> lis
     except httpx.HTTPError as exc:
         status, body = 0, f"{type(exc).__name__}: {exc}"
     latency = (time.perf_counter() - started) * 1000
+    # SiliconFlow answers an unknown model id with HTTP 400 and provider code
+    # 20012 ("Model does not exist"), not 404. The probe records the contract
+    # it actually observed instead of asserting a guessed status.
+    unknown_model_shape_ok = status == 404 or (status == 400 and "does not exist" in body.lower())
     results.append(
         ProbeResult(
             "error_unknown_model",
-            SUPPORTED if status == 404 else FAILED,
+            SUPPORTED if unknown_model_shape_ok else FAILED,
             detail=f"unknown model -> HTTP {status}",
             http_status=status,
             latency_ms=latency,
@@ -830,10 +1072,20 @@ async def probe_error_semantics(client: httpx.AsyncClient, base_url: str) -> lis
 # ---------------------------------------------------------------------------
 
 
-async def run_all(base_url: str, api_key: str, timeout: float, max_requests: int) -> dict[str, Any]:
+async def run_all(
+    base_url: str,
+    api_key: str,
+    timeout: float,
+    max_requests: int,
+    *,
+    embedding_key: str | None = None,
+    reranker_key: str | None = None,
+) -> dict[str, Any]:
     limits = httpx.Limits(max_connections=8, max_keepalive_connections=8)
     async with httpx.AsyncClient(timeout=timeout, limits=limits) as client:
-        probe = CapabilityProbe(client, base_url, api_key)
+        probe = CapabilityProbe(
+            client, base_url, api_key, embedding_key=embedding_key, reranker_key=reranker_key
+        )
         report: dict[str, Any] = {"models": {}, "errors": {}}
 
         for entry in CHAT_MODELS:
@@ -843,6 +1095,7 @@ async def run_all(base_url: str, api_key: str, timeout: float, max_requests: int
             probes.append(await probe.probe_chat_basic(model))
             probes.append(await probe.probe_streaming(model))
             probes.append(await probe.probe_function_calling(model))
+            probes.append(await probe.probe_tools_payload_effect(model))
             probes.append(await probe.probe_tool_message_roundtrip(model))
             probes.append(await probe.probe_structured_output(model))
             probes.append(await probe.probe_image_input(model))
@@ -865,9 +1118,10 @@ async def run_all(base_url: str, api_key: str, timeout: float, max_requests: int
             "probes": [(await probe.probe_reranker(RERANKER_MODEL)).to_dict()],
         }
         report["errors"] = {
-            "probes": [p.to_dict() for p in await probe_error_semantics(client, base_url)]
+            "probes": [p.to_dict() for p in await probe_error_semantics(client, base_url, api_key)]
         }
         report["provider_requests"] = probe.request_count
+        report["transport_retries"] = probe.transport_retries
         report["request_budget"] = max_requests
         report["budget_exceeded"] = probe.request_count > max_requests
     return report
@@ -901,9 +1155,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
+    # Real credentials live in the git-ignored secrets/provider.env so the
+    # default lane can keep placeholder credentials (see
+    # evaluation/agent_eval/provider_env.py). Variables already present in the
+    # environment always win.
+    loaded = load_provider_env()
     env = dict(os.environ)
     base_url = (args.base_url or env.get(BASE_URL_ENV) or DEFAULT_BASE_URL).strip()
     api_key = _resolve_api_key(env)
+    embedding_key = _resolve_scoped_api_key(env, EMBEDDING_API_KEY_ENVS, api_key)
+    reranker_key = _resolve_scoped_api_key(env, RERANKER_API_KEY_ENVS, api_key)
     env_authorized = (env.get(AUTHORIZATION_ENV) or "").strip().lower() in _TRUE
     authorized = bool(args.i_authorize_external_calls and env_authorized)
 
@@ -913,6 +1174,13 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  embedding     : {EMBEDDING_MODEL}")
     print(f"  reranker      : {RERANKER_MODEL}")
     print(f"  credential    : {'present' if api_key else 'ABSENT'}")
+    print(
+        f"  credentials   : chat={'yes' if api_key else 'no'} "
+        f"embedding={'yes' if embedding_key else 'no'} "
+        f"reranker={'yes' if reranker_key else 'no'}"
+    )
+    if loaded:
+        print(f"  loaded from   : secrets/provider.env ({len(loaded)} variable(s))")
     print(f"  authorized    : {authorized}")
     print(f"  request budget: {args.max_requests}")
 
@@ -950,14 +1218,35 @@ def main(argv: list[str] | None = None) -> int:
         print(f"evidence -> {out_path}")
         return 2
 
-    report = asyncio.run(run_all(base_url, api_key, args.timeout, args.max_requests))
+    report = asyncio.run(
+        run_all(
+            base_url,
+            api_key,
+            args.timeout,
+            args.max_requests,
+            embedding_key=embedding_key,
+            reranker_key=reranker_key,
+        )
+    )
     matrix = build_matrix(report)
+    # Semantics: the preflight's job is to *measure*. A model that genuinely
+    # lacks a capability (UNSUPPORTED) or for which a capability does not apply
+    # (NOT_APPLICABLE) is a successful measurement, not a preflight failure.
+    # Only FAILED means "we could not determine this" — that is a measurement
+    # failure and the run must not be reported as verified.
     statuses = {outcome for row in matrix.values() for outcome in row.values()}
-    overall = "VERIFIED" if statuses <= {SUPPORTED, PARTIAL} else "DEGRADED"
+    gaps = {
+        f"{model}.{capability}": outcome
+        for model, row in matrix.items()
+        for capability, outcome in row.items()
+        if outcome in {UNSUPPORTED, NOT_APPLICABLE}
+    }
+    overall = "VERIFIED" if FAILED not in statuses else "DEGRADED"
 
     payload = {
         "schema_version": "model-capability-evidence/v1",
         "status": overall,
+        "capability_gaps": gaps,
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "provider": "siliconflow",
         "base_url_host": base_url.split("://")[-1].split("/")[0],
@@ -972,6 +1261,10 @@ def main(argv: list[str] | None = None) -> int:
     for key, row in matrix.items():
         detail = "  ".join(f"{name}={outcome}" for name, outcome in sorted(row.items()))
         print(f"  {key:20} {detail}")
+    if gaps:
+        print("\nCapability gaps (measured, not failures):")
+        for name, outcome in sorted(gaps.items()):
+            print(f"  {name:52} {outcome}")
     print(f"\noverall_status = {overall}")
     print(f"evidence      -> {out_path}")
     return 0 if overall == "VERIFIED" else 1

@@ -16,6 +16,8 @@
 | **路由** | | |
 | `ROUTING_COMPLEXITY_THRESHOLD` | 50 | 复杂度阈值（<50 快速通道 Sequential） |
 | `LLM_ROUTER_TIMEOUT` | 4.0 | 路由 LLM 调用超时（秒；.env.example/Compose 模板推荐 8.0） |
+| `LLM_THINKING_DISABLED_MODELS` | `Qwen/Qwen3-8B,XingChenAGI/Xing4.1-Preview` | 对这些模型 id 下发 `enable_thinking=false`。provider 默认开启 Qwen3 的"混合思考"通道：开启后单次调用约 11-31s、消耗数百 completion token，且答案全部落在 `reasoning_content` 通道上（SSE 只产出 `delta.content`，会整段静默）。**逐模型 id 配置**：provider 对 `Qwen3-VL-8B-Instruct` 与 Thinking 系列会以 HTTP 400 拒绝该参数，不能全局下发 |
+| `LLM_HTTPX_TRUST_ENV` | false | LLM HTTP 客户端是否读取系统代理环境变量。默认 false = 直连，避免机器级 代理环境变量 静默截获 provider 流量；必须经代理出网的部署环境显式打开 |
 | `REACT_COMPLEXITY_THRESHOLD` | 60 | ReAct 触发复杂度阈值 |
 | **缓存** | | |
 | `CACHE_QDRANT_COLLECTION` | response_cache | L2 Qdrant 语义缓存集合名 |

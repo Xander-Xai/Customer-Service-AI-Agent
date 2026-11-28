@@ -27,7 +27,9 @@ from core.config import (
     HTTP_TIMEOUT,
     HTTPX_KEEPALIVE_CONNECTIONS,
     HTTPX_MAX_CONNECTIONS,
+    LLM_HTTPX_TRUST_ENV,
     LLM_MAX_TOKENS,
+    LLM_THINKING_DISABLED_MODELS,
     RETRY_BACKOFF_FACTOR,
     RETRY_BASE_DELAY,
     RETRY_MAX_ATTEMPTS,
@@ -106,6 +108,18 @@ class OpenAICompatibleClient:
                 formatted.append({"role": "user", "content": str(msg.content)})
         return formatted
 
+    def _thinking_params(self) -> dict[str, Any]:
+        """Provider parameters that control the hybrid-thinking channel.
+
+        SiliconFlow turns thinking ON by default for several models. The
+        switch is **per model id**: the provider rejects it with HTTP 400 for
+        Qwen3-VL-8B-Instruct and for the Thinking family, so it is sent only to
+        the ids listed in ``LLM_THINKING_DISABLED_MODELS``.
+        """
+        if self.model in LLM_THINKING_DISABLED_MODELS:
+            return {"enable_thinking": False}
+        return {}
+
     async def _get_async_client(self) -> httpx.AsyncClient:
         """连接池并发安全（v6.3: 读写分离，读操作无需加锁）
 
@@ -129,7 +143,9 @@ class OpenAICompatibleClient:
                     max_connections=HTTPX_MAX_CONNECTIONS,
                     max_keepalive_connections=HTTPX_KEEPALIVE_CONNECTIONS,
                 ),
-                trust_env=False,  # 不读取系统代理，直连 LLM API
+                # 默认直连：不读取系统代理，避免机器级 HTTP_PROXY 静默截获
+                # provider 流量。需要代理的部署环境显式打开 LLM_HTTPX_TRUST_ENV。
+                trust_env=LLM_HTTPX_TRUST_ENV,
             )
             OpenAICompatibleClient._client_pools[pool_key] = client
             return client
@@ -209,6 +225,7 @@ class OpenAICompatibleClient:
             payload["max_tokens"] = LLM_MAX_TOKENS
         if tools:
             payload["tools"] = tools
+        payload.update(self._thinking_params())
         client = await self._get_async_client()
         call_timeout = httpx.Timeout(timeout or self.timeout)
         _call_start = time.time()
@@ -409,6 +426,7 @@ class OpenAICompatibleClient:
             "stream": True,
             "max_tokens": LLM_MAX_TOKENS,
         }
+        payload.update(self._thinking_params())
         client = await self._get_async_client()
         call_timeout = httpx.Timeout(timeout or self.timeout)
 

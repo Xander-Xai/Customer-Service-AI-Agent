@@ -1,5 +1,5 @@
-.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze
-.PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze
+.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze
+.PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze
 
 # reviewed-gold 人工标注数据集（人工生产，默认路径；可用 GOLD_LABELS=... 覆盖）
 GOLD_LABELS ?= tests/eval/gold_labels/reviewed_gold.jsonl
@@ -381,6 +381,13 @@ agent-eval-cases: ## 重新生成候选数据集（全部标为 llm_candidate，
 # usage/错误语义）。缺凭据或缺显式授权 -> NOT_MEASURED，零外网请求。
 eval-preflight: ## 模型 API 能力预检（默认 NOT_MEASURED；需凭据 + 显式授权）
 	@python3 scripts/probe_model_capabilities.py $(ARGS)
+
+# eval-provider-check：报告本地 provider 凭据的**可用性**。
+# 只打印变量名与 present/ABSENT，绝不打印凭据本身。真实凭据放在
+# secrets/provider.env（git 忽略）；默认 lane 的 .env 保持占位符 ——
+# 占位符不是出网许可（tests/unit/test_offline_lane_contract.py）。
+eval-provider-check: ## 检查本地 provider 凭据可用性（只报变量名，不打印凭据）
+	@python3 -c "from evaluation.agent_eval.provider_env import credential_presence, load_provider_env; load_provider_env(); [print(f'  {k}: {\"present\" if v else \"ABSENT\"}') for k, v in credential_presence().items()]"
 
 # eval-dataset-audit：数据集契约审计（场景配额/划分配额/模板泄漏/近重复/
 # 工具参数实体可解析）。任何一条不过 -> 退出码 1。

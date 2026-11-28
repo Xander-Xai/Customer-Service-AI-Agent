@@ -391,6 +391,57 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 （环境授权 + CLI 显式授权 + 凭据存在 + 请求预算）与 `scripts/evaluate_agent_real.py`
 一致；缺任一条件 → 写出 `NOT_MEASURED` artifact 并**零网络请求**。
 
+## 8.4.1 实测能力矩阵（2026-11-28，SiliconFlow 真实调用）
+
+凭据来自本地 git-ignored 的 `secrets/provider.env`（见 §8.4.2）。
+模型 id 与职责**逐个实测**，不假设任何能力。
+
+| 模型（职责） | chat | stream | function calling | tools 载荷 | 多轮 tool message | structured output | 图片输入 | reasoning_content |
+|---|---|---|---|---|---|---|---|---|
+| `Qwen/Qwen3-8B`（路由/摘要/基线） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **N/A**（非 VLM） | ✓ |
+| `Qwen/Qwen3-VL-8B-Instruct`（默认客服） | ✓ | ✓ | **✗** | **✗** | ✓ | ✓ | ✓ | ✗ |
+| `Qwen/Qwen3-VL-8B-Thinking`（复杂推理） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `XingChenAGI/Xing4.1-Preview`（Judge） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **N/A**（非 VLM） | ✓ |
+| `BAAI/bge-large-zh-v1.5`（Embedding） | ✓ 1024 维，usage 可用 | | | | | | | |
+| `BAAI/bge-reranker-v2-m3`（Reranker） | ✓ `relevance_score` | | | | | | | |
+
+端点语义（实测）：无效凭据 → **HTTP 401** `code 30014`；未知模型 id → **HTTP 400**
+`code 20012`（**不是** 404）。
+
+**`N/A` 与 `✗` 的区别**：`N/A` = 该能力对此模型不适用（文本模型不是 VLM），是成功的
+测量；`✗` = 模型**确实不具备**该能力。两者都不是预检失败 —— 预检失败只指"测不出来"
+（`FAILED`）。
+
+### 由预检直接得出的两条产品结论
+
+1. **`Qwen/Qwen3-VL-8B-Instruct` 不可用于工具调用路径。** 实测：请求携带 `tools` 时
+   provider 返回 **HTTP 200 但 `content` 为空且 `tool_calls` 为 null**（强制
+   `tool_choice` 则被 HTTP 400 拒绝）。因此 **Group C（混合路由）必须把工具执行放在
+   `Qwen/Qwen3-VL-8B-Thinking`（或 `Qwen/Qwen3-8B`）上**，不能放在 Instruct 上；
+   仅做文本问答的领域 Agent 用 Instruct 没问题。
+2. **默认文本模型必须关闭"混合思考"通道。** provider 默认开启 Qwen3 的思考通道：
+   实测同一条客服提示，思考开启为 **30.97s / 340 completion tokens**，关闭为
+   **4.05s / 20 tokens**（约 7.6× / 17×）。且思考开启时答案全部落在
+   `reasoning_content` 通道上 —— `llm/client.py` 只产出 `delta.content`，因此
+   **SSE 在整个思考阶段完全静默**。仓库已据此新增
+   `LLM_THINKING_DISABLED_MODELS`（逐模型 id 下发 `enable_thinking=false`）。
+
+## 8.4.2 凭据存放与加载约定
+
+- 真实凭据放在 **`secrets/provider.env`**（`secrets/` 已被 `.gitignore` 忽略，
+  永不提交）。格式为 `KEY=value`，只识别
+  `SILICONFLOW_API_KEY` / `OPENAI_API_KEY` / `SILICONFLOW_EMBEDDING_API_KEY` /
+  `EMBEDDING_API_KEY` / `SILICONFLOW_RERANKER_API_KEY` / `RERANKER_API_KEY`。
+- **默认 lane（`.env` / `.env.test`）必须保持占位凭据**：
+  `tests/unit/test_offline_lane_contract.py` 断言占位串**不构成出网许可**
+  （`EMBEDDING_CREDENTIAL_USABLE` / `RERANKER_CREDENTIAL_USABLE` 必须为 `False`）。
+  把真实凭据写进 `.env` 会让确定性测试 lane 静默变成可出网 lane。
+- 评测入口在环境变量缺失时自动加载 `secrets/provider.env`
+  （`evaluation/agent_eval/provider_env.py`）；**环境变量优先**，不覆盖已有值。
+- `make eval-provider-check` 只打印变量名与 `present`/`ABSENT`，**绝不打印凭据值**。
+- 出网还需要 `LLM_HTTPX_TRUST_ENV=true`（仅当部署环境必须经代理出网时）：仓库默认
+  `false`（直连，避免机器级 代理环境变量 静默截获 provider 流量）。
+
 ## 8.5 正式验收门禁（冻结前登记，不得事后调低）
 
 | 门禁 | 目标 | 前提 |
