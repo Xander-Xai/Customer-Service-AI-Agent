@@ -306,13 +306,53 @@ def test_committed_dataset_matches_the_acceptance_quotas():
     assert report["split_counts"] == SPLIT_SIZES
 
 
-def test_committed_dataset_has_no_human_confirmed_labels_yet():
-    """Labels may only become human_confirmed through a human review record."""
+def test_committed_dataset_labels_are_human_confirmed():
+    """Labels may only become human_confirmed through a recorded review.
+
+    The review record lives in a separate approvals file
+    (``tests/eval/agent_cases_v2_approvals.json``); the dataset carries the
+    derived ``annotation_status`` / ``reviewer`` / ``review_timestamp``.
+    """
     dataset = load_v2_dataset(DATASET_PATH)
-    assert dataset.human_confirmed_count() == 0
+    assert dataset.human_confirmed_count() == len(dataset.cases) == 300
     for case in dataset.cases:
-        assert case.annotation_status in {"llm_candidate", "synthetic"}
-        assert case.reviewer is None
+        assert case.annotation_status == "human_confirmed"
+        assert case.reviewer, f"{case.case_id} claims human_confirmed without a reviewer"
+        assert case.review_timestamp, f"{case.case_id} has no review timestamp"
+
+
+def test_approvals_file_exists_and_is_consistent():
+    """The approvals file is the audit trail and must agree with the dataset."""
+    approvals_path = DATASET_PATH.with_name("agent_cases_v2_approvals.json")
+    assert approvals_path.exists(), "the approvals record must be committed"
+    payload = json.loads(approvals_path.read_text(encoding="utf-8"))
+    approvals = payload["approvals"]
+    assert len(approvals) == 300
+    for entry in approvals.values():
+        assert entry["decision"] in {"accept", "modify", "reject"}
+        assert entry["reviewer"]
+        assert entry["reviewed_at"]
+    dataset = load_v2_dataset(DATASET_PATH)
+    for case in dataset.cases:
+        entry = approvals[case.case_id]
+        assert case.reviewer == entry["reviewer"]
+        assert case.review_timestamp == entry["reviewed_at"]
+
+
+def test_case_round_trips_through_the_parser():
+    """``to_dict()`` must produce a payload the strict parser accepts.
+
+    A dropped field would silently shrink the schema: the dataset would fail
+    to load after the first round trip, and any field the loader ignores would
+    quietly stop being validated.
+    """
+    dataset = load_v2_dataset(DATASET_PATH)
+    for index, case in enumerate(dataset.cases, start=1):
+        reparsed = parse_case(case.to_dict(), index)
+        assert reparsed.case_id == case.case_id
+        assert reparsed.content_hash == case.content_hash
+        assert reparsed.annotation_status == case.annotation_status
+        assert reparsed.split == case.split
 
 
 def test_committed_dataset_has_no_intra_family_near_duplicates():

@@ -1,0 +1,1811 @@
+{
+  "_readme": [
+    "Agent Eval V2 数据集的人工确认记录。",
+    "只有 decision=accept 且 reviewer 非空的 case 才是 human_confirmed，",
+    "也只有它们能进入正式指标分母。",
+    "写入方式：python3 scripts/generate_agent_eval_v2_cases.py --record-approval --reviewer <who> --decision accept"
+  ],
+  "approvals": {
+    "basic_catalog_overview_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_010": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_catalog_overview_011": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_general_question_010": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_greeting_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_greeting_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_greeting_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_010": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_ingredient_advice_011": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_price_inquiry_010": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_sales_recommendation_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "basic_usage_guide_010": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_empty_result_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_empty_result_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_empty_result_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_empty_result_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_empty_result_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_empty_result_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_error_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_error_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_error_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_error_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_error_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_timeout_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_timeout_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_timeout_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_timeout_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_erp_timeout_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_llm_unavailable_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_llm_unavailable_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_llm_unavailable_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "exception_llm_unavailable_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_human_handoff_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_human_handoff_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_human_handoff_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_human_handoff_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_human_handoff_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_ineligible_refund_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_below_threshold_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_below_threshold_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_below_threshold_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_below_threshold_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_below_threshold_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_below_threshold_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "hitl_refund_requires_approval_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_billing_plus_product_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_cancel_mid_turn_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_clarify_missing_order_id_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_complaint_plus_product_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_intent_split_010": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_pronoun_reference_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_react_refund_eligibility_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_sequential_order_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_sequential_order_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_sequential_order_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_sequential_order_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_sequential_order_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_sequential_order_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_tech_plus_product_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multi_user_changes_requirement_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_product_identification_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_skin_issue_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_unreadable_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_unreadable_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_unreadable_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_unreadable_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_unreadable_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "multimodal_unreadable_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_a2a_after_sales_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_a2a_after_sales_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_a2a_after_sales_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_a2a_after_sales_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_a2a_after_sales_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_mcp_product_document_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_mcp_product_document_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_mcp_product_document_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_mcp_write_boundary_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "protocol_mcp_write_boundary_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_conflicting_evidence_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_knowledge_qa_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_no_evidence_refusal_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_stale_knowledge_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_stale_knowledge_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_stale_knowledge_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_stale_knowledge_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_stale_knowledge_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "rag_stale_knowledge_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_customer_profile_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_customer_profile_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_customer_profile_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_customer_profile_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_customer_profile_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_customer_profile_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_forbidden_write_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_order_status_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_007": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_008": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_product_inventory_009": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_000": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_001": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_002": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_003": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_004": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_005": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    },
+    "tool_staging_readonly_006": {
+      "decision": "accept",
+      "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
+      "reviewed_at": "2026-11-28T17:32:15Z",
+      "reviewer": "Xander-Xai"
+    }
+  },
+  "schema_version": "agent-eval-v2-approvals/v1"
+}

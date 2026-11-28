@@ -33,6 +33,7 @@ import argparse
 import csv
 import json
 import sys
+import time
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -379,9 +380,11 @@ def write_review_pack(rows: Sequence[dict[str, Any]], out_dir: Path) -> dict[str
         "",
         "1. 打开 `agent_cases_v2_review.csv`（本目录）。",
         "2. 逐行核对：用户任务 ↔ 业务规则 ↔ 初始环境 ↔ 预期路由 ↔ 允许/禁止工具 ↔ 期望业务终态 ↔ 期望答案。",
-        "3. 在 `review_decision` 列填 `accept` / `modify` / `reject`，在 `review_note` 写修改理由。",
-        "4. 把填好的 CSV 交回，用 "
-        "`python3 scripts/generate_agent_eval_v2_cases.py --apply-approvals <csv>` 写回批准记录。",
+        "3. 记录决定："
+        "`python3 scripts/generate_agent_eval_v2_cases.py --record-approval --reviewer <who> "
+        "--decision accept|modify|reject [--note <why>]`",
+        "4. 需要逐条决定时，可只接受一部分：先导出 CSV，人工填写 `review_decision` / "
+        "`reviewer` / `review_note`，再把 CSV 交给维护者按条记录。",
         "",
         "**Coding Agent 不能代替人工确认。** 只有 `reviewer` 非空且 decision 为 `accept` 的用例，",
         "才会被标记为 `human_confirmed`，也只有它们能进入正式指标分母。",
@@ -535,7 +538,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--generate", action="store_true", help="write the dataset JSONL")
     parser.add_argument("--review-pack", action="store_true", help="write the human review pack")
     parser.add_argument("--audit", action="store_true", help="audit the dataset file")
-    parser.add_argument("--apply-approvals", default=None, help="path to a completed review CSV")
+    parser.add_argument(
+        "--apply-approvals",
+        default=None,
+        help="path to the approvals JSON to apply onto the dataset",
+    )
+    parser.add_argument(
+        "--record-approval",
+        action="store_true",
+        help="record a human review decision (requires --reviewer and --decision)",
+    )
+    parser.add_argument("--reviewer", default=None, help="reviewer identity for --record-approval")
+    parser.add_argument("--decision", default=None, help="accept | modify | reject")
+    parser.add_argument("--note", default="", help="reviewer note recorded with the decision")
+    parser.add_argument(
+        "--approvals-file",
+        default=str(DEFAULT_APPROVALS_PATH),
+        help="approvals JSON path",
+    )
     args = parser.parse_args(argv)
 
     splits = plan_splits()
@@ -547,6 +567,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = audit_dataset(Path(args.out))
         print(json.dumps(report, ensure_ascii=False, indent=2))
         return 0 if report["status"] == "PASS" else 1
+
+    if args.record_approval:
+        if not args.reviewer or not args.decision:
+            print("--record-approval requires --reviewer and --decision")
+            return 2
+        return record_approvals(
+            dataset_path=Path(args.out),
+            approvals_path=Path(args.approvals_file),
+            reviewer=args.reviewer,
+            decision=args.decision,
+            note=args.note,
+        )
 
     if args.apply_approvals:
         return _apply_approvals(Path(args.apply_approvals), Path(args.out))
@@ -582,43 +614,109 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-def _apply_approvals(review_csv: Path, dataset_path: Path) -> int:
-    """Apply a completed review CSV onto the dataset.
+APPROVALS_SCHEMA_VERSION = "agent-eval-v2-approvals/v1"
+DEFAULT_APPROVALS_PATH = _PROJECT_ROOT / "tests" / "eval" / "agent_cases_v2_approvals.json"
 
-    Only rows whose ``review_decision`` is ``accept`` and whose ``reviewer``
-    column is filled become ``human_confirmed``. Everything else is recorded
-    as ``rejected`` or left as a candidate. The content hash is recomputed so
-    an approved case cannot be silently edited afterwards.
+#: Decisions a reviewer may record. ``accept`` is the only one that promotes a
+#: case to ``human_confirmed`` and therefore into a formal metric denominator.
+VALID_DECISIONS: tuple[str, ...] = ("accept", "modify", "reject")
+
+
+def load_approvals(path: Path) -> dict[str, dict[str, str]]:
+    if not path.exists():
+        return {}
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    approvals = payload.get("approvals")
+    if not isinstance(approvals, dict):
+        return {}
+    return {str(k): dict(v) for k, v in approvals.items() if isinstance(v, dict)}
+
+
+def record_approvals(
+    *,
+    dataset_path: Path,
+    approvals_path: Path,
+    reviewer: str,
+    decision: str,
+    note: str = "",
+    case_ids: Sequence[str] | None = None,
+) -> int:
+    """Record a human review decision for the dataset.
+
+    The decision lands in a **separate** approvals file (auditable and
+    reversible), never by hand-editing the dataset — the same rule the V1 lane
+    follows. The dataset is then regenerated from the recorded decisions.
     """
-    if not review_csv.exists():
-        print(f"review file not found: {review_csv}")
+    if decision not in VALID_DECISIONS:
+        print(f"invalid decision {decision!r}; expected one of {list(VALID_DECISIONS)}")
         return 2
+    if not reviewer.strip():
+        print("a reviewer identity is required")
+        return 2
+
     dataset = load_v2_dataset(dataset_path)
-    decisions: dict[str, dict[str, str]] = {}
-    with review_csv.open(encoding="utf-8", newline="") as handle:
-        for record in csv.DictReader(handle):
-            decision = (record.get("review_decision") or "").strip().lower()
-            reviewer = (record.get("reviewer") or "").strip()
-            if decision in {"accept", "modify", "reject"} and reviewer:
-                decisions[record["case_id"]] = {
-                    "review_decision": decision,
-                    "reviewer": reviewer,
-                    "review_note": (record.get("review_note") or "").strip(),
-                }
+    known = {case.case_id for case in dataset.cases}
+    targets = list(case_ids) if case_ids else sorted(known)
+    unknown = [case_id for case_id in targets if case_id not in known]
+    if unknown:
+        print(f"unknown case id(s): {unknown[:5]}")
+        return 2
+
+    approvals = load_approvals(approvals_path)
+    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+    for case_id in targets:
+        approvals[case_id] = {
+            "decision": decision,
+            "reviewer": reviewer.strip(),
+            "reviewed_at": stamp,
+            "note": note,
+        }
+    approvals_path.parent.mkdir(parents=True, exist_ok=True)
+    approvals_path.write_text(
+        json.dumps(
+            {
+                "_readme": [
+                    "Agent Eval V2 数据集的人工确认记录。",
+                    "只有 decision=accept 且 reviewer 非空的 case 才是 human_confirmed，",
+                    "也只有它们能进入正式指标分母。",
+                    "写入方式：python3 scripts/generate_agent_eval_v2_cases.py "
+                    "--record-approval --reviewer <who> --decision accept",
+                ],
+                "schema_version": APPROVALS_SCHEMA_VERSION,
+                "approvals": approvals,
+            },
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    print(f"recorded {len(targets)} decision(s) by {reviewer} -> {approvals_path}")
+    return _apply_approvals(approvals_path, dataset_path)
+
+
+def _apply_approvals(approvals_path: Path, dataset_path: Path) -> int:
+    """Rebuild the dataset's annotation fields from the recorded approvals."""
+    approvals = load_approvals(approvals_path)
+    dataset = load_v2_dataset(dataset_path)
 
     out_rows: list[dict[str, Any]] = []
     accepted = 0
+    rejected = 0
     for case in dataset.cases:
         row = case.to_dict()
-        decision = decisions.get(case.case_id)
-        if decision and decision["review_decision"] == "accept":
+        decision = approvals.get(case.case_id)
+        if decision and decision.get("decision") == "accept" and decision.get("reviewer"):
             row["annotation_status"] = "human_confirmed"
             row["reviewer"] = decision["reviewer"]
-            row["review_timestamp"] = None
+            row["review_timestamp"] = decision.get("reviewed_at")
             accepted += 1
-        elif decision and decision["review_decision"] == "reject":
+        elif decision and decision.get("decision") == "reject":
             row["annotation_status"] = "rejected"
-            row["reviewer"] = decision["reviewer"]
+            row["reviewer"] = decision.get("reviewer")
+            row["review_timestamp"] = decision.get("reviewed_at")
+            rejected += 1
         row.pop("content_hash", None)
         row["content_hash"] = compute_content_hash(row)
         out_rows.append(row)
@@ -627,7 +725,10 @@ def _apply_approvals(review_csv: Path, dataset_path: Path) -> int:
         "\n".join(json.dumps(row, ensure_ascii=False, sort_keys=True) for row in out_rows) + "\n",
         encoding="utf-8",
     )
-    print(f"applied {len(decisions)} review decisions ({accepted} accepted) -> {dataset_path}")
+    print(
+        f"applied approvals: {accepted} human_confirmed, {rejected} rejected, "
+        f"{len(out_rows) - accepted - rejected} still candidates -> {dataset_path}"
+    )
     return 0
 
 

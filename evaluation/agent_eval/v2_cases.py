@@ -312,6 +312,7 @@ class V2Case:
 
     def to_dict(self) -> dict[str, Any]:
         payload = {
+            "schema_version": SCHEMA_VERSION,
             "case_id": self.case_id,
             "dataset_version": self.dataset_version,
             "scenario": self.scenario,
