@@ -162,10 +162,14 @@ Agent Eval V2（真实 provider 车道，与上面的脚本化 V1 分开统计�
 make eval-dataset-generate   # 重建 300 条候选数据集 + 人工审核包
 make eval-dataset-audit      # 数据集契约审计（配额/划分/模板泄漏/近重复）
 make eval-preflight          # 模型 API 能力预检（默认 NOT_MEASURED；需凭据 + 显式授权）
+make eval-agent-v2 ARGS="--split dev --max-cases 20 --i-authorize-external-calls"
 ```
 
-V2 的候选数据集已建成，但**人工标注尚未完成**，因此 V2 的任何业务指标目前是
-`NOT_MEASURED`，不是达标。详见 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
+V2 的 300 条 case 曾由用户确认；Phase 3 随后修正了 fixture ID 与 route expectations，
+旧 approvals 因不绑定当前 `content_hash` 已标 stale，当前 0/300 labels 确认。真实模型
+compiled-graph smoke 和未校准 Judge smoke 已执行；**正式 frozen-test、pass^k、Judge 校准
+与模型对照仍未完成**，因此当前 smoke 结果不构成正式验收通过。详见
+[Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
 
 ## 文档与工程阅读路线
 

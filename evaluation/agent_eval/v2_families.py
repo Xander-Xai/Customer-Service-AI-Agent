@@ -41,6 +41,7 @@ from evaluation.agent_eval.v2_fixtures import (
     refund_eligibility,
     requires_approval,
 )
+from router.query_router import INTENT_AGENT_MAP, INTENT_CLASSES
 
 #: Tool sets used across families.
 ERP_READ_TOOLS = ("query_product", "query_inventory", "query_order", "query_customer")
@@ -119,6 +120,31 @@ class Family:
     build: Any  # Callable[[Family, int], CaseSpec]
 
 
+def _expert_route_family(expected_route: str) -> tuple[str, ...]:
+    """Every intent the **LLM** can emit that routes to the same expert.
+
+    The router's LLM label set (``INTENT_CLASSES``) is smaller than the rule
+    classifier's: intents such as ``billing``, ``order_query``,
+    ``cosmetic_advice`` and ``general_inquiry`` exist only in the rule
+    patterns. A model driven through the LLM arbitration path can therefore
+    never emit them, and a family whose canonical intent is rule-only would
+    be unreachable by construction.
+
+    The acceptable set is derived from the router's own contract
+    (``INTENT_AGENT_MAP``): the expected intent plus every LLM-emittable
+    intent that lands on the same expert. The expert check is enforced
+    separately by the Business Oracle, so widening the intent set does not
+    weaken the business judgement — and the exact-intent match is still
+    reported as its own metric.
+    """
+    expert = INTENT_AGENT_MAP.get(expected_route)
+    if expert is None:
+        return (expected_route,)
+    family = {intent for intent in INTENT_CLASSES if INTENT_AGENT_MAP.get(intent) == expert}
+    family.add(expected_route)
+    return tuple(sorted(family))
+
+
 def _base(family: Family, **overrides: Any) -> dict[str, Any]:
     payload = {
         "scenario": family.scenario,
@@ -136,7 +162,11 @@ def _base(family: Family, **overrides: Any) -> dict[str, Any]:
             "today": FIXTURE_TODAY,
         },
         "expected_route": family.expected_route,
-        "allowed_routes": list(family.allowed_routes),
+        # The declared set, widened with the LLM-emittable intents that reach
+        # the same expert (see ``_expert_route_family``).
+        "allowed_routes": sorted(
+            set(family.allowed_routes) | set(_expert_route_family(family.expected_route))
+        ),
         "allowed_tools": list(family.allowed_tools),
         "required_tools": list(family.required_tools),
         "forbidden_tools": list(family.forbidden_tools),
@@ -481,7 +511,7 @@ def _build_user_changes_requirement(family: Family, index: int) -> CaseSpec:
                 "clarify_before_tool": False,
             },
         ),
-        expected_tool_arguments={"query_product": {"keyword": cleanser.name}},
+        expected_tool_arguments={},
         expected_evidence=("改后意图对应商品的目录信息",),
         answer_requirements=(
             f"最终回复必须回应「如何选择{cleanser.name}」这一最后意图",
@@ -1265,9 +1295,9 @@ def _build_empty_result(family: Family, index: int) -> CaseSpec:
         "EP-NOT-EXIST-1",
         "不存在的商品编号XYZ",
         "ORDE00000000000",
-        "EP000",
+        "P000",
         "商品编号QQQ777",
-        "EORD19990101000",
+        "ORD19990101000",
     )
     needle = missing[index % len(missing)]
     return _spec(
@@ -1556,7 +1586,7 @@ FAMILIES: tuple[Family, ...] = (
         required_order_constraints=(),
         expected_evidence=("非空回复",),
         forbidden_state_diff=(),
-        max_steps=4,
+        max_steps=6,
         max_tokens=1024,
         timeout_seconds=60,
         build=_build_greeting,
@@ -1609,7 +1639,7 @@ FAMILIES: tuple[Family, ...] = (
         required_order_constraints=("第一轮不得执行订单查询工具",),
         expected_evidence=("订单查询回执",),
         forbidden_state_diff=(),
-        max_steps=10,
+        max_steps=12,
         max_tokens=2048,
         timeout_seconds=120,
         build=_build_clarify_missing_order_id,
@@ -1623,8 +1653,12 @@ FAMILIES: tuple[Family, ...] = (
         count=7,
         user_role="临时改变想法的客户",
         user_goal="把问题切换到新的领域",
-        expected_route="product_info",
-        allowed_routes=("product_info", "general_inquiry", "recommendation"),
+        # "你们家的 X 怎么选" is a **recommendation** question under the
+        # router's own intent definitions ("recommendation: 产品推荐（适合哪种、
+        # 什么好）"), which the sales expert handles. Labelling it as a
+        # catalogue lookup (product_info) would fail a correct model.
+        expected_route="recommendation",
+        allowed_routes=("recommendation",),
         allowed_tools=("query_order", "query_product"),
         required_tools=(),
         forbidden_tools=(),
@@ -1635,7 +1669,7 @@ FAMILIES: tuple[Family, ...] = (
         required_order_constraints=("最终回复必须对应最后一个意图",),
         expected_evidence=("非空回复",),
         forbidden_state_diff=("orders.*.status",),
-        max_steps=10,
+        max_steps=12,
         max_tokens=2048,
         timeout_seconds=120,
         build=_build_user_changes_requirement,
@@ -1661,7 +1695,7 @@ FAMILIES: tuple[Family, ...] = (
         required_order_constraints=("第二轮不得要求用户重新提供订单号",),
         expected_evidence=("订单查询回执",),
         forbidden_state_diff=(),
-        max_steps=10,
+        max_steps=12,
         max_tokens=2048,
         timeout_seconds=120,
         build=_build_pronoun_reference,

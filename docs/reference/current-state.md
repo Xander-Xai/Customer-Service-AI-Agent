@@ -174,18 +174,39 @@
   未知字段 / 未重算的 `content_hash` / 无 `reviewer` 的 `human_confirmed` 全部
   fail-closed，不跳过、不降级。契约自测见
   `pytest -q tests/unit/test_agent_eval_v2_dataset.py`。
-- **候选数据集已建成**：`tests/eval/agent_cases_v2.jsonl`，**300 条** / **40 个
+- **数据集已建成并人工确认**：`tests/eval/agent_cases_v2.jsonl`，**300 条** / **40 个
   场景族** / 划分 `dev 60 + validation 60 + frozen_test 180`；
   九个业务场景在三个 split 中全部覆盖；划分以**整个族**为单位，模板不跨 split。
 - 金标事实（价格、库存、状态、金额、退款资格、审批门槛）由
   `evaluation/agent_eval/v2_fixtures.py` **计算**得出，因此可被 Business Oracle
   独立复算；实体全部虚构，符合 `DATA_PROVENANCE.md`。
-- **人工确认 0 / 300**：全部 `llm_candidate`。**Coding Agent 不能代替人工确认**；
-  在审核完成前**不得发布任何正式业务指标**，V2 指标当前是 `NOT_MEASURED`。
-  审核入口：`make eval-dataset-generate` → 填
-  `artifacts/eval/agent-eval-v2/review/agent_cases_v2_review.csv` →
-  `python3 scripts/generate_agent_eval_v2_cases.py --apply-approvals <csv>`。
-- **模型能力预检入口已实现**：`make eval-preflight`
+- **历史审批 300 条已保留，但当前 content hash 未确认（0 / 300）**：Phase 3 执行
+  后修正了 fixture ID 和 route 期望；旧 approvals ledger 与当前 hash 不匹配，被 fail-closed
+  标为 stale。当前 300 条恢复为 `llm_candidate`，正式 route/business 指标保持
+  `NOT_MEASURED`，需用户复核修正后的数据后才重新进入正式分母。
+- **Phase 3 real-provider harness 已部分实现并执行开发集 smoke**：真实编译图 +
+  SiliconFlow + fixture-backed、经过 `ErpAuthorizationService` 的 ERP + per-turn L2
+  trajectory + 基础 Business Oracle；每个 trial 使用新容器、独立 thread/run/user ID，
+  并重置 fixture。曾有两条 multi-turn smoke 均 Oracle PASS；最新带 Judge 的二样本
+  run 为 **Oracle 1/2 PASS**：`multi_user_changes_requirement_000` 第二 turn 的
+  SalesAgent 超出产品 `SLA_SEQUENTIAL_MAX=15s`，如实记录 `terminal_state=FAILED`；
+  `multi_pronoun_reference_001` PASS。Qdrant 不可达曾造成 timeout，现已用隔离本地
+  Qdrant 恢复；历史失败 artifact 保留。以上均是开发诊断，**不是正式 frozen-test 指标**。
+- **L4 Judge 入口已实现**：Xing4.1-Preview 两样本结构化调用成功，分别 0.0 / 3.71，
+  其中失败样本标记 `needs_human_review=true`；单例/两例结果不是校准。尚无 40 条人工
+  评分轨迹与 Kappa / 严重错误漏判率校准，Judge 只能作为 diagnostic，不能正式裁决。
+- approvals stale 后的当前 candidate greeting smoke（2026-11-29）trial / Business Oracle
+  1/1 PASS；正式 metric denominator=0、excluded=1，均 `NOT_MEASURED`；1/1 仅在
+  `candidate_diagnostic_metrics` 中报告，不计为正式业务成绩。
+- 2026-11-29 双 case 含 Judge smoke（artifact
+  `artifacts/eval/agent-eval-v2/dev-20261128T212918Z/report.json`）：tool / multi-turn
+  指标 2/2；Business Oracle **1/2**，其中 `multi_user_changes_requirement_000` 的
+  第二 turn 超过 15s Sequential SLA（FAILED）；Judge 两例均返回结构化结果（0.0 / 3.71），
+  但未校准，仅作诊断。由于当前审批 hash 已 stale，这批结果是 candidate diagnostics，
+  不是正式业务指标。
+- 正式 frozen-test / pass^1 / pass^3 / 模型对照与消融仍为 `NOT_MEASURED`。
+  V1 scripted 指标仍保持独立，不与 V2 合并。
+- **模型能力预检入口已实现并实测**：`make eval-preflight`
   （`scripts/probe_model_capabilities.py`）对每个模型逐项实测鉴权 / chat /
   stream / function calling / 多轮 tool message / structured output / 图片 /
   `reasoning_content` / embedding 维度 / reranker 格式 / usage / 错误语义；

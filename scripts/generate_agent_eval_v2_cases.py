@@ -594,6 +594,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             encoding="utf-8",
         )
         print(f"dataset -> {out_path} ({len(rows)} cases)")
+        # Regeneration must not silently erase human decisions. The approval
+        # ledger is a separate, auditable source of truth; re-apply it every
+        # time candidates are rebuilt, then reload the canonical rows before
+        # producing the review pack or audit summary.
+        approvals_path = Path(args.approvals_file)
+        if approvals_path.exists():
+            _apply_approvals(approvals_path, out_path)
+            rows = [case.to_dict() for case in load_v2_dataset(out_path).cases]
 
     if args.review_pack:
         paths = write_review_pack(rows, Path(args.review_dir))
@@ -614,7 +622,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     return 0
 
 
-APPROVALS_SCHEMA_VERSION = "agent-eval-v2-approvals/v1"
+APPROVALS_SCHEMA_VERSION = "agent-eval-v2-approvals/v2"
 DEFAULT_APPROVALS_PATH = _PROJECT_ROOT / "tests" / "eval" / "agent_cases_v2_approvals.json"
 
 #: Decisions a reviewer may record. ``accept`` is the only one that promotes a
@@ -655,7 +663,8 @@ def record_approvals(
         return 2
 
     dataset = load_v2_dataset(dataset_path)
-    known = {case.case_id for case in dataset.cases}
+    cases_by_id = {case.case_id: case for case in dataset.cases}
+    known = set(cases_by_id)
     targets = list(case_ids) if case_ids else sorted(known)
     unknown = [case_id for case_id in targets if case_id not in known]
     if unknown:
@@ -670,6 +679,10 @@ def record_approvals(
             "reviewer": reviewer.strip(),
             "reviewed_at": stamp,
             "note": note,
+            # Bind the approval to the exact reviewed content. Any later edit
+            # to the task, expectations, split or fixture-derived gold changes
+            # this hash and makes the old approval stale.
+            "content_hash": cases_by_id[case_id].content_hash,
         }
     approvals_path.parent.mkdir(parents=True, exist_ok=True)
     approvals_path.write_text(
@@ -704,15 +717,35 @@ def _apply_approvals(approvals_path: Path, dataset_path: Path) -> int:
     out_rows: list[dict[str, Any]] = []
     accepted = 0
     rejected = 0
+    stale = 0
     for case in dataset.cases:
         row = case.to_dict()
+        # Annotation state is a projection of the current approval record,
+        # never a durable assertion carried forward from a previous dataset
+        # generation. Reset first so a stale approval cannot remain
+        # HUMAN_CONFIRMED merely because the previous JSONL had that marker.
+        row["annotation_status"] = "llm_candidate"
+        row["reviewer"] = None
+        row["review_timestamp"] = None
         decision = approvals.get(case.case_id)
-        if decision and decision.get("decision") == "accept" and decision.get("reviewer"):
+        approval_matches = bool(
+            decision
+            and decision.get("content_hash")
+            and decision.get("content_hash") == case.content_hash
+        )
+        if decision and not approval_matches:
+            stale += 1
+        if (
+            approval_matches
+            and decision
+            and decision.get("decision") == "accept"
+            and decision.get("reviewer")
+        ):
             row["annotation_status"] = "human_confirmed"
             row["reviewer"] = decision["reviewer"]
             row["review_timestamp"] = decision.get("reviewed_at")
             accepted += 1
-        elif decision and decision.get("decision") == "reject":
+        elif approval_matches and decision and decision.get("decision") == "reject":
             row["annotation_status"] = "rejected"
             row["reviewer"] = decision.get("reviewer")
             row["review_timestamp"] = decision.get("reviewed_at")
@@ -727,7 +760,8 @@ def _apply_approvals(approvals_path: Path, dataset_path: Path) -> int:
     )
     print(
         f"applied approvals: {accepted} human_confirmed, {rejected} rejected, "
-        f"{len(out_rows) - accepted - rejected} still candidates -> {dataset_path}"
+        f"{len(out_rows) - accepted - rejected} still candidates, {stale} stale approval(s) "
+        f"-> {dataset_path}"
     )
     return 0
 

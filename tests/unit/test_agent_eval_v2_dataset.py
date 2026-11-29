@@ -44,12 +44,14 @@ from evaluation.agent_eval.v2_fixtures import (  # noqa: E402
     validate_fixtures,
 )
 from scripts.generate_agent_eval_v2_cases import (  # noqa: E402
+    APPROVALS_SCHEMA_VERSION,
     EXPECTED_SCENARIO_TOTALS,
     _validate_rows,
     audit_dataset,
     build_cases,
     plan_splits,
 )
+from scripts.generate_agent_eval_v2_cases import main as generate_v2_main  # noqa: E402
 
 DATASET_PATH = _PROJECT_ROOT / "tests" / "eval" / "agent_cases_v2.jsonl"
 
@@ -76,7 +78,7 @@ def _minimal_case() -> dict:
         "allowed_tools": ["query_order"],
         "required_tools": ["query_order"],
         "forbidden_tools": ["staging_refund"],
-        "expected_tool_arguments": {"query_order": {"order_id": "EORD20260101001"}},
+        "expected_tool_arguments": {"query_order": {"order_id": "ORD20260101001"}},
         "allowed_execution_paths": [{"tools": ["query_order"], "note": "one path"}],
         "required_order_constraints": [],
         "expected_evidence": ["receipt"],
@@ -306,37 +308,32 @@ def test_committed_dataset_matches_the_acceptance_quotas():
     assert report["split_counts"] == SPLIT_SIZES
 
 
-def test_committed_dataset_labels_are_human_confirmed():
-    """Labels may only become human_confirmed through a recorded review.
-
-    The review record lives in a separate approvals file
-    (``tests/eval/agent_cases_v2_approvals.json``); the dataset carries the
-    derived ``annotation_status`` / ``reviewer`` / ``review_timestamp``.
-    """
+def test_stale_content_approvals_do_not_promote_cases():
+    """A review of an earlier content hash is not confirmation of this data."""
     dataset = load_v2_dataset(DATASET_PATH)
-    assert dataset.human_confirmed_count() == len(dataset.cases) == 300
+    assert dataset.human_confirmed_count() == 0
     for case in dataset.cases:
-        assert case.annotation_status == "human_confirmed"
-        assert case.reviewer, f"{case.case_id} claims human_confirmed without a reviewer"
-        assert case.review_timestamp, f"{case.case_id} has no review timestamp"
+        assert case.annotation_status == "llm_candidate"
+        assert case.reviewer is None
 
 
-def test_approvals_file_exists_and_is_consistent():
-    """The approvals file is the audit trail and must agree with the dataset."""
+def test_stale_approvals_are_preserved_but_cannot_confirm_current_content():
+    """Historical review records survive, but the content-hash gate rejects them."""
     approvals_path = DATASET_PATH.with_name("agent_cases_v2_approvals.json")
     assert approvals_path.exists(), "the approvals record must be committed"
     payload = json.loads(approvals_path.read_text(encoding="utf-8"))
+    assert payload["schema_version"] == APPROVALS_SCHEMA_VERSION
     approvals = payload["approvals"]
     assert len(approvals) == 300
     for entry in approvals.values():
         assert entry["decision"] in {"accept", "modify", "reject"}
         assert entry["reviewer"]
         assert entry["reviewed_at"]
+        assert entry.get("stale") is True or not entry.get("content_hash")
+        assert entry.get("stale") is True or not entry.get("content_hash")
     dataset = load_v2_dataset(DATASET_PATH)
     for case in dataset.cases:
-        entry = approvals[case.case_id]
-        assert case.reviewer == entry["reviewer"]
-        assert case.review_timestamp == entry["reviewed_at"]
+        assert case.annotation_status == "llm_candidate"
 
 
 def test_case_round_trips_through_the_parser():
@@ -359,6 +356,22 @@ def test_committed_dataset_has_no_intra_family_near_duplicates():
     report = audit_dataset(DATASET_PATH)
     distinctness = report["distinctness"]
     assert distinctness["distinct_conversation_texts"] == 300
+
+
+def test_case_step_budgets_cover_the_minimum_graph_nodes_for_every_turn():
+    """A graph turn has at least six observable nodes in the standard graph.
+
+    A candidate with max_steps below that structural minimum is unreachable
+    even when the model does the right thing; that is a dataset defect, not an
+    agent failure.
+    """
+    dataset = load_v2_dataset(DATASET_PATH)
+    for case in dataset.cases:
+        minimum = 6 * len(case.conversation_turns)
+        assert case.max_steps >= minimum, (
+            f"{case.case_id}: max_steps={case.max_steps} is below the graph minimum "
+            f"{minimum} for {len(case.conversation_turns)} turn(s)"
+        )
 
 
 def test_generator_output_is_deterministic():
@@ -399,3 +412,90 @@ def test_generator_refuses_a_wrong_split_size(monkeypatch):
     target["content_hash"] = compute_content_hash(target)
     with pytest.raises(SystemExit, match="split sizes mismatch"):
         _validate_rows(broken)
+
+
+def test_dataset_regeneration_preserves_the_separate_approval_ledger(tmp_path):
+    current_rows = build_cases(FAMILIES, plan_splits())
+    current_hash = next(
+        row["content_hash"] for row in current_rows if row["case_id"] == "basic_greeting_000"
+    )
+    approvals_path = tmp_path / "approvals.json"
+    approvals_path.write_text(
+        json.dumps(
+            {
+                "schema_version": APPROVALS_SCHEMA_VERSION,
+                "approvals": {
+                    "basic_greeting_000": {
+                        "decision": "accept",
+                        "reviewer": "reviewer-test",
+                        "reviewed_at": "2026-11-29T00:00:00Z",
+                        "note": "approved test case",
+                        "content_hash": current_hash,
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    dataset_path = tmp_path / "agent_cases_v2.jsonl"
+    review_dir = tmp_path / "review"
+    assert (
+        generate_v2_main(
+            [
+                "--generate",
+                "--out",
+                str(dataset_path),
+                "--approvals-file",
+                str(approvals_path),
+                "--review-dir",
+                str(review_dir),
+            ]
+        )
+        == 0
+    )
+    dataset = load_v2_dataset(dataset_path)
+    approved = next(case for case in dataset.cases if case.case_id == "basic_greeting_000")
+    candidate = next(case for case in dataset.cases if case.case_id == "basic_greeting_001")
+    assert approved.annotation_status == "human_confirmed"
+    assert approved.reviewer == "reviewer-test"
+    assert candidate.annotation_status == "llm_candidate"
+
+
+def test_stale_approval_cannot_confirm_changed_case_content(tmp_path):
+    approvals_path = tmp_path / "approvals.json"
+    approvals_path.write_text(
+        json.dumps(
+            {
+                "schema_version": APPROVALS_SCHEMA_VERSION,
+                "approvals": {
+                    "basic_greeting_000": {
+                        "decision": "accept",
+                        "reviewer": "reviewer-test",
+                        "reviewed_at": "2026-11-29T00:00:00Z",
+                        "note": "stale content approval",
+                        "content_hash": "old-hash-from-before-edit",
+                    }
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    dataset_path = tmp_path / "agent_cases_v2.jsonl"
+    assert (
+        generate_v2_main(
+            [
+                "--generate",
+                "--out",
+                str(dataset_path),
+                "--approvals-file",
+                str(approvals_path),
+                "--review-dir",
+                str(tmp_path / "review"),
+            ]
+        )
+        == 0
+    )
+    dataset = load_v2_dataset(dataset_path)
+    case = next(item for item in dataset.cases if item.case_id == "basic_greeting_000")
+    assert case.annotation_status == "llm_candidate"
+    assert case.reviewer is None

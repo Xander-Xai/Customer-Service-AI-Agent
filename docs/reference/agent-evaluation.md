@@ -7,8 +7,10 @@
 > **V1 与 V2 是两条独立的车道，数字不可合并**：
 > - **V1**（§0–§7）：真实编译图 + **脚本化 LLM**，零出网，衡量编排/治理层行为。
 > - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。
->   V2 的候选数据集已建成，但**人工标注尚未完成**，因此 V2 的任何指标目前是
->   `NOT_MEASURED`，不是 PASS。
+>   300 条 V2 case 曾经用户确认；之后修正了 fixture ID、route label 与多轮契约，旧
+>   approvals 与当前 `content_hash` 不匹配，已标 stale，当前数据重新成为待复核候选。
+>   真实模型 smoke 已执行；完整正式评测、Judge 校准和冻结集 pass^k 尚未完成，
+>   **不得据此宣称验收通过**。
 
 ---
 
@@ -305,9 +307,9 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 | 出网 | 结构上不可能 | 受四重开关保护 |
 | 测什么 | 编排 / 治理 / 路由层行为 | 模型行为：路由质量、工具选择、参数正确性、答案质量 |
 | 工具计划来源 | 数据集 | **模型** |
-| 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（300 条候选） |
-| 人工确认 | 0 / 115 | **0 / 300**（待人工审核） |
-| 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **候选数据集已建成；指标 `NOT_MEASURED`** |
+| 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（300 条） |
+| 人工确认 | 0 / 115 | **0 / 300 当前 content hash 已确认**（300 条历史 accept 保留，但已标 stale） |
+| 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **真实图 smoke 已执行；当前正式 route/business 指标 `NOT_MEASURED`；frozen-test / pass^k / Judge 校准未完成** |
 
 **两者的数字永远不合并统计。** V1 的 `tool_selection_accuracy = 1.000` 衡量的是
 "编排层把数据集给的工具计划执行对了"，不是模型选工具的能力。
@@ -357,26 +359,53 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 政策、成分功效或企业交易规则**；业务规则 `BR-*` 是为验收构造的合成规则。
 多模态用例引用的图片是合成图片路径（`image://eval/...`），不是真实客户照片。
 
-## 8.3 人工审核门禁（未完成 = 未测量）
+## 8.3 人工审核门禁与已确认标签
 
-候选数据集的全部 300 条 `annotation_status = llm_candidate`、`reviewer = null`。
-**Coding Agent 只能生成候选标签，不能代替人工确认。**
+用户在 2026-11-28 确认过 300 条 case；随后 Phase 3 真实执行暴露出 fixture ID
+格式与当前 ERP parser 不兼容，以及至少一个 route label 不准确。因此 dataset 内容
+修正后 `content_hash` 改变，旧审批**不再确认当前内容**。旧决定保存在
+`tests/eval/agent_cases_v2_approvals.json`（历史 reviewer/timestamp/note，schema v2，
+`stale=true`），当前数据集 300 条均回到 `llm_candidate`，直到对修正后的内容再次确认。
+
+这是有意 fail-closed：**人工批准必须绑定被审阅的具体 content hash**，不能把对旧
+版本的批准自动迁移到新版本。
 
 审核入口：
 
 ```bash
-make eval-dataset-generate   # 重建候选数据集 + 审核包（CSV + Markdown）
+make eval-dataset-generate   # 重建候选数据集 + 保留独立 approvals ledger
 make eval-dataset-review     # 打印划分方案 + 标注状态
-# 审核者填好 CSV 的 review_decision / reviewer 后：
+# 人工审核后记录（accept / modify / reject；可选 --case 逐条确认）：
 python3 scripts/generate_agent_eval_v2_cases.py \
-    --apply-approvals artifacts/eval/agent-eval-v2/review/agent_cases_v2_review.csv
+    --record-approval --reviewer <who> --decision accept --note "reviewed"
 ```
 
-只有 `review_decision=accept` 且 `reviewer` 非空的 case 会被标记为
-`human_confirmed`，**也只有它们能进入正式指标的分母**。
+只有 approvals ledger 中 `decision=accept`、`reviewer` 非空且 `content_hash` 与当前
+case 相同的记录会被标记为 `human_confirmed`，也只有它们能进入正式指标的分母。
+重建数据集时会自动重放 ledger；hash 不匹配的审批保留为 stale，不会把 case 标记为已确认。
 
-> **在人工审核完成之前，不得发布任何正式业务指标。** 审核期间可以继续执行
-> 不依赖审核的工程任务（模型能力预检、Runtime、安全、性能、部署）。
+## 8.3.1 真实图 smoke（开发集小样本，不是正式验收）
+
+Phase 3 的 real-provider harness 已连接实际编译图、SiliconFlow、fixture-backed
+ERP 与独立 Business Oracle。记录过的代表性开发集 smoke（不是冻结测试集，不是
+formal pass^1/pass^k）：
+
+| run | 样本 | route accuracy | tool selection | tool execution | business Oracle | 结果 |
+|---|---:|---:|---:|---:|---:|---|
+| greeting smoke | 2 | 2/2 | N/A | N/A | 2/2 | PASS（run smoke） |
+| tool + multi-turn smoke | 2 | 2/2 | 2/2 | 4/4 | 2/2 | PASS（run smoke） |
+| 初期 mixed dev probe | 20 | 20/20 | 10/10 | 22/22 | 10/20 | FAIL（开发集诊断） |
+
+初期 probe 的失败由真实迹线定位为：Qdrant 不可达造成首轮 RAG 超时；多轮
+SalesAgent turn 超过产品 `SLA_SEQUENTIAL_MAX=15s`；以及最初的数据/轨迹 expert
+映射缺陷。Qdrant 恢复、multi-turn case 改为 `recommendation` canonical intent、
+每个 trial 独立新建容器后，之后的代表性 smoke 通过。上述 20 样本结果保留为
+开发诊断，不作为正式分数，不删除失败记录。
+
+近期 2-case smoke：`multi_user_changes_requirement_000` 与
+`multi_pronoun_reference_001` 均由 Business Oracle 判 PASS；route 2/2、tool selection
+1/1、tool execution 4/4、multi-turn 2/2。该小样本不能替代完整 dev/validation，
+更不能替代 frozen-test。
 
 ## 8.4 模型能力预检（`make eval-preflight`）
 
@@ -422,9 +451,29 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 2. **默认文本模型必须关闭"混合思考"通道。** provider 默认开启 Qwen3 的思考通道：
    实测同一条客服提示，思考开启为 **30.97s / 340 completion tokens**，关闭为
    **4.05s / 20 tokens**（约 7.6× / 17×）。且思考开启时答案全部落在
-   `reasoning_content` 通道上 —— `llm/client.py` 只产出 `delta.content`，因此
-   **SSE 在整个思考阶段完全静默**。仓库已据此新增
-   `LLM_THINKING_DISABLED_MODELS`（逐模型 id 下发 `enable_thinking=false`）。
+    `reasoning_content` 通道上 —— `llm/client.py` 只产出 `delta.content`，因此
+    **SSE 在整个思考阶段完全静默**。仓库已据此新增
+    `LLM_THINKING_DISABLED_MODELS`（逐模型 id 下发 `enable_thinking=false`）。
+
+### V2 真实运行观察（开发集诊断，不是正式成绩）
+
+- 首次 20-case 开发探针有 **10/20** Business Oracle PASS。失败保留；迹线定位到
+  Qdrant 不可达超时、multi-turn checkpoint/run identity、ERP fixture ID 不符合产品
+  解析正则，以及第一版合并轨迹丢失最终 turn expert 等问题。修复后，近期两条代表性
+  multi-turn case 均为 Oracle PASS（2/2）；`route_accuracy=2/2`、
+  `tool_selection_accuracy=1/1`、`tool_execution_success=4/4`、
+  `multi_turn_context_accuracy=2/2`。该结果仅为 smoke，不能替代冻结集。
+- 真实模型 `multi_user_changes_requirement_000` 的第二 turn 偶发超过产品
+  `SLA_SEQUENTIAL_MAX=15s`，图返回泛化错误响应。harness 现把
+  `resolution_status=failed` 计为 `FAILED`，不会把非空兜底字符串计成任务成功。此项
+  仍是模型/时延结果，未放宽 SLA、未删除样本。
+- Xing4.1 Judge 单例 smoke 返回完整结构化 JSON。关闭 Judge thinking 后该样本
+  usage 为 `prompt_tokens=715, completion_tokens=298`、约 9.9s。Judge 尚未用 40 条
+  人工评分轨迹校准，当前 `calibrated=false`、只能作为诊断，不能覆盖 Oracle 的安全结论。
+- 审批 stale 后又运行当前 candidate 版本的单条 greeting smoke：trial 与 candidate
+  Oracle 均 PASS，但 formal metrics 均为 `NOT_MEASURED`（分母 0、excluded=1），同一
+  artifact 的 `candidate_diagnostic_metrics` 才记录 1/1。该区分是预期行为：旧审批
+  不得替当前 content hash 背书。
 
 ## 8.4.2 凭据存放与加载约定
 
@@ -477,7 +526,9 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | 项 | 状态 |
 |---|---|
 | 数据集契约（`agent-eval-dataset/v2`） | **IMPLEMENTED**，30 条契约自测通过 |
-| 候选数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS` |
-| 人工审核 | **PENDING**（0 / 300 已确认） |
-| 真实模型指标 | **NOT_MEASURED**（无凭据 / 未授权 / 未审核） |
-| L1 组件 / L2 轨迹 / L3 业务 Oracle / L4 Judge | 入口已定义，实现与执行待 Phase 3–4 |
+| 数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS`；目前均为 `llm_candidate` |
+| 人工审核 | **当前 hash 确认 0 / 300**；300 条旧 accept 已留档但 stale，需复核修正内容 |
+| 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
+| L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、基础 Oracle 已接通；工具 Schema、独立 SQL/持久账本与完整故障隔离覆盖仍需补齐 |
+| L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
+| 正式 frozen-test / pass^1 / pass^3 / A/B/C | **NOT_MEASURED**；当前人审门禁未满足 |

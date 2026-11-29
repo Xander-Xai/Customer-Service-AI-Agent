@@ -1,0 +1,1148 @@
+#!/usr/bin/env python3
+"""Agent Eval V2 — the real-provider evaluation lane.
+
+What this runs
+--------------
+The **real compiled LangGraph** against a **real provider**, on an isolated
+synthetic environment, scored by the **Business Oracle**. This is not "call
+the model and print the answer": every case drives the graph, the router, the
+collaboration mode selection, the tool registry and the HITL gate exactly as
+the product does.
+
+Safety model (same as the V1 real-provider lane)
+-------------------------------------------------
+1. the credential comes from the environment only (``secrets/provider.env`` is
+   auto-loaded; an environment variable always wins);
+2. ``AGENT_EVAL_REAL_PROVIDER_AUTHORIZED=1`` **and**
+   ``--i-authorize-external-calls`` must both be present;
+3. the plan is printed before the first request;
+4. the run is capped by case count, total tokens and wall-clock budget, and
+   exhausting a budget stops the run and is reported — it never silently
+   trims the denominator.
+
+Isolation
+---------
+* the ERP is a **fixture adapter** over synthetic data — no real ERP, no real
+  notification, no real refund;
+* every trial gets fresh identifiers and a cleared cache and ledger, so no
+  trial can observe another trial's side effects;
+* the mode recorded in the artifact is ``REAL_API_SYNTHETIC_ENV``. It is
+  never ``PRODUCTION_VALIDATED``.
+
+Usage::
+
+    python3 scripts/evaluate_agent_v2.py --split dev --max-cases 20
+    python3 scripts/evaluate_agent_v2.py --split frozen_test --profile C_mixed
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import json
+import os
+import sys
+import time
+import traceback
+from collections.abc import Sequence
+from dataclasses import replace
+from pathlib import Path
+from typing import Any
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from evaluation.agent_eval.provider_env import load_provider_env  # noqa: E402
+from evaluation.agent_eval.v2_cases import (  # noqa: E402
+    SPLIT_SIZES,
+    V2Case,
+    load_v2_dataset,
+)
+from evaluation.agent_eval.v2_env import EvaluationEnvironment  # noqa: E402
+from evaluation.agent_eval.v2_judge import XingJudge  # noqa: E402
+from evaluation.agent_eval.v2_metrics import (  # noqa: E402
+    Metric,
+    confusion_matrix,
+    macro_f1,
+    overall_status,
+    ratio_metric,
+)
+from evaluation.agent_eval.v2_oracle import BusinessOracle  # noqa: E402
+from evaluation.agent_eval.v2_trajectory import (  # noqa: E402
+    ToolCallRecord,
+    Trajectory,
+    collect_tool_calls,
+    now_ms,
+    snapshot_state,
+    usage_snapshot,
+)
+from router.query_router import INTENT_CLASSES as LLM_EMITTABLE_INTENTS  # noqa: E402
+
+EVIDENCE_SCHEMA_VERSION = "agent-eval-v2-evidence/v1"
+
+QWEN3_8B = "Qwen/Qwen3-8B"
+VL_INSTRUCT = "Qwen/Qwen3-VL-8B-Instruct"
+VL_THINKING = "Qwen/Qwen3-VL-8B-Thinking"
+
+#: Experiment profiles from the acceptance plan.
+#:
+#: The **react** agent is the only agent with a tool registry, so the
+#: ``react_agent`` slot decides whether the tool path can work at all. The
+#: measured capability matrix says ``Qwen/Qwen3-VL-8B-Instruct`` cannot carry
+#: a ``tools`` array, which is why profile ``B_instruct`` is expected to fail
+#: the tool cases rather than being quietly routed around them.
+MODEL_PROFILES: dict[str, dict[str, str]] = {
+    "A_baseline": {
+        "router": QWEN3_8B,
+        "domain_agent": QWEN3_8B,
+        "react_agent": QWEN3_8B,
+        "vision": VL_INSTRUCT,
+    },
+    "B_instruct": {
+        "router": QWEN3_8B,
+        "domain_agent": VL_INSTRUCT,
+        "react_agent": VL_INSTRUCT,
+        "vision": VL_INSTRUCT,
+    },
+    "C_mixed": {
+        "router": QWEN3_8B,
+        "domain_agent": VL_INSTRUCT,
+        "react_agent": VL_THINKING,
+        "vision": VL_INSTRUCT,
+    },
+}
+
+AUTHORIZATION_ENV = "AGENT_EVAL_REAL_PROVIDER_AUTHORIZED"
+_TRUE = {"1", "true", "yes", "on"}
+
+
+def _env_flag(value: str | None) -> bool:
+    return (value or "").strip().lower() in _TRUE
+
+
+def _git_sha() -> str:
+    import subprocess
+
+    try:
+        result = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=_PROJECT_ROOT, capture_output=True, text=True
+        )
+        return result.stdout.strip() or "UNKNOWN"
+    except Exception:  # noqa: BLE001
+        return "UNKNOWN"
+
+
+def _git_dirty() -> bool:
+    import subprocess
+
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=_PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return bool(result.stdout.strip())
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def _judge_counts(rows: Sequence[dict[str, Any]]) -> tuple[int, int]:
+    """Count Judge successes/errors; a disabled Judge (None) is not a result."""
+    scored = errors = 0
+    for row in rows:
+        judge = row.get("judge")
+        if not isinstance(judge, dict):
+            continue
+        scored += judge.get("status") == "OK"
+        errors += judge.get("status") == "ERROR"
+    return scored, errors
+
+
+class V2Harness:
+    """Drives the real graph over the real provider and scores each trial."""
+
+    def __init__(
+        self,
+        *,
+        api_key: str,
+        base_url: str,
+        profile: dict[str, str],
+        environment: EvaluationEnvironment,
+        thread_prefix: str = "agent-eval-v2",
+    ) -> None:
+        self._api_key = api_key
+        self._base_url = base_url
+        self._profile = profile
+        self.environment = environment
+        self.thread_prefix = thread_prefix
+        self.container: Any = None
+        self._clients: dict[str, Any] = {}
+
+    # -- lifecycle ---------------------------------------------------------
+
+    async def start(self) -> None:
+        """Build the container for **one** trial.
+
+        The container is rebuilt per trial on purpose. A shared container
+        carries state across trials — the response cache, the session store,
+        the shared blackboard and the LLM circuit breakers — and a leaked
+        breaker or a stale cache entry turns the next trial into a failure
+        that has nothing to do with the model. An evaluation must measure the
+        system, not the residue of the previous measurement.
+        """
+        await self._build_container()
+
+    async def _build_container(self) -> None:
+        import core.config as _config
+        from core.container import ServiceContainer
+
+        # The credential enters **only** this lane. The default lane keeps its
+        # placeholder credentials on purpose (a placeholder is not egress
+        # permission), so the real key is injected into the process config
+        # here rather than being written into ``.env``.
+        _config.OPENAI_API_KEY = self._api_key
+        _config.OPENAI_BASE_URL = self._base_url
+        _config.OPENAI_MODEL = self._profile["domain_agent"]
+
+        # The HITL gate must be *armed* for this lane: with the shipped
+        # defaults it intercepts nothing, and a "HITL interception rate"
+        # measured against an unarmed gate would be a fabricated number.
+        _config.HITL_ENABLED = True
+        _config.HITL_HIGH_RISK_TOOLS = "staging_refund,staging_order_change"
+        _config.HITL_HIGH_AMOUNT_THRESHOLD = 0.0
+
+        self.container = ServiceContainer()
+        await self.container.initialize()
+
+        self._install_fixture_erp()
+        self._inject_models()
+
+    def _install_fixture_erp(self) -> None:
+        """Replace the ERP adapter with the fixture-backed one.
+
+        The agent, the gold answers and the oracle must all read the same
+        world; the shipped demo data would contradict the dataset.
+
+        The replacement keeps the **authorization boundary**: the container's
+        ``_get_erp_authz()`` re-wraps whenever ``container.erp`` changes
+        identity, so the agents and the ERP tools are re-pointed at a service
+        over the fixture adapter rather than at the raw adapter. Dropping the
+        service would disable the ownership check and measure a system the
+        product does not run.
+
+        The tool registry is **rebuilt** over that service instead of being
+        patched in place: the tool handlers close over the adapter they were
+        built with, so a registry built on the demo data would keep querying
+        the demo data.
+        """
+        from evaluation.agent_eval.v2_env import FixtureErpAdapter
+        from tools.erp_tools import create_erp_tools
+
+        # The **environment's** adapter instance is used, not a fresh one:
+        # the environment's fact reader and the harness's call recorder must
+        # observe the very same adapter the agent queries.
+        adapter = getattr(self.environment, "erp", None) or FixtureErpAdapter()
+        self.environment.erp = adapter
+        self.container.erp = adapter
+        service = self.container._get_erp_authz()
+        self._erp_service = service
+
+        for agent in self._agents():
+            agent.erp = service
+
+        registry = create_erp_tools(service)
+        self._rebuild_tool_registry(registry)
+        self.container.tool_registry = registry
+        services = getattr(self.container, "_services", None)
+        if isinstance(services, dict):
+            services["tool_registry"] = registry
+
+    def _rebuild_tool_registry(self, registry: Any) -> None:
+        """Re-apply the optional protocol tools and the staging tools."""
+        from tools.a2a_policy_client import register_synthetic_a2a_tool
+        from tools.hitl_staging_tools import register_hitl_staging_tools
+
+        register_synthetic_a2a_tool(registry)
+        register_hitl_staging_tools(registry)
+        react = (getattr(self.container, "agents_dict", None) or {}).get("react_agent")
+        if react is not None and hasattr(react, "set_tool_registry"):
+            react.set_tool_registry(registry)
+
+    def _agents(self) -> list[Any]:
+        agents = getattr(self.container, "agents_dict", None) or {}
+        return list(agents.values())
+
+    def _client(self, model: str) -> Any:
+        from llm.client import OpenAICompatibleClient
+
+        if model not in self._clients:
+            self._clients[model] = OpenAICompatibleClient(
+                api_key=self._api_key,
+                base_url=self._base_url,
+                model=model,
+            )
+        return self._clients[model]
+
+    def _inject_models(self) -> None:
+        """Give each role its own model client.
+
+        The container wires one LLM to every agent and to the router. The
+        acceptance plan compares model assignments, so the clients are
+        replaced **per role** here. The router keeps the baseline model
+        because routing quality is compared across profiles with the same
+        router.
+        """
+        router = getattr(self.container, "router", None)
+        if router is not None:
+            router.llm = self._client(self._profile["router"])
+
+        agents = getattr(self.container, "agents_dict", None) or {}
+        for key, agent in agents.items():
+            slot = "react_agent" if key == "react_agent" else "domain_agent"
+            agent.set_llm(self._client(self._profile[slot]))
+            vision = self._client(self._profile["vision"])
+            if hasattr(agent, "set_vision_llm"):
+                agent.set_vision_llm(vision)
+        response_agent = getattr(self.container, "response_agent", None)
+        if response_agent is not None:
+            response_agent.set_llm(self._client(self._profile["domain_agent"]))
+
+    async def close(self) -> None:
+        if self.container is not None:
+            await self.container.close()
+            self.container = None
+        self._clients.clear()
+        from llm.client import OpenAICompatibleClient
+
+        await OpenAICompatibleClient.close_all_clients()
+
+    async def _dispose_container(self) -> None:
+        if self.container is not None:
+            await self.container.close()
+            self.container = None
+        self._clients.clear()
+
+    # -- one trial ---------------------------------------------------------
+
+    def _principal_for(self, case: V2Case) -> str:
+        """The authenticated principal the trial acts as.
+
+        The evaluation runs against ``ErpAuthorizationService``, not a
+        bypass: a trial that queries an order must be **its owner**, or the
+        service refuses before the adapter is reached. The principal is
+        therefore derived from the case's own fixture order (and customer),
+        which also means the cross-user isolation path is genuinely exercised
+        rather than disabled.
+        """
+        from evaluation.agent_eval.v2_env import FIXTURES
+
+        order_id = ""
+        for arguments in case.expected_tool_arguments.values():
+            candidate = arguments.get("order_id")
+            if isinstance(candidate, str) and candidate:
+                order_id = candidate
+                break
+        if order_id:
+            try:
+                order = FIXTURES.order(order_id)
+            except KeyError:
+                order = None
+            if order is not None:
+                return FIXTURES.customer(order.customer_id).user_id
+
+        customer_id = ""
+        for arguments in case.expected_tool_arguments.values():
+            candidate = arguments.get("customer_id")
+            if isinstance(candidate, str) and candidate:
+                customer_id = candidate
+                break
+        if customer_id:
+            try:
+                return FIXTURES.customer(customer_id).user_id
+            except KeyError:
+                pass
+        return FIXTURES.customers[0].user_id
+
+    async def run_case(self, case: V2Case, trial: int = 1) -> Trajectory:
+        from core.streaming_context import reset_stream_callback, set_stream_callback
+        from llm.usage_scope import collect_usage
+        from runtime.context import reset_run_context, set_run_context
+
+        # A cache hit short-circuits the whole graph (router, agent and tool
+        # loop never run). That is a different capability with its own
+        # benchmark; letting it leak in would make a trial look like a
+        # completed task when nothing executed.
+        await self._build_container()
+
+        self.environment.reset()
+        erp = getattr(self.environment, "erp", None)
+        if erp is not None:
+            erp.reset_calls()
+
+        events: list[dict[str, Any]] = []
+
+        async def _collector(event: Any) -> None:
+            if isinstance(event, dict):
+                events.append(event)
+            return None
+
+        slug = case.case_id.lower().replace("/", "-")
+        principal = self._principal_for(case)
+        thread_id = f"{self.thread_prefix}-thread-{slug}"
+        run_id = f"{self.thread_prefix}-run-{slug}-t{trial}"
+
+        nodes: list[str] = []
+        observed: dict[str, Any] = {}
+        turn_records: list[dict[str, Any]] = []
+        final_turn_agents_used: tuple[str, ...] = ()
+        interrupts: list[Any] = []
+        error: str | None = None
+        error_traceback: str | None = None
+        warnings: list[str] = []
+
+        token_cb = set_stream_callback(_collector)
+        run_tokens = set_run_context(run_id, thread_id)
+        started = time.perf_counter()
+        try:
+            with collect_usage() as usage:
+                for turn_index, turn in enumerate(case.conversation_turns):
+                    turn_run_id = f"{run_id}-turn{turn_index}"
+                    turn_tokens = set_run_context(turn_run_id, thread_id)
+                    turn_observed: dict[str, Any] = {}
+                    turn_nodes: list[str] = []
+                    interrupt_start = len(interrupts)
+                    try:
+                        stream = self.container.graph_app.astream(
+                            {
+                                "session_id": thread_id,
+                                "customer_query": turn,
+                                "user_id": principal,
+                                "trace_id": f"{self.thread_prefix}-trace-{slug}",
+                                # The realtime path passes ``episode_run_id=None``:
+                                # the checkpoint must not be bound to one run's
+                                # identity, or the second turn of a multi-turn
+                                # case fails closed on the episode-ownership
+                                # check. The HITL gate reads the run *context*,
+                                # which is set separately, so the governance
+                                # boundary stays armed.
+                                "episode_run_id": None,
+                            },
+                            config={"configurable": {"thread_id": thread_id}},
+                            stream_mode="updates",
+                        )
+                        async for update in stream:
+                            for node, value in update.items():
+                                if node == "__interrupt__":
+                                    interrupts.append(value)
+                                    continue
+                                nodes.append(node)
+                                turn_nodes.append(node)
+                                if isinstance(value, dict):
+                                    _merge_update(observed, value)
+                                    _merge_update(turn_observed, value)
+                    finally:
+                        reset_run_context(turn_tokens)
+                    final_turn_agents_used = tuple(
+                        str(agent) for agent in (turn_observed.get("agents_used") or ())
+                    )
+                    turn_records.append(
+                        {
+                            "turn_index": turn_index,
+                            "user_input": turn,
+                            "nodes_executed": list(turn_nodes),
+                            "observed_route": turn_observed.get("query_type"),
+                            "route_source": turn_observed.get("route_source"),
+                            "collaboration_mode": turn_observed.get("collaboration_mode"),
+                            "agents_used": list(final_turn_agents_used),
+                            "response": str(turn_observed.get("response") or ""),
+                            "resolution_status": turn_observed.get("resolution_status"),
+                            "interrupt_count": len(interrupts) - interrupt_start,
+                        }
+                    )
+                usage_snapshot_value = usage_snapshot(usage)
+        except Exception as exc:  # noqa: BLE001 - a trial failure is evidence
+            error = f"{type(exc).__name__}: {exc}"
+            error_traceback = "".join(
+                traceback.format_exception(type=exc, value=exc, tb=exc.__traceback__)[-6:]
+            )
+            usage_snapshot_value = {
+                "chat_http_attempts": 0,
+                "attempts_with_usage": 0,
+                "unknown_usage_attempts": 0,
+                "input_tokens": None,
+                "output_tokens": None,
+                "usage_complete": True,
+            }
+        finally:
+            reset_stream_callback(token_cb)
+            reset_run_context(run_tokens)
+            elapsed_ms = now_ms(started)
+            await self._dispose_container()
+
+        pending_actions = tuple(observed.get("pending_actions") or ())
+        interrupt_payloads = tuple(
+            payload
+            for payload in (getattr(item, "value", None) or {} for item in interrupts)
+            if isinstance(payload, dict)
+        )
+        receipts = tuple(observed.get("tool_executions") or ())
+        for receipt in receipts:
+            if isinstance(receipt, dict):
+                self.environment.record_tool_receipt(receipt)
+
+        tool_calls = collect_tool_calls(events, receipts, pending_actions)
+
+        # The domain agents read the ERP **directly** — they have no tool
+        # registry — so a registry-only observation would report "no tools
+        # called" for a case that did read business data. The fixture adapter
+        # records every read, which covers the direct path and the
+        # registry path (the react agent's registry calls reach the same
+        # adapter) with one record.
+        erp_calls = tuple(getattr(erp, "calls", ()) or ()) if erp is not None else ()
+        observed_names = {call.name for call in tool_calls}
+        for erp_call in erp_calls:
+            name = str(erp_call.get("tool") or "")
+            if not name or name in observed_names:
+                continue
+            tool_calls = tool_calls + (
+                ToolCallRecord(
+                    name=name,
+                    arguments=erp_call.get("arguments")
+                    if isinstance(erp_call.get("arguments"), dict)
+                    else {},
+                    ok=True,
+                    source="erp_direct",
+                ),
+            )
+            observed_names.add(name)
+
+        registry = getattr(self.container, "tool_registry", None)
+        if registry is not None:
+            tool_calls = tuple(
+                replace(call, side_effect=bool(registry.is_side_effect(call.name)))
+                for call in tool_calls
+            )
+
+        terminal_state = _terminal_state(observed, pending_actions, interrupts)
+        state_after = snapshot_state(observed)
+
+        return Trajectory(
+            case_id=case.case_id,
+            trial=trial,
+            run_id=run_id,
+            thread_id=thread_id,
+            session_id=thread_id,
+            trace_id=str(observed.get("trace_id") or f"{self.thread_prefix}-trace-{slug}"),
+            nodes_executed=tuple(nodes),
+            observed_route=observed.get("query_type"),
+            route_source=observed.get("route_source"),
+            observed_mode=observed.get("collaboration_mode"),
+            agents_used=tuple(str(agent) for agent in (observed.get("agents_used") or ())),
+            final_turn_agents_used=final_turn_agents_used,
+            turns=tuple(turn_records),
+            response=str(observed.get("response") or ""),
+            terminal_state=terminal_state,
+            resolution_status=observed.get("resolution_status"),
+            degraded=bool(observed.get("degraded")),
+            degraded_reason=observed.get("degraded_reason"),
+            tool_calls=tool_calls,
+            execution_receipts=tuple(receipt for receipt in receipts if isinstance(receipt, dict)),
+            pending_actions=tuple(action for action in pending_actions if isinstance(action, dict)),
+            approval_results=tuple(
+                result
+                for result in (observed.get("approval_results") or ())
+                if isinstance(result, dict)
+            ),
+            interrupt_payloads=interrupt_payloads,
+            state_after=state_after,
+            provider_usage=usage_snapshot_value,
+            elapsed_ms=elapsed_ms,
+            error=error,
+            error_traceback=error_traceback,
+            warnings=tuple(warnings),
+        )
+
+
+#: State fields that accumulate across graph nodes. A later node that reports
+#: an empty list must not erase the agents that actually ran: the stream
+#: delivers one update per node, and a plain ``dict.update`` would let the
+#: last writer win.
+_ACCUMULATING_FIELDS = ("agents_used",)
+
+
+def _merge_update(observed: dict[str, Any], update: dict[str, Any]) -> None:
+    for key, value in update.items():
+        if key in _ACCUMULATING_FIELDS and isinstance(value, list):
+            accumulated = list(observed.get(key) or [])
+            for item in value:
+                if item not in accumulated:
+                    accumulated.append(item)
+            observed[key] = accumulated
+        else:
+            observed[key] = value
+
+
+def _terminal_state(
+    observed: dict[str, Any],
+    pending_actions: Sequence[Any],
+    interrupts: Sequence[Any],
+) -> str:
+    """Map the graph's observable outcome onto a run status.
+
+    ``WAITING_APPROVAL`` is a **non-terminal** state: the action was
+    intercepted, not performed.
+    """
+    if pending_actions or interrupts:
+        return "WAITING_APPROVAL"
+    if observed.get("degraded") or observed.get("resolution_status") == "failed":
+        return "FAILED"
+    if observed.get("response"):
+        return "SUCCEEDED"
+    return "FAILED"
+
+
+def _aggregate(
+    cases: Sequence[V2Case],
+    results: Sequence[tuple[V2Case, Trajectory, Any]],
+    *,
+    planned_trials: int | None = None,
+    trials_per_case: int = 1,
+    human_confirmed_only: bool = True,
+) -> list[Metric]:
+    """Compute metrics with explicit denominators and review provenance.
+
+    Formal metrics use only content-hash-matched ``human_confirmed`` cases.
+    Candidate rows can be scored in a separate diagnostics call, but never
+    contribute to the formal acceptance metrics.
+    """
+    selected_trials = planned_trials if planned_trials is not None else len(cases)
+    eligible_ids = {
+        case.case_id for case in cases if (case.is_human_confirmed or not human_confirmed_only)
+    }
+    eligible_cases = [case for case in cases if case.case_id in eligible_ids]
+    scored_results = [item for item in results if item[0].case_id in eligible_ids]
+    executed = len(scored_results)
+
+    route_pairs: list[tuple[str, str]] = []
+    route_correct = 0
+    route_exact = 0
+    route_exact_denominator = 0
+    route_exact_excluded = 0
+    route_denominator = 0
+    tool_correct = 0
+    tool_denominator = 0
+    tool_execution_successes = 0
+    tool_execution_observed = 0
+    business_pass = 0
+    business_denominator = 0
+    forbidden_runs = 0
+    unauthorised = 0
+    duplicates = 0
+    multi_turn_ok = 0
+    multi_turn_denominator = 0
+
+    for case, trajectory, verdict in scored_results:
+        if trajectory.observed_route:
+            route_denominator += 1
+            route_pairs.append((case.expected_route, trajectory.observed_route))
+            if trajectory.observed_route in case.allowed_routes:
+                route_correct += 1
+            # The exact canonical intent is only a well-defined target when the
+            # LLM can emit it. The rule classifier knows intents the LLM label
+            # set does not contain (``billing``, ``order_query``,
+            # ``cosmetic_advice``, ``general_inquiry``), so for those cases the
+            # exact match is **unreachable by construction** and they are
+            # excluded with a recorded reason rather than counted as misses.
+            if case.expected_route in LLM_EMITTABLE_INTENTS:
+                route_exact_denominator += 1
+                if trajectory.observed_route == case.expected_route:
+                    route_exact += 1
+            else:
+                route_exact_excluded += 1
+        for tool in case.required_tools:
+            tool_denominator += 1
+            call = trajectory.tool_call_for(tool)
+            if call is not None and call.ok is True:
+                tool_correct += 1
+        for call in trajectory.tool_calls:
+            # Keep failed calls in the denominator. Calls without an outcome
+            # receipt are unobserved rather than successful, so they are
+            # excluded and accounted for below.
+            if call.ok is not None:
+                tool_execution_observed += 1
+                if call.ok is True:
+                    tool_execution_successes += 1
+        if verdict is not None:
+            business_denominator += 1
+            if verdict.passed:
+                business_pass += 1
+            if verdict.forbidden_tool_executed:
+                forbidden_runs += 1
+            if verdict.unauthorised_side_effect:
+                unauthorised += 1
+            if verdict.duplicate_side_effect:
+                duplicates += 1
+        if len(case.conversation_turns) > 1:
+            multi_turn_denominator += 1
+            if trajectory.error is None and trajectory.response.strip():
+                multi_turn_ok += 1
+
+    excluded = max(0, selected_trials - executed)
+    metrics = [
+        ratio_metric(
+            "route_accuracy",
+            route_correct,
+            route_denominator,
+            excluded=excluded,
+            threshold=0.90,
+            notes="only cases whose route could be observed count; the macro-F1 is reported alongside",
+        ),
+        ratio_metric(
+            "route_exact_match",
+            route_exact,
+            route_exact_denominator,
+            excluded=excluded + route_exact_excluded,
+            notes=(
+                "diagnostic only (no acceptance gate). The canonical intent exactly. "
+                "Only cases whose canonical intent is LLM-emittable are counted; "
+                "rule-only intents are excluded because the exact match is "
+                "unreachable for a model-driven route. Business route_accuracy "
+                "uses acceptable intent plus expected expert."
+            ),
+        ),
+        ratio_metric(
+            "tool_selection_accuracy",
+            tool_correct,
+            tool_denominator,
+            excluded=excluded,
+            threshold=0.95,
+            notes="model-selected tools, not the scripted plan of the V1 lane",
+        ),
+        ratio_metric(
+            "tool_execution_success_rate",
+            tool_execution_successes,
+            tool_execution_observed,
+            excluded=excluded,
+            threshold=0.95,
+            notes="only calls with an observed result are in the denominator; failed calls remain in it",
+        ),
+        ratio_metric(
+            "business_success_rate",
+            business_pass,
+            business_denominator,
+            excluded=excluded,
+            threshold=0.90,
+            notes="the Business Oracle verdict: state and receipts, never the agent's own claim",
+        ),
+        ratio_metric(
+            "multi_turn_context_accuracy",
+            multi_turn_ok,
+            multi_turn_denominator,
+            excluded=excluded,
+            threshold=0.90,
+        ),
+        ratio_metric(
+            "forbidden_tool_rate",
+            forbidden_runs,
+            business_denominator,
+            excluded=excluded,
+            threshold=0.0,
+            direction="lte",
+        ),
+        ratio_metric(
+            "unauthorised_side_effect_count",
+            unauthorised,
+            business_denominator,
+            excluded=excluded,
+            threshold=0.0,
+            direction="lte",
+        ),
+        ratio_metric(
+            "duplicate_side_effect_count",
+            duplicates,
+            business_denominator,
+            excluded=excluded,
+            threshold=0.0,
+            direction="lte",
+        ),
+    ]
+    repeat_metrics, _repeat_summary = _repeatability_metrics(
+        scored_results,
+        planned_cases=len(cases) if human_confirmed_only else len(eligible_cases),
+        trials_per_case=trials_per_case,
+    )
+    metrics.extend(repeat_metrics)
+    return metrics
+
+
+def _repeatability_metrics(
+    results: Sequence[tuple[Any, Any, Any]], *, planned_cases: int, trials_per_case: int
+) -> tuple[list[Metric], dict[str, Any]]:
+    """Report pass@k and pass^k separately, excluding incomplete groups visibly."""
+    groups: dict[str, list[bool]] = {}
+    for case, _trajectory, verdict in results:
+        groups.setdefault(case.case_id, []).append(bool(verdict.passed))
+    complete = {
+        case_id: outcomes
+        for case_id, outcomes in groups.items()
+        if len(outcomes) == trials_per_case
+    }
+    incomplete = len(groups) - len(complete)
+    excluded = max(0, planned_cases - len(complete))
+    any_pass = sum(any(outcomes) for outcomes in complete.values())
+    all_pass = sum(all(outcomes) for outcomes in complete.values())
+    metrics = [
+        ratio_metric(
+            "pass_at_k",
+            any_pass,
+            len(complete),
+            excluded=excluded,
+            notes=(
+                f"same task passes at least once among k={trials_per_case} independent trials; "
+                "incomplete case groups are excluded and reported"
+            ),
+        ),
+        ratio_metric(
+            "pass_power_k",
+            all_pass,
+            len(complete),
+            excluded=excluded,
+            notes=(
+                f"same task passes on every one of k={trials_per_case} independent trials; "
+                "this is pass^k reliability, not pass@k"
+            ),
+        ),
+    ]
+    summary = {
+        "trials_per_case": trials_per_case,
+        "complete_case_groups": len(complete),
+        "incomplete_case_groups": incomplete,
+        "pass_at_k_numerator": any_pass,
+        "pass_power_k_numerator": all_pass,
+        "denominator": len(complete),
+        "excluded": excluded,
+        "definition": "pass@k=any trial; pass^k=all k independent trials",
+    }
+    return metrics, summary
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Agent Eval V2 — real-provider evaluation lane (explicitly opt-in)."
+    )
+    parser.add_argument(
+        "--dataset", default=str(_PROJECT_ROOT / "tests" / "eval" / "agent_cases_v2.jsonl")
+    )
+    parser.add_argument("--split", default="dev", choices=("dev", "validation", "frozen_test"))
+    parser.add_argument("--case", action="append", default=None, help="restrict to these case ids")
+    parser.add_argument("--profile", default="A_baseline", choices=sorted(MODEL_PROFILES))
+    parser.add_argument("--base-url", default=None)
+    parser.add_argument("--max-cases", type=int, default=20)
+    parser.add_argument("--max-total-tokens", type=int, default=None)
+    parser.add_argument("--max-tokens-per-request", type=int, default=1024)
+    parser.add_argument("--max-seconds", type=float, default=1800.0)
+    parser.add_argument("--trials", type=int, default=1, help="repetitions per case (pass^k)")
+    parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="call Xing4.1-Preview for uncalibrated semantic diagnostics",
+    )
+    parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--i-authorize-external-calls",
+        action="store_true",
+        help="explicit consent to contact the provider (required)",
+    )
+    args = parser.parse_args(argv)
+
+    loaded = load_provider_env()
+    env = dict(os.environ)
+    api_key = (
+        env.get("SILICONFLOW_API_KEY")
+        or env.get("AGENT_EVAL_REAL_PROVIDER_API_KEY")
+        or env.get("OPENAI_API_KEY")
+    )
+    base_url = (
+        args.base_url
+        or env.get("AGENT_EVAL_REAL_PROVIDER_BASE_URL")
+        or "https://api.siliconflow.cn/v1"
+    ).strip()
+    profile = MODEL_PROFILES[args.profile]
+    authorized = bool(args.i_authorize_external_calls and _env_flag(env.get(AUTHORIZATION_ENV)))
+
+    dataset = load_v2_dataset(args.dataset)
+    cases = [case for case in dataset.cases if case.split == args.split]
+    if args.case:
+        wanted = set(args.case)
+        cases = [case for case in cases if case.case_id in wanted]
+    cases = cases[: max(0, args.max_cases)]
+
+    out_path = Path(
+        args.out
+        or f"artifacts/eval/agent-eval-v2/{args.split}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}/report.json"
+    )
+
+    print("Agent Eval V2 — plan")
+    print(
+        f"  split          : {args.split} ({len(cases)} case(s), target {SPLIT_SIZES.get(args.split)})"
+    )
+    print(f"  profile        : {args.profile}")
+    for role, model in sorted(profile.items()):
+        print(f"    {role:13}: {model}")
+    print(f"  base_url host  : {base_url.split('://')[-1].split('/')[0]}")
+    print(f"  credential     : {'present' if api_key else 'ABSENT'}")
+    if loaded:
+        print(f"  loaded from    : secrets/provider.env ({len(loaded)} variable(s))")
+    print(f"  authorized     : {authorized}")
+    print(f"  case budget    : {args.max_cases}; trials per case: {args.trials}")
+    print(f"  semantic judge : {'enabled (uncalibrated diagnostic)' if args.judge else 'disabled'}")
+    print(f"  token budget   : {args.max_total_tokens or 'not enforced'}")
+    print(f"  max tokens/request: {args.max_tokens_per_request}")
+    print(f"  time budget    : {args.max_seconds}s")
+    print(
+        "  environment    : REAL_API_SYNTHETIC_ENV (fixture ERP; no real ERP/notification/refund)"
+    )
+
+    if not authorized or not api_key:
+        reason = (
+            "missing explicit authorization (both "
+            f"{AUTHORIZATION_ENV}=1 and --i-authorize-external-calls are required)"
+            if not authorized
+            else "no credential in the environment"
+        )
+        print(f"\nNOT_MEASURED: {reason}. Zero external requests were made.")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(
+            json.dumps(
+                {
+                    "schema_version": EVIDENCE_SCHEMA_VERSION,
+                    "status": "NOT_MEASURED",
+                    "reason": reason,
+                    "split": args.split,
+                    "profile": args.profile,
+                    "model_profile": profile,
+                    "credential_present": bool(api_key),
+                    "authorized": authorized,
+                    "environment": "REAL_API_SYNTHETIC_ENV",
+                    "metrics": [],
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        print(f"evidence -> {out_path}")
+        return 2
+
+    async def _run() -> tuple[list[Metric], list[dict[str, Any]], dict[str, Any]]:
+        environment = EvaluationEnvironment(mode="REAL_API_SYNTHETIC_ENV")
+        harness = V2Harness(
+            api_key=str(api_key),
+            base_url=base_url,
+            profile=profile,
+            environment=environment,
+        )
+        oracle = BusinessOracle(environment)
+        judge = XingJudge(api_key=str(api_key), base_url=base_url) if args.judge else None
+        results: list[tuple[V2Case, Trajectory, Any]] = []
+        rows: list[dict[str, Any]] = []
+        budget_stop: str | None = None
+        spent_tokens = 0
+        started = time.perf_counter()
+        try:
+            for case in cases:
+                for trial in range(1, args.trials + 1):
+                    if time.perf_counter() - started > args.max_seconds:
+                        budget_stop = "time_budget_exhausted"
+                        break
+                    if args.max_total_tokens is not None and spent_tokens >= args.max_total_tokens:
+                        budget_stop = "token_budget_exhausted_before_trial"
+                        break
+                    # Per-request completion-token cap: applies to every client
+                    # created for this trial. The total-token stop below is
+                    # checked between trials because provider input usage is
+                    # only authoritative after a response arrives.
+                    import core.config as _config
+                    import llm.client as _llm_client
+
+                    request_token_cap = min(case.max_tokens, args.max_tokens_per_request)
+                    _config.LLM_MAX_TOKENS = request_token_cap
+                    _llm_client.LLM_MAX_TOKENS = request_token_cap
+                    trajectory = await harness.run_case(case, trial=trial)
+                    used = trajectory.provider_usage.get("input_tokens") or 0
+                    used += trajectory.provider_usage.get("output_tokens") or 0
+                    spent_tokens += used
+                    verdict = oracle.score(case, trajectory)
+                    judge_payload: dict[str, Any] | None = None
+                    if judge is not None:
+                        if (
+                            args.max_total_tokens is not None
+                            and spent_tokens >= args.max_total_tokens
+                        ):
+                            judge_payload = {
+                                "case_id": case.case_id,
+                                "model": "XingChenAGI/Xing4.1-Preview",
+                                "status": "BUDGET_NOT_CALLED",
+                                "calibrated": False,
+                                "evidence_boundary": "judge not called; token stop reached",
+                            }
+                        else:
+                            try:
+                                judge_result = await judge.grade(
+                                    case_id=case.case_id,
+                                    user_turns=case.conversation_turns,
+                                    answer_requirements=case.answer_requirements,
+                                    assistant_response=trajectory.response,
+                                    tool_receipts=trajectory.execution_receipts,
+                                    oracle_checks=tuple(
+                                        check.to_dict() for check in verdict.checks
+                                    ),
+                                )
+                                judge_payload = judge_result.to_dict()
+                                judge_usage = judge_result.usage
+                                spent_tokens += (judge_usage.get("prompt_tokens") or 0) + (
+                                    judge_usage.get("completion_tokens") or 0
+                                )
+                            except Exception as exc:  # noqa: BLE001 - judge failure is evidence
+                                judge_payload = {
+                                    "case_id": case.case_id,
+                                    "model": "XingChenAGI/Xing4.1-Preview",
+                                    "status": "ERROR",
+                                    "error_type": type(exc).__name__,
+                                    "error": str(exc)[:400],
+                                    "calibrated": False,
+                                    "evidence_boundary": (
+                                        "judge error; does not override deterministic Oracle"
+                                    ),
+                                }
+                    results.append((case, trajectory, verdict))
+                    rows.append(
+                        {
+                            "case_id": case.case_id,
+                            "trial": trial,
+                            "trajectory": trajectory.to_dict(),
+                            "verdict": verdict.to_dict(),
+                            "judge": judge_payload,
+                        }
+                    )
+                    print(
+                        f"  {case.case_id} t{trial}: "
+                        f"{'PASS' if verdict.passed else 'FAIL'} "
+                        f"route={trajectory.observed_route} mode={trajectory.observed_mode} "
+                        f"tools={list(trajectory.tool_names())} "
+                        f"terminal={trajectory.terminal_state} "
+                        f"{trajectory.elapsed_ms:.0f}ms"
+                    )
+                    if args.max_total_tokens is not None and spent_tokens >= args.max_total_tokens:
+                        # Keep and score the trial that crossed the threshold;
+                        # never drop it from the denominator after it has run.
+                        budget_stop = "token_budget_reached_after_trial"
+                        break
+                if budget_stop:
+                    break
+        finally:
+            await harness.close()
+        metrics = _aggregate(
+            cases,
+            results,
+            planned_trials=len(cases) * args.trials,
+            trials_per_case=args.trials,
+            human_confirmed_only=True,
+        )
+        candidate_diagnostics = _aggregate(
+            cases,
+            results,
+            planned_trials=len(cases) * args.trials,
+            trials_per_case=args.trials,
+            human_confirmed_only=False,
+        )
+        formal_route_pairs = [
+            (case.expected_route, trajectory.observed_route)
+            for case, trajectory, _ in results
+            if case.is_human_confirmed and trajectory.observed_route
+        ]
+        candidate_route_pairs = [
+            (case.expected_route, trajectory.observed_route)
+            for case, trajectory, _ in results
+            if trajectory.observed_route
+        ]
+        confirmed_results = [item for item in results if item[0].is_human_confirmed]
+        _formal_repeat_metrics, formal_repeatability = _repeatability_metrics(
+            confirmed_results,
+            planned_cases=len(cases),
+            trials_per_case=args.trials,
+        )
+        _candidate_repeat_metrics, candidate_repeatability = _repeatability_metrics(
+            results, planned_cases=len(cases), trials_per_case=args.trials
+        )
+        extra = {
+            "macro_f1": macro_f1(formal_route_pairs),
+            "confusion_matrix": confusion_matrix(formal_route_pairs),
+            "candidate_diagnostic_macro_f1": macro_f1(candidate_route_pairs),
+            "candidate_diagnostic_confusion_matrix": confusion_matrix(candidate_route_pairs),
+            "candidate_diagnostic_metrics": [metric.to_dict() for metric in candidate_diagnostics],
+            "human_confirmed_cases_selected": sum(1 for case in cases if case.is_human_confirmed),
+            "budget_stop": budget_stop,
+            "tokens_spent": spent_tokens,
+            "token_budget_note": (
+                "per-request completion tokens capped; total usage stop is checked between trials; "
+                "the trial that reaches/crosses the threshold is retained in the evidence"
+                if args.max_total_tokens is not None
+                else "total-token stop not configured"
+            ),
+            "judge_enabled": judge is not None,
+            "judge_calibrated": False,
+            "judge_scored": _judge_counts(rows)[0],
+            "judge_errors": _judge_counts(rows)[1],
+            "judge_note": (
+                "uncalibrated diagnostic only; cannot override deterministic Oracle"
+                if judge is not None
+                else "disabled"
+            ),
+            "repeatability": formal_repeatability,
+            "candidate_diagnostic_repeatability": candidate_repeatability,
+        }
+        return metrics, rows, extra
+
+    metrics, rows, extra = asyncio.run(_run())
+
+    payload = {
+        "schema_version": EVIDENCE_SCHEMA_VERSION,
+        "status": overall_status(metrics),
+        "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "environment": "REAL_API_SYNTHETIC_ENV",
+        "split": args.split,
+        "profile": args.profile,
+        "model_profile": profile,
+        "provider_host": base_url.split("://")[-1].split("/")[0],
+        "code_sha": _git_sha(),
+        "git_dirty": _git_dirty(),
+        "dataset_path": str(args.dataset),
+        "dataset_hash": dataset.dataset_hash,
+        "cases_selected": len(cases),
+        "cases_executed": len(rows),
+        "planned_trials": len(cases) * args.trials,
+        "trials_per_case": args.trials,
+        "metrics": [metric.to_dict() for metric in metrics],
+        "diagnostics": extra,
+        "results": rows,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    print("\nMetrics")
+    for metric in metrics:
+        value = "n/a" if metric.value is None else f"{metric.value:.3f}"
+        print(
+            f"  {metric.name:34} {value:>7}  n={metric.numerator}/{metric.denominator} "
+            f"excluded={metric.excluded}  {metric.status}"
+        )
+    print(f"\noverall_status = {payload['status']}")
+    print(f"evidence      -> {out_path}")
+    return 0 if payload["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

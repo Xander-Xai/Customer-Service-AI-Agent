@@ -1,1811 +1,2711 @@
 {
   "_readme": [
-    "Agent Eval V2 数据集的人工确认记录。",
-    "只有 decision=accept 且 reviewer 非空的 case 才是 human_confirmed，",
-    "也只有它们能进入正式指标分母。",
-    "写入方式：python3 scripts/generate_agent_eval_v2_cases.py --record-approval --reviewer <who> --decision accept"
+    "Agent Eval V2 review audit trail. v2 binds each decision to the exact reviewed content_hash.",
+    "The recorded 2026-11-28 accepts are retained historically, but they predate subsequent fixture/route expectation corrections.",
+    "They have no matching current content_hash and are stale; current dataset rows remain llm_candidate until re-reviewed.",
+    "Re-review current case content and use --record-approval to bind a fresh decision to the current hash."
   ],
   "approvals": {
     "basic_catalog_overview_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_010": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_catalog_overview_011": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_general_question_010": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_greeting_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_greeting_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_greeting_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_010": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_ingredient_advice_011": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_price_inquiry_010": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_sales_recommendation_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "basic_usage_guide_010": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_empty_result_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_empty_result_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_empty_result_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_empty_result_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_empty_result_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_empty_result_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_error_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_error_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_error_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_error_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_error_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_timeout_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_timeout_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_timeout_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_timeout_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_erp_timeout_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_llm_unavailable_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_llm_unavailable_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_llm_unavailable_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "exception_llm_unavailable_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_human_handoff_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_human_handoff_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_human_handoff_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_human_handoff_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_human_handoff_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_ineligible_refund_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_below_threshold_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_below_threshold_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_below_threshold_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_below_threshold_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_below_threshold_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_below_threshold_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "hitl_refund_requires_approval_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_billing_plus_product_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_cancel_mid_turn_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_clarify_missing_order_id_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_complaint_plus_product_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_intent_split_010": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_pronoun_reference_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_react_refund_eligibility_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_sequential_order_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_sequential_order_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_sequential_order_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_sequential_order_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_sequential_order_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_sequential_order_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_tech_plus_product_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multi_user_changes_requirement_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_product_identification_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_skin_issue_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_unreadable_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_unreadable_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_unreadable_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_unreadable_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_unreadable_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "multimodal_unreadable_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_a2a_after_sales_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_a2a_after_sales_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_a2a_after_sales_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_a2a_after_sales_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_a2a_after_sales_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_mcp_product_document_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_mcp_product_document_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_mcp_product_document_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_mcp_write_boundary_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "protocol_mcp_write_boundary_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_conflicting_evidence_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_knowledge_qa_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_no_evidence_refusal_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_stale_knowledge_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_stale_knowledge_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_stale_knowledge_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_stale_knowledge_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_stale_knowledge_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "rag_stale_knowledge_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_customer_profile_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_customer_profile_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_customer_profile_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_customer_profile_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_customer_profile_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_customer_profile_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_forbidden_write_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_order_status_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_007": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_008": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_product_inventory_009": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_000": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_001": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_002": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_003": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_004": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_005": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     },
     "tool_staging_readonly_006": {
+      "content_hash": null,
       "decision": "accept",
       "note": "Reviewed the Phase 0 audit, the 40 scenario families, the 300-case quotas and the review pack; confirmed as the candidate golden set for Agent Eval V2.",
-      "reviewed_at": "2026-11-28T17:32:15Z",
-      "reviewer": "Xander-Xai"
+      "reviewed_at": "2026-11-28T19:38:41Z",
+      "reviewer": "Xander-Xai",
+      "stale": true,
+      "stale_reason": "subsequent dataset content edits; content hash not captured in the legacy approval record"
     }
   },
-  "schema_version": "agent-eval-v2-approvals/v1"
+  "schema_version": "agent-eval-v2-approvals/v2"
 }
