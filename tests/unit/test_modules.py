@@ -1668,6 +1668,10 @@ class TestReActAgentDeep:
             {"type": "function", "function": {"name": "query_product"}}
         ]
         mock_registry.execute = AsyncMock(return_value="面膜产品库存充足，售价88元")
+        # query_product is a read-only tool. A bare MagicMock's truthy
+        # ``is_side_effect`` would otherwise classify it as a declared write
+        # and attach a logical write identity to the call.
+        mock_registry.is_side_effect.return_value = False
         agent.set_tool_registry(mock_registry)
 
         # Mock session manager
