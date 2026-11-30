@@ -60,6 +60,39 @@ def _metrics() -> Any:
         return None
 
 
+def has_durable_run_context() -> bool:
+    """当前执行是否携带 durable AgentRun 上下文（所有风险处置共享的唯一实现）。
+
+    解析失败一律返回 ``False``：**失败方向由各处置层显式决定**，而不是藏在这里。
+    审批闸门拿到 ``False`` -> 不挂起（拦了也无法恢复）；无治理写操作检查拿到
+    ``False`` -> 拒绝执行。把「未知」映射成「安全」永远发生在处置层，且必须是
+    显式且向上的。
+    """
+    try:
+        from runtime.context import get_current_run_id
+    except Exception:
+        return False
+    try:
+        return bool(get_current_run_id())
+    except Exception:
+        return False
+
+
+def declared_side_effect(tool_name: str, registry: Any, *, unknown: bool) -> bool:
+    """注册表是否把 ``tool_name`` 声明为写操作（唯一查询实现）。
+
+    查询逻辑只有一份；``unknown`` 策略由调用方显式传入，因为「无法判定」在
+    *风险识别* 与 *写失败传播* 里的含义不同。任何用于**执行准入**的调用方都必须
+    传 ``unknown=True``，绝不能把「查不到」当成「安全」放行副作用。
+    """
+    if registry is None or not hasattr(registry, "is_side_effect"):
+        return unknown
+    try:
+        return bool(registry.is_side_effect(tool_name))
+    except Exception:
+        return unknown
+
+
 def should_propose_approval(
     tool_name: str,
     arguments: dict[str, Any] | None,
@@ -69,16 +102,16 @@ def should_propose_approval(
 
     三重收敛，缺一不拦：
       - ``HITL_ENABLED`` 总开关；
-      - ``get_current_run_id()``：只有异步 Run 路径有 durable checkpoint 与
+      - ``has_durable_run_context()``：只有异步 Run 路径有 durable checkpoint 与
         run 上下文；``/api/chat`` 实时快路径无 run 上下文，拦了也无法挂起/恢复，
         因此明确不在此拦（该路径的治理边界由 ``is_ungoverned_side_effect``
         的 fail-closed 拒绝来覆盖，而不是假装也被审批保护）；
       - ``requires_approval(classify_risk(...))``：只有 HIGH。
 
-    ``side_effect`` 必须**由调用方从注册表读出**并传下去：治理已开启时，
-    「有副作用但没人认领风险等级」的工具要按 HIGH 处理（覆盖缺口的 fail-closed），
-    而不是因为「忘了声明 risk_level」就判成 LOW 放行。注册表不可用时按最保守
-    方向处理（``True`` = 视为有副作用）。
+    ``side_effect`` 由注册表事实（``declared_side_effect(unknown=True)``）提供：
+    治理已开启时，「有副作用但没人认领风险等级」或「无法判定是否有副作用」的
+    工具都按 HIGH 处理（覆盖缺口的 fail-closed），绝不因为「忘了声明 risk_level」
+    就判成 LOW 放行。
     """
     try:
         from core.config import HITL_ENABLED
@@ -87,23 +120,15 @@ def should_propose_approval(
     if not HITL_ENABLED:
         return False
 
-    try:
-        from runtime.context import get_current_run_id
-    except Exception:
-        return False
-    if not get_current_run_id():
+    if not has_durable_run_context():
         return False
 
     from .risk import classify_risk, requires_approval
 
     explicit = None
-    side_effect = True  # 无法确认是否有副作用时，向「需要审批」收敛
     if registry is not None and hasattr(registry, "risk_level_for"):
         explicit = registry.risk_level_for(tool_name)
-        try:
-            side_effect = bool(registry.is_side_effect(tool_name))
-        except Exception:
-            side_effect = True
+    side_effect = declared_side_effect(tool_name, registry, unknown=True)
     return requires_approval(
         classify_risk(tool_name, explicit=explicit, arguments=arguments, side_effect=side_effect)
     )
@@ -124,26 +149,17 @@ def is_ungoverned_side_effect(
     在任何 transport（REST / SSE / WS / 多模态）调用写工具前判定。
 
     判定（strict fail-closed）：
+      - 无法判定是否副作用（注册表缺失 / 查询抛错）：按**有副作用**处理
+        （``declared_side_effect(unknown=True)``），绝不因无法分类就放行。
       - 非副作用工具：不拦（只读查询照常执行）。
       - 有 durable run 上下文：不拦——异步 Run 路径由 ledger（+ 可选 HITL）
         治理，保持既有语义不变。
       - 无 run 上下文的**已声明副作用工具**：拒绝。没有 ledger 就没有幂等保护，
         没有 run 就无法走到审批，任何写操作都属于未治理边界。
     """
-    try:
-        is_side_effect = bool(registry is not None and registry.is_side_effect(tool_name))
-    except Exception:
+    if not declared_side_effect(tool_name, registry, unknown=True):
         return False
-    if not is_side_effect:
-        return False
-
-    try:
-        from runtime.context import get_current_run_id
-
-        return not get_current_run_id()
-    except Exception:
-        # 无法证明存在 run 上下文时按最保守方向处理（拒绝）。
-        return True
+    return not has_durable_run_context()
 
 
 def ungoverned_side_effect_message(tool_name: str) -> str:

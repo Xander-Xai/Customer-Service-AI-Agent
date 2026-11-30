@@ -174,16 +174,22 @@ def _build_logical_call(*, agent: str, state: dict[str, Any], tool_name: str, or
 
 
 def _is_durable_side_effect(registry: Any, tool_name: str) -> bool:
-    """Only durable runs can carry write failures to retry / DLQ machinery."""
-    try:
-        from runtime.context import get_current_run_id
+    """Only durable runs can carry write failures to retry / DLQ machinery.
 
-        if not get_current_run_id():
-            return False
-        return bool(registry.is_side_effect(tool_name))
-    except Exception:
-        # Do not mistake an unclassified tool as a proven successful write.
-        return False
+    Built from the same primitives as the approval / ungoverned-write
+    dispositions (``has_durable_run_context`` + ``declared_side_effect``) so
+    "what counts as a side effect" has one source. ``unknown=True`` means: on a
+    durable run, if the registry cannot classify the tool, treat a **failed**
+    receipt as a write failure rather than assuming a harmless read. This runs
+    only *after* execution, so it can never release an unconfirmed write —
+    admission is guarded earlier by ``is_ungoverned_side_effect`` and the
+    idempotency ledger.
+    """
+    from core.hitl.gate import declared_side_effect, has_durable_run_context
+
+    return has_durable_run_context() and declared_side_effect(
+        tool_name, registry, unknown=True
+    )
 
 
 def _record_tool_execution(state: dict[str, Any], tool_name: str, *, ok: bool) -> None:
@@ -947,14 +953,19 @@ class BaseAgent(ABC):
                 # ``run_id:approval:{approval_id}`` 承担，与内容寻址无关。
                 _round_ordinals: list[int | None] = [None] * len(parsed_tcs)
                 if self.tool_registry is not None:
+                    from core.hitl.gate import declared_side_effect
+
                     _side_positions: list[int] = []
                     _side_proposals: list[tuple[str, dict[str, Any]]] = []
                     for _idx, p in enumerate(parsed_tcs):
-                        try:
-                            _is_side = self.tool_registry.is_side_effect(p["name"]) is True
-                        except Exception:
-                            _is_side = False
-                        if not _is_side:
+                        # Logical identity is only assigned to **declared** writes.
+                        # ``unknown=False`` here is not an admission decision: an
+                        # unclassified tool simply gets no blueprint identity and
+                        # is still guarded by the approval gate + ledger before it
+                        # can execute as a write.
+                        if not declared_side_effect(
+                            p["name"], self.tool_registry, unknown=False
+                        ):
                             continue
                         if _should_gate_tool(p["name"], p["args"], self.tool_registry):
                             continue

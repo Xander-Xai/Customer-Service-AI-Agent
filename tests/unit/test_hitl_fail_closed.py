@@ -315,3 +315,46 @@ async def test_staging_hitl_tools_are_container_wired_only_when_explicitly_enabl
     assert "staging_refund" in tools
     assert "staging_order_change" in tools
     assert "staging_readonly_lookup" in tools
+
+class TestUnifiedRiskPrimitives:
+    """Risk identification vs disposition share one set of primitives.
+
+    The three dispositions answer different questions and keep different
+    *actions*, but they must agree that an unclassifiable tool is **not safe**
+    for execution. These lock the shared fail-closed direction.
+    """
+
+    class _RaisingRegistry:
+        """A registry whose side-effect lookup blows up (unknown classification)."""
+
+        def risk_level_for(self, name):  # noqa: ARG002 - signature parity
+            return None
+
+        def is_side_effect(self, name):  # noqa: ARG002
+            raise RuntimeError("registry lookup failed")
+
+    def test_declared_side_effect_honours_explicit_unknown(self):
+        from core.hitl.gate import declared_side_effect
+
+        reg = self._RaisingRegistry()
+        assert declared_side_effect("x", reg, unknown=True) is True
+        assert declared_side_effect("x", reg, unknown=False) is False
+        assert declared_side_effect("x", None, unknown=True) is True
+
+    def test_unknown_classification_is_never_treated_as_safe(self):
+        from core.hitl.gate import is_ungoverned_side_effect
+
+        # No durable run context + unknowable side-effect status -> refuse.
+        assert is_ungoverned_side_effect("mystery", {}, self._RaisingRegistry()) is True
+
+    def test_unknown_classification_still_gated_on_durable_run(self):
+        from core.hitl.gate import should_propose_approval
+        from runtime.context import reset_run_context, set_run_context
+
+        tokens = set_run_context("run-unknown-1", "thread-unknown-1")
+        try:
+            assert (
+                should_propose_approval("mystery", {}, self._RaisingRegistry()) is True
+            ), "unclassifiable side-effect status must not slip past approval"
+        finally:
+            reset_run_context(tokens)
