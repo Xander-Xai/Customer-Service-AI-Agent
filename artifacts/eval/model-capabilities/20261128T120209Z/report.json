@@ -1,0 +1,10 @@
+{
+  "schema_version": "model-capability-evidence/v1",
+  "status": "NOT_MEASURED",
+  "reason": "missing explicit authorization (both AGENT_EVAL_REAL_PROVIDER_AUTHORIZED=1 and --i-authorize-external-calls are required)",
+  "credential_present": false,
+  "authorized": false,
+  "provider": "siliconflow",
+  "base_url_host": "api.siliconflow.cn",
+  "models": {}
+}
