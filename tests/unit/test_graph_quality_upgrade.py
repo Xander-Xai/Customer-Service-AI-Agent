@@ -231,4 +231,3 @@ class TestMergeModeResultContract:
 
         assert state["erp_read_status"] == "ok"
         assert state["degraded_reason"] == "existing"
-

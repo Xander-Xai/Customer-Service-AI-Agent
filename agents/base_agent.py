@@ -187,9 +187,7 @@ def _is_durable_side_effect(registry: Any, tool_name: str) -> bool:
     """
     from core.hitl.gate import declared_side_effect, has_durable_run_context
 
-    return has_durable_run_context() and declared_side_effect(
-        tool_name, registry, unknown=True
-    )
+    return has_durable_run_context() and declared_side_effect(tool_name, registry, unknown=True)
 
 
 def _record_tool_execution(state: dict[str, Any], tool_name: str, *, ok: bool) -> None:
@@ -963,9 +961,7 @@ class BaseAgent(ABC):
                         # unclassified tool simply gets no blueprint identity and
                         # is still guarded by the approval gate + ledger before it
                         # can execute as a write.
-                        if not declared_side_effect(
-                            p["name"], self.tool_registry, unknown=False
-                        ):
+                        if not declared_side_effect(p["name"], self.tool_registry, unknown=False):
                             continue
                         if _should_gate_tool(p["name"], p["args"], self.tool_registry):
                             continue
