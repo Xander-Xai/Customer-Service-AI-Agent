@@ -38,7 +38,7 @@
 | `LANGGRAPH_CHECKPOINT_BACKEND` | 空（自动） | `memory` / `postgres`；留空开发→memory、生产→postgres |
 | `LANGGRAPH_CHECKPOINT_DATABASE_URL` | 空 | checkpoint 专用 PG DSN；留空安全复用 `DATABASE_URL`（仅 postgres 协议） |
 | `LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE` | 1 | psycopg 异步连接池最小连接数 |
-| `LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE` | 10 | psycopg 异步连接池最大连接数 |
+| `LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE` | 3 | psycopg 异步连接池最大连接数 |
 | `LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT` | 15.0 | 首次 `setup()`/连接池 open 超时（秒） |
 | **漂移检测** | | |
 | `DRIFT_TOPIC_JACCARD_THRESHOLD` | 0.15 | 话题漂移阈值（jieba Jaccard） |
@@ -110,7 +110,12 @@
 | **A/B 测试** | | |
 | `AB_TEST_ENABLED` | false | A/B 测试开关 |
 | **数据库** | | |
-| `DATABASE_URL` | - | 数据库 URL（空 = SQLite，生产建议 PostgreSQL） |
+| `DATABASE_URL` | 空 | 开发允许 SQLite；生产必须是有效 PostgreSQL URL（支持 psycopg/psycopg2 驱动） |
+| `DATABASE_POOL_SIZE` | 4 | 每个 API/Worker 进程的 SQLAlchemy 连接池基础大小 |
+| `DATABASE_MAX_OVERFLOW` | 2 | 每个进程的临时额外连接上限 |
+| `DATABASE_POOL_TIMEOUT` | 5 秒 | 等待可用数据库连接的最长时间 |
+| `DATABASE_POOL_RECYCLE` | 1800 秒 | PostgreSQL 连接回收周期 |
+| `DATABASE_CONNECT_TIMEOUT` | 5 秒 | PostgreSQL 新连接超时 |
 | `DB_DIR` | data | SQLite 数据库目录 |
 | **ERP** | | |
 | `ERP_MODE` | mock | ERP 模式（mock / real）；real 配置缺失或初始化失败时拒绝启动适配器，不回退 mock；未知模式拒绝 |
@@ -144,5 +149,11 @@
 | `REDIS_JWT_PREFIX` | csai:jwt:blacklist: | JWT 黑名单键前缀 |
 | `REDIS_RATE_PREFIX` | csai:rate: | 限流键前缀 |
 | `REDIS_SESSION_PREFIX` | csai:session: | 会话键前缀 |
+
+连接池按进程分别创建。默认 Compose 中 API、Worker 和 Beat 都配置应用数据库池；按各类进程的最大进程数保守估算：
+
+`(API 进程数 + Worker 进程数 + Beat 进程数) × (DATABASE_POOL_SIZE + DATABASE_MAX_OVERFLOW + LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE) + migration/admin headroom`。
+
+例如默认 API 进程数 2、Worker 并发进程数 2、Beat 进程数 1 时，上界为 45 个应用/Checkpoint 连接，另需为迁移和管理连接预留容量。该值是配置上界，不是实测负载；部署者须确保低于 PostgreSQL `max_connections` 并保留管理连接。
 
 ---

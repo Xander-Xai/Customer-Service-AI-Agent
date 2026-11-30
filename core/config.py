@@ -5,11 +5,13 @@
 
 import json
 import logging
+import math
 import os
 import sys
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
+from sqlalchemy.engine import make_url
 
 load_dotenv(override=True)
 
@@ -41,6 +43,36 @@ def _float_env(key: str, default: float) -> float:
         return float(os.getenv(key, str(default)))
     except (ValueError, TypeError):
         return default
+
+
+def _strict_int_env(key: str, default: int, *, minimum: int) -> int:
+    """Parse a bounded infrastructure setting; never silently use a fallback."""
+    raw = os.getenv(key)
+    if raw is None or not raw.strip():
+        value = default
+    else:
+        try:
+            value = int(raw)
+        except (ValueError, TypeError) as exc:
+            raise ConfigurationError(f"{key} must be an integer") from exc
+    if value < minimum:
+        raise ConfigurationError(f"{key} must be >= {minimum}")
+    return value
+
+
+def _strict_float_env(key: str, default: float, *, minimum: float) -> float:
+    """Parse a positive infrastructure timeout without fail-open defaults."""
+    raw = os.getenv(key)
+    if raw is None or not raw.strip():
+        value = default
+    else:
+        try:
+            value = float(raw)
+        except (ValueError, TypeError) as exc:
+            raise ConfigurationError(f"{key} must be a number") from exc
+    if not math.isfinite(value) or value < minimum:
+        raise ConfigurationError(f"{key} must be >= {minimum}")
+    return value
 
 
 # ===== OpenAI 兼容 API 配置（v4.1: 默认硅基流动）=====
@@ -722,9 +754,14 @@ SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 ALERT_EMAIL_FROM = os.getenv("ALERT_EMAIL_FROM", "")
 ALERT_EMAIL_TO = os.getenv("ALERT_EMAIL_TO", "")
 
-# ===== v4.1: 数据库配置（PostgreSQL + SQLite 兼容）=====
-DATABASE_URL = os.getenv("DATABASE_URL", "")  # 为空则使用 SQLite
+# ===== v4.1: 数据库配置（开发/测试 SQLite，生产 PostgreSQL）=====
+DATABASE_URL = os.getenv("DATABASE_URL", "")  # 仅开发/测试可留空并使用 SQLite
 ALEMBIC_CONFIG_PATH = os.getenv("ALEMBIC_CONFIG_PATH", "alembic.ini")
+DATABASE_POOL_SIZE = _strict_int_env("DATABASE_POOL_SIZE", 4, minimum=1)
+DATABASE_MAX_OVERFLOW = _strict_int_env("DATABASE_MAX_OVERFLOW", 2, minimum=0)
+DATABASE_POOL_TIMEOUT = _strict_float_env("DATABASE_POOL_TIMEOUT", 5.0, minimum=0.001)
+DATABASE_POOL_RECYCLE = _strict_int_env("DATABASE_POOL_RECYCLE", 1800, minimum=1)
+DATABASE_CONNECT_TIMEOUT = _strict_int_env("DATABASE_CONNECT_TIMEOUT", 5, minimum=1)
 
 # ===== LangGraph Checkpoint 持久化配置 =====
 # 背景：MemorySaver 只存在于当前 Python 进程内，gunicorn 多 worker / 多副本
@@ -738,9 +775,15 @@ LANGGRAPH_CHECKPOINT_BACKEND_RAW = os.getenv("LANGGRAPH_CHECKPOINT_BACKEND", "")
 #  SQLite / 其它协议一律拒绝，绝不静默降级）。
 LANGGRAPH_CHECKPOINT_DATABASE_URL = os.getenv("LANGGRAPH_CHECKPOINT_DATABASE_URL", "").strip()
 # psycopg 连接池大小与首次 setup 超时（秒）
-LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE = _int_env("LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE", 1)
-LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE = _int_env("LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE", 10)
-LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT = _float_env("LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT", 15.0)
+LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE = _strict_int_env(
+    "LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE", 1, minimum=1
+)
+LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE = _strict_int_env(
+    "LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE", 3, minimum=1
+)
+LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT = _strict_float_env(
+    "LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT", 15.0, minimum=0.001
+)
 
 
 def resolve_checkpoint_backend(raw: str = "", *, dev_mode: bool = False) -> str:
@@ -984,13 +1027,57 @@ def validate_app_database_dsn(*, dev_mode: bool, database_url: str) -> list[str]
         return []
     if not database_url:
         return ["Production requires DATABASE_URL (PostgreSQL)"]
-    if not database_url.startswith(("postgresql://", "postgres://")):
+
+    try:
+        url = make_url(database_url.strip().strip("\"'"))
+        dialect, separator, driver = url.drivername.lower().partition("+")
+        if dialect not in {"postgres", "postgresql"}:
+            raise ValueError("unsupported database dialect")
+        if separator and driver not in {"psycopg", "psycopg2"}:
+            raise ValueError("unsupported PostgreSQL driver")
+        # SQLAlchemy validates malformed/non-numeric ports lazily.
+        _ = url.port
+        if not url.database:
+            raise ValueError("database name is required")
+    except Exception:
         return [
-            "Production DATABASE_URL must be PostgreSQL (got a non-PostgreSQL DSN): "
+            "Production DATABASE_URL must be a valid PostgreSQL DSN with a supported driver: "
             "the side-effect ledger's takeover path requires row-level locking; "
             "SQLite/MySQL cannot provide it (see Issue #13)"
         ]
     return []
+
+
+def validate_database_pool_settings(
+    pool_size: int,
+    max_overflow: int,
+    pool_timeout: float,
+    pool_recycle: int,
+    connect_timeout: int,
+    checkpoint_pool_min_size: int,
+    checkpoint_pool_max_size: int,
+) -> list[str]:
+    """Validate application/checkpoint pool bounds before engines are created."""
+    problems: list[str] = []
+    if pool_size < 1:
+        problems.append("DATABASE_POOL_SIZE must be positive")
+    if max_overflow < 0:
+        problems.append("DATABASE_MAX_OVERFLOW cannot be negative")
+    if not math.isfinite(pool_timeout) or pool_timeout <= 0:
+        problems.append("DATABASE_POOL_TIMEOUT must be finite and positive")
+    if pool_recycle <= 0:
+        problems.append("DATABASE_POOL_RECYCLE must be positive")
+    if connect_timeout <= 0:
+        problems.append("DATABASE_CONNECT_TIMEOUT must be positive")
+    if checkpoint_pool_min_size < 1:
+        problems.append("LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE must be positive")
+    if checkpoint_pool_max_size < 1:
+        problems.append("LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE must be positive")
+    elif checkpoint_pool_min_size > checkpoint_pool_max_size:
+        problems.append(
+            "LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE must not exceed LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE"
+        )
+    return problems
 
 
 def validate_distributed_runtime_settings(
@@ -1689,6 +1776,22 @@ def validate_required_config():
             f"会话加密配置无效（{len(session_enc_errors)} 项）：明文兼容策略取值不在允许枚举内"
         )
 
+    pool_errors = validate_database_pool_settings(
+        DATABASE_POOL_SIZE,
+        DATABASE_MAX_OVERFLOW,
+        DATABASE_POOL_TIMEOUT,
+        DATABASE_POOL_RECYCLE,
+        DATABASE_CONNECT_TIMEOUT,
+        LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE,
+        LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE,
+    )
+    if pool_errors:
+        for err in pool_errors:
+            print(f"🚨 数据库连接池配置校验失败: {err}", file=sys.stderr)
+        raise ConfigurationError(
+            f"数据库连接池配置无效（{len(pool_errors)} 项）：拒绝创建未受界定的连接池"
+        )
+
     # v4.3 安全加固：生产环境禁止 DEV_MODE
     if _DEV_MODE:
         # 检测是否为生产环境（通过多个信号判断）
@@ -1767,18 +1870,6 @@ def validate_required_config():
                 plaintext_compat=SESSION_ENCRYPTION_PLAINTEXT_COMPAT,
             )
         )
-    elif not _DEV_MODE and not DATABASE_URL.startswith(("postgresql://", "postgres://")):
-        # 应用库必须是 PostgreSQL：非 PostgreSQL 方言（SQLite/MySQL）没有行级锁，
-        # side-effect ledger 的接管路径无法排除并发重复执行（Issue #13）。注意
-        # LANGGRAPH_CHECKPOINT_DATABASE_URL 是**独立**设置，所以
-        # 「PG checkpoint + SQLite 应用库」的组合会骗过只检查 checkpoint 的校验；
-        # 这里对**应用库**单独 fail-fast，避免带病启动。
-        errors.append(
-            "Production DATABASE_URL must be PostgreSQL (got a non-PostgreSQL DSN): "
-            "the side-effect ledger's takeover path requires row-level locking; "
-            "SQLite/MySQL cannot provide it (see Issue #13)"
-        )
-
     # LangGraph checkpoint：生产禁止进程内 MemorySaver（多 worker/多副本不共享、
     # 重启即丢失），且必须能解析出可用的 PostgreSQL DSN。
     if not _DEV_MODE:
