@@ -126,7 +126,8 @@
 | `RAG_PERSIST_DIRECTORY` | - | RAG 持久化目录（空 = 内存模式） |
 | `RAG_N_RESULTS` | 3 | RAG 检索返回文档数 |
 | `RAG_QUERY_REWRITING` | false | 查询改写开关（同义词扩展 + 多问题拆分） |
-| `EMBEDDING_MODEL` | BAAI/bge-large-zh-v1.5 | Embedding 模型（HTTP API 计算，`EMBEDDING_DIM=1024`） |
+| `EMBEDDING_MODEL` | BAAI/bge-large-zh-v1.5 | Embedding 模型（HTTP API 计算） |
+| `EMBEDDING_DIM` | 1024 | Embedding 维度**权威来源**：Qdrant collection 尺寸、响应缓存 L2 向量维度、KB 校验均从它派生 |
 | `RERANKER_MODEL` | BAAI/bge-reranker-v2-m3 | API 重排模型 |
 | `HYBRID_SEARCH_ENABLED` | true | 向量 + BM25 混合检索开关 |
 | `HYBRID_RRF_K` | 60 | RRF 融合平滑常数 |

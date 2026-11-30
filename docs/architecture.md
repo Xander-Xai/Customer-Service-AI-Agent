@@ -246,6 +246,8 @@ POST /api/chat  或  /api/chat/stream
 collaboration_mode/cached/agents_used/resolution_status/trace_id/多模态/HITL 字段。
 
 > LangGraph 仅持久传递 schema 声明的 channel；`total=False` 仅意味着字段可缺省，不意味着任意键自动传递。`_needs_upgrade` / `_retried` 已声明。路由阶段原先写入的 `_rag_prefetch` 未声明，且不应为每个请求无条件检索，故已取消该预取；领域 Agent 的统一检索入口仍可按需工作。其他临时键必须逐一核查其生产者、消费者和生命周期，不能直接声称跨节点传播。
+>
+> `retrieval_degraded` 是已声明的检索降级 channel：`collaboration/modes.py::_read_path_signal` 从各 Agent 结果中透传，`core/graph_builder.py::_merge_mode_result` 合并进图状态，供 `core.outcome` 识别「回答已交付但检索证据不可靠」。初始状态由 `core/state.py::build_initial_state` 单一构造（快路径与 Worker 共用），新轮次在 `check_cache` 节点重置。
 
 ### 5.2 编译
 `core/graph_builder.py:453-457`：

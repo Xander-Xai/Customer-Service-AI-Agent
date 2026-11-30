@@ -120,8 +120,8 @@ RESPONSE_DEGRADATION_MARKERS: tuple[str, ...] = tuple(
     marker for marker, _meaning in FALLBACK_MARKERS if marker not in LOG_ONLY_MARKERS
 )
 
-#: BaseAgent 明确写进 state 的降级原因前缀（见 ``agents/base_agent.py``）。
-_DEGRADED_STATE_KEYS = ("degraded_reason", "degradation_reason")
+#: BaseAgent 明确写进 state 的降级原因（见 ``agents/base_agent.py``）。
+_DEGRADED_STATE_KEYS = ("degraded_reason",)
 
 
 @dataclass(frozen=True)

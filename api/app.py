@@ -28,6 +28,7 @@ from core.config import (
     VERSION,
 )
 from core.logger import get_logger, get_trace_id
+from core.state import build_initial_state
 
 logger = get_logger("api")
 
@@ -175,28 +176,13 @@ async def _run_graph_inner(
 
     start = time.time()
 
-    state = {
-        "session_id": session_id,
-        "episode_run_id": None,
-        "episode_completed_run_id": None,
-        "user_id": user_id,
-        "current_agent": "",
-        "customer_query": query,
-        "query_type": "",
-        "response": "",
-        "complexity": 0,
-        "fast_path": True,
-        "collaboration_mode": "",
-        "cached": False,
-        "agents_used": [],
-        "resolution_status": "",
-        "trace_id": get_trace_id(),
-    }
-    if multimodal_content:
-        state["multimodal_content"] = multimodal_content
-        state["has_multimodal"] = True
-    if user_id:
-        state["user_id"] = user_id
+    state = build_initial_state(
+        session_id=session_id,
+        customer_query=query,
+        user_id=user_id,
+        multimodal_content=multimodal_content,
+        trace_id=get_trace_id(),
+    )
 
     # v5.2: 传递 thread_id config 以支持 checkpointer 断点续传
     # 无 checkpointer 时 config 被忽略，保持向后兼容

@@ -478,3 +478,63 @@ class TestShippedDatasetHonoursCompletionLabels:
             c.case_id for c in load_dataset().cases if c.expect_fallback and c.expect_task_completed
         ]
         assert not offenders, f"故障注入 case 不能标成业务完成：{offenders}"
+
+
+class TestStateContract:
+    """Shared initial-state factory + retrieval_degraded propagation contract."""
+
+    def test_build_initial_state_is_single_contract(self):
+        from core.state import build_initial_state
+
+        api_state = build_initial_state(
+            session_id="s1", customer_query="q", user_id=None, trace_id="t1"
+        )
+        worker_state = build_initial_state(
+            session_id="s1",
+            customer_query="q",
+            user_id="u1",
+            episode_run_id="run-1",
+            trace_id="t1",
+        )
+        # Same key set regardless of which entry path builds it.
+        assert set(api_state) == set(worker_state)
+        assert api_state["episode_run_id"] is None
+        assert worker_state["episode_run_id"] == "run-1"
+        assert api_state["agents_used"] == []
+        assert api_state["fast_path"] is True
+
+    def test_build_initial_state_multimodal(self):
+        from core.state import build_initial_state
+
+        state = build_initial_state(
+            session_id="s", customer_query="q", multimodal_content=[{"type": "text"}]
+        )
+        assert state["has_multimodal"] is True
+        assert state["multimodal_content"] == [{"type": "text"}]
+
+    def test_read_path_signal_propagates_retrieval_degraded(self):
+        from collaboration.modes import _read_path_signal
+
+        signal = _read_path_signal({"erp_read_status": "ok", "retrieval_degraded": True})
+        assert signal.get("retrieval_degraded") is True
+        # String precedence unchanged: erp error still wins over a later reason.
+        signal2 = _read_path_signal(
+            {"erp_read_status": "error", "degraded_reason": "erp_read_error"},
+            {"degraded_reason": "later", "retrieval_degraded": True},
+        )
+        assert signal2["erp_read_status"] == "error"
+        assert signal2["degraded_reason"] == "erp_read_error"
+        assert signal2["retrieval_degraded"] is True
+
+    def test_merge_mode_result_propagates_retrieval_degraded(self):
+        from core.graph_builder import _merge_mode_result
+
+        state: dict = {}
+        _merge_mode_result(
+            state, {"response": "r", "retrieval_degraded": True}, mode_name="sequential"
+        )
+        assert state["retrieval_degraded"] is True
+
+    def test_outcome_sees_retrieval_degradation_flag(self):
+        outcome = classify_outcome({"response": "正常回答内容", "retrieval_degraded": True})
+        assert "retrieval_degraded" in outcome.degradation_flags

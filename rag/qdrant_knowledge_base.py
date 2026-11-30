@@ -25,6 +25,7 @@ from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
 from core.config import (
+    EMBEDDING_DIM,
     HYBRID_BM25_TOP_K,
     HYBRID_RRF_K,
     HYBRID_SEARCH_ENABLED,
@@ -78,8 +79,8 @@ from rag.retrieval_contract import (
 
 logger = get_logger("rag.qdrant_knowledge_base")
 
-# bge-large-zh-v1.5 输出维度
-_EMBEDDING_DIM = 1024
+# bge-large-zh-v1.5 输出维度（唯一来源：core.config.EMBEDDING_DIM）
+_EMBEDDING_DIM = EMBEDDING_DIM
 
 
 # ===== RRF 融合函数（hybrid retrieval milestone）=====

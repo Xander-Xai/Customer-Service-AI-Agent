@@ -24,18 +24,28 @@ from tools.tool_registry import SideEffectExecutionError
 logger = get_logger("collaboration.modes")
 
 
-def _read_path_signal(*results: dict[str, Any]) -> dict[str, str]:
-    """Propagate read-path degradation from nested per-Agent state copies."""
+def _read_path_signal(*results: dict[str, Any]) -> dict[str, Any]:
+    """Propagate read-path degradation from nested per-Agent state copies.
+
+    ``retrieval_degraded`` is a boolean channel, not a reason string: a failed
+    vector/BM25/rerank stage must reach ``core.outcome`` even when a later
+    result has no ``degraded_reason``. It is accumulated across all results so
+    the early-return precedence for the string fields is unchanged.
+    """
+    signal: dict[str, Any] = {}
     for result in results:
         if isinstance(result, dict) and result.get("erp_read_status") in ("error", "timeout"):
-            return {
-                "erp_read_status": str(result["erp_read_status"]),
-                "degraded_reason": str(result.get("degraded_reason") or "erp_read_error"),
-            }
-    for result in results:
-        if isinstance(result, dict) and result.get("degraded_reason"):
-            return {"degraded_reason": str(result["degraded_reason"])}
-    return {}
+            signal["erp_read_status"] = str(result["erp_read_status"])
+            signal["degraded_reason"] = str(result.get("degraded_reason") or "erp_read_error")
+            break
+    if "degraded_reason" not in signal:
+        for result in results:
+            if isinstance(result, dict) and result.get("degraded_reason"):
+                signal["degraded_reason"] = str(result["degraded_reason"])
+                break
+    if any(isinstance(r, dict) and r.get("retrieval_degraded") for r in results):
+        signal["retrieval_degraded"] = True
+    return signal
 
 
 def _durable_run() -> bool:

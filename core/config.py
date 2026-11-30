@@ -591,7 +591,7 @@ QDRANT_GRPC_PORT = _int_env("QDRANT_GRPC_PORT", 6334)
 QDRANT_API_KEY = os.getenv("QDRANT_API_KEY", "")
 QDRANT_PREFER_GRPC = os.getenv("QDRANT_PREFER_GRPC", "false").lower() == "true"
 QDRANT_COLLECTION_CONFIG = {
-    "vectors": {"size": 1024, "distance": "Cosine"},
+    "vectors": {"size": EMBEDDING_DIM, "distance": "Cosine"},
     "optimizers_config": {"default_segment_number": 2},
     "hnsw_config": {"m": 16, "ef_construct": 100},
 }
@@ -666,7 +666,9 @@ JWT_EXPIRE_HOURS = _int_env("JWT_EXPIRE_HOURS", 72)
 JWT_ACCESS_EXPIRE_HOURS = _int_env("JWT_ACCESS_EXPIRE_HOURS", 2)  # P2-3: access_token 短生命周期
 JWT_REFRESH_EXPIRE_HOURS = _int_env("JWT_REFRESH_EXPIRE_HOURS", 168)  # P2-3: refresh_token 7天
 # v4.0: 本地开发模式（仅开发环境设置此变量为 true，生产环境禁止）
-DEV_MODE = os.getenv("DEV_MODE", "").lower() == "true"
+# 单一来源：`_DEV_MODE` 在文件顶部解析一次（供导入期日志使用），此处只做别名，
+# 不再二次 `os.getenv`，避免两个常量对同一环境变量产生漂移。
+DEV_MODE = _DEV_MODE
 
 # ===== v4.0: 数据库配置 =====
 DB_DIR = os.getenv("DB_DIR", "data")

@@ -43,6 +43,7 @@ from cache.cache_policy import (
     read_scope_keys,
     resolve_cache_policy,
 )
+from core.config import EMBEDDING_DIM
 from core.logger import get_logger
 from core.session.token_counter import _tokenize_chinese as _tokenize
 from rag.embedding_status import (
@@ -192,7 +193,8 @@ _DEFAULT_TTL_POLICY: dict[str, int] = {
 
 # ===== L3 常量 =====
 _L3_MAX_SIZE = 500
-_L2_VECTOR_DIM = 1024
+# 唯一来源：core.config.EMBEDDING_DIM（与 Qdrant KB / collection 维度同源）
+_L2_VECTOR_DIM = EMBEDDING_DIM
 
 
 class ResponseCache:

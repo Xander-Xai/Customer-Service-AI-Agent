@@ -89,14 +89,14 @@ def _merge_mode_result(
         state["erp_read_status"] = str(result["erp_read_status"])
     if result.get("degraded_reason"):
         state["degraded_reason"] = str(result["degraded_reason"])
+    if result.get("retrieval_degraded"):
+        state["retrieval_degraded"] = True
     response = result.get("response")
     if response:
         state["response"] = response
     elif empty_response_fallback is not None:
         state["response"] = empty_response_fallback
-        state["degraded_reason"] = (
-            state.get("degraded_reason") or "mode_upgrade_empty_response"
-        )
+        state["degraded_reason"] = state.get("degraded_reason") or "mode_upgrade_empty_response"
     else:
         state["response"] = response if response is not None else ""
     return state
@@ -251,6 +251,7 @@ def build_graph(container: ServiceContainer, checkpointer=None):
         state["tool_executions"] = []
         state["erp_read_status"] = ""
         state["degraded_reason"] = ""
+        state["retrieval_degraded"] = False
         state["pending_actions"] = []
         state["approval_results"] = []
         state["_quality_gate_checked"] = False
@@ -388,9 +389,7 @@ def build_graph(container: ServiceContainer, checkpointer=None):
         # human_approval_gate，否则被摘出的动作会被静默丢弃 —— 那等于「高风险
         # 写操作既没执行也没审批」，是最危险的失败模式。
         if state["pending_actions"]:
-            logger.info(
-                "[%s] %d 个高风险动作待人工审批", mode_name, len(state["pending_actions"])
-            )
+            logger.info("[%s] %d 个高风险动作待人工审批", mode_name, len(state["pending_actions"]))
         logger.info(f"[{mode_name}] agents={state['agents_used']} {_format_duration(elapsed)}")
         return state
 
