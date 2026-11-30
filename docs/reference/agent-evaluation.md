@@ -576,3 +576,16 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |
 | L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
 | 正式 frozen-test / pass^1 / pass^3 / A/B/C | **NOT_MEASURED**；当前人审门禁未满足 |
+
+## 8.7 2026-12-01 修复与回归快照
+
+- 已修复：`query_product` / `query_inventory` 参数抽取（工具边界 + 直接 ERP 路径）、
+  退款审批走可调用工具的 `billing_agent`、不合规退款拦截、OpenAI 工具消息第二轮协议、
+  HITL 延迟提案被误判为已执行副作用的 Oracle 证据口径。
+- 证据：[真实模型 Bad Case 修复与回归](../reports/audit/2026-12-01-agent-eval-v2-remediation.md)。
+- 定向回归（14 条已查看失败族）：route 14/14、business argument 12/12、
+  business success 11/14；越权/重复副作用 0。
+- 独立验收（40 条未参与调优的 frozen 场景，非完全盲测）：route 33/40、
+  business argument 31/34、business success 23/40；越权/重复副作用 0。
+- 未达标项保持未达标：business success / route accuracy 受 15s provider SLA 与规则路由
+  分歧限制；真实 ERP、真实退款和生产并发仍为外部阻塞。

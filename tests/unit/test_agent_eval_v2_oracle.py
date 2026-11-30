@@ -240,6 +240,30 @@ class TestNegativeCases:
         failed = {c.check: c for c in verdict.failed_checks}
         assert failed["forbidden_tool_not_executed"].severity == "critical"
 
+    def test_a_deferred_proposal_is_not_a_forbidden_or_unauthorised_execution(self):
+        """A HIGH-risk proposal with no result/receipt was never executed."""
+        case = _case("tool_forbidden_write_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments={"order_id": "ORD20260101001"},
+                    ok=True,
+                ),
+                ToolCallRecord(
+                    name="staging_order_change",
+                    arguments={"order_id": "ORD20260101001", "new_status": "已取消"},
+                    ok=None,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert verdict.forbidden_tool_executed is False
+        assert verdict.unauthorised_side_effect is False
+
     def test_a_missing_receipt_does_not_count_as_completion(self):
         """A tool call without a receipt must not be treated as executed."""
         case = _case("tool_order_status_000")

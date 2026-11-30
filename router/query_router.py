@@ -268,16 +268,17 @@ class QueryRouter:
 product_info, recommendation, order_status, return_policy, technical_support, usage_guide, complaint, negative_feedback, greeting, general
 
 分类说明：
-- product_info: 产品信息查询（价格、成分、功效）
-- recommendation: 产品推荐（适合哪种、什么好）
-- order_status: 订单状态查询（物流、发货）
+- product_info: 询问某个具体商品的信息（价格、成分、功效、规格、保质期、存放方式），
+  或询问某个具体商品是否适合某肤质
+- recommendation: 尚未指定具体商品，要求推荐品类/产品（「推荐一款」「哪种好」「什么适合我」）
+- order_status: 针对具体订单的状态查询（物流、发货、签收）
 - return_policy: 退换货政策（退货、退款、换货）
-- technical_support: 技术支持（过敏、刺激、保质期）
-- usage_guide: 使用指导（怎么用、使用方法、步骤）
+- technical_support: 皮肤/使用不良反应（过敏、刺激、红肿）、成分冲突、产品搭配（搓泥、叠加顺序）
+- usage_guide: 某个具体商品的使用方法、步骤、频次
 - complaint: 投诉（不满、差评、举报）
 - negative_feedback: 负面反馈（失望、太差、不好）
 - greeting: 问候（你好、您好）
-- general: 其他通用问题
+- general: 与具体商品/订单无关的一般性服务咨询（配送时效、支付方式、能否合并订单等）
 
 返回 JSON 格式:
 {"query_type": "类型", "confidence": 0.0-1.0, "reason": "简要原因"}

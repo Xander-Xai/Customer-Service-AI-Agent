@@ -207,3 +207,18 @@ def test_business_argument_observations_deduplicate_registry_erp_calls_but_keep_
         ("staging_readonly_lookup", {"order_id": "ORD-3"}),
         ("query_order", {"order_id": "ORD-2", "customer_id": ""}),
     ]
+
+
+def test_collect_tool_calls_keeps_streamed_args_and_receipt_success():
+    """The event shape uses ``args``; dropping it loses the business argument."""
+    from evaluation.agent_eval.v2_trajectory import collect_tool_calls
+
+    events = [
+        {"type": "tool_call", "name": "query_order", "args": {"order_id": "ORD-1"}},
+        {"type": "tool_result", "name": "query_order", "summary": "ok"},
+    ]
+    receipts = ({"tool": "query_order", "ok": True},)
+    calls = collect_tool_calls(events, receipts, ())
+    assert len(calls) == 1
+    assert calls[0].arguments == {"order_id": "ORD-1"}
+    assert calls[0].ok is True

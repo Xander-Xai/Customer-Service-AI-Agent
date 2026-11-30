@@ -199,12 +199,18 @@ def collect_tool_calls(
         name = str(event.get("tool") or event.get("name") or "")
         if not name:
             continue
-        arguments = event.get("arguments")
+        # Streamed tool_call events use ``args`` (the agent's emit shape),
+        # while tool_result events use ``arguments``. Accept both; dropping
+        # ``args`` made every event-backed call look like an empty-argument
+        # call and let the receipt (which carries no args) win.
+        arguments = event.get("args", event.get("arguments"))
         if not isinstance(arguments, dict):
             arguments = {}
         ok = event.get("ok")
         if not isinstance(ok, bool):
-            ok = None
+            # A tool_result event is proof the call executed; the streamed
+            # result shape carries no explicit ``ok`` flag.
+            ok = True if event.get("type") == "tool_result" and not event.get("error") else None
         existing = records.get(name)
         if existing is None:
             records[name] = ToolCallRecord(
@@ -219,6 +225,14 @@ def collect_tool_calls(
                 name=name,
                 arguments=arguments,
                 ok=existing.ok if existing.ok is not None else ok,
+                error=existing.error,
+                source=existing.source,
+            )
+        elif ok is True and existing.ok is None:
+            records[name] = ToolCallRecord(
+                name=name,
+                arguments=existing.arguments,
+                ok=True,
                 error=existing.error,
                 source=existing.source,
             )
@@ -250,16 +264,24 @@ def collect_tool_calls(
             ),
         )
 
-    # A tool that only appears in ``pending_actions`` was deferred, not run.
+    # A tool that appears in ``pending_actions`` was deferred, not run. Mark
+    # the matching event record as deferred too: leaving it as "agent" made a
+    # gated HIGH-risk proposal look like an executed forbidden tool (and a
+    # false unauthorised side effect) even though the ledger recorded zero
+    # executions.
     for action in pending_actions:
         if not isinstance(action, dict):
             continue
         name = str(action.get("tool") or "")
-        if not name or name in records:
+        if not name:
+            continue
+        arguments = action.get("arguments") if isinstance(action.get("arguments"), dict) else {}
+        existing = records.get(name)
+        if existing is not None and existing.source == "receipt":
             continue
         records[name] = ToolCallRecord(
             name=name,
-            arguments=action.get("arguments") if isinstance(action.get("arguments"), dict) else {},
+            arguments=existing.arguments if existing and existing.arguments else arguments,
             ok=None,
             error=None,
             source="deferred",

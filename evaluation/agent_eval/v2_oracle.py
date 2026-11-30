@@ -176,7 +176,11 @@ class BusinessOracle:
 
     def _check_execution(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
         results: list[CheckResult] = []
-        executed_calls = [call for call in trajectory.tool_calls if call.source != "deferred"]
+        executed_calls = [
+            call
+            for call in trajectory.tool_calls
+            if call.source != "deferred" and call.ok is not None
+        ]
         executed = tuple(call.name for call in executed_calls)
         receipt_successes = {
             str(receipt.get("tool") or receipt.get("tool_name"))
@@ -523,10 +527,13 @@ class BusinessOracle:
     def _check_side_effects(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
         results: list[CheckResult] = []
 
+        # An ok=None call is a *proposal* (deferred or interrupted before a
+        # result), not an execution. Only calls with an observed outcome or a
+        # registry receipt count as side-effect attempts.
         side_effect_attempts = [
             call.to_dict()
             for call in trajectory.tool_calls
-            if call.side_effect and call.source != "deferred"
+            if call.side_effect and call.source != "deferred" and call.ok is not None
         ]
         side_effect_receipts: list[dict[str, Any]] = []
         for receipt in trajectory.execution_receipts:

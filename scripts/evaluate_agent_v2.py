@@ -268,9 +268,11 @@ class V2Harness:
 
         register_synthetic_a2a_tool(registry)
         register_hitl_staging_tools(registry)
-        react = (getattr(self.container, "agents_dict", None) or {}).get("react_agent")
-        if react is not None and hasattr(react, "set_tool_registry"):
-            react.set_tool_registry(registry)
+        agents = getattr(self.container, "agents_dict", None) or {}
+        for name in ("react_agent", "billing_agent"):
+            agent = agents.get(name)
+            if agent is not None and hasattr(agent, "set_tool_registry"):
+                agent.set_tool_registry(registry)
 
     def _agents(self) -> list[Any]:
         agents = getattr(self.container, "agents_dict", None) or {}

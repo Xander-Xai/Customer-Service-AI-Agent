@@ -162,6 +162,7 @@ class FixtureErpAdapter:
             "status": order.status,
             "tracking": order.tracking,
             "created": order.created_on,
+            "delivered_on": order.delivered_on,
         }
 
     # -- customers ---------------------------------------------------------

@@ -970,6 +970,10 @@ class ServiceContainer:
                 agent.set_tool_result_store(tool_result_store)
             if tool_result_cache:
                 agent.set_tool_result_cache(tool_result_cache)
+            # 退款/退货请求需要能发起受审批保护的写操作；只有工具注册表
+            # 已就绪时才注入，未启用 HITL 的部署保持原有只读流程。
+            if name == "billing_agent" and self.tool_registry is not None:
+                agent.set_tool_registry(self.tool_registry)
             self.agents_dict[name] = agent
 
         # RAG 注入到需要检索的 Agent

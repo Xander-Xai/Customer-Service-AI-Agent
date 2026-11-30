@@ -82,14 +82,23 @@ class ProductAgent(BaseAgent):
 
     async def _query_erp(self, query: str) -> str:
         """原生异步 ERP 查询"""
+        from tools.argument_normalization import normalize_product_keyword
+
+        # The user sentence is not a product name. Extract the product keyword
+        # once and use it for both reads so the catalogue and inventory lookups
+        # carry the business identifier, not the whole question.
+        keyword = normalize_product_keyword(query)
         results = []
-        products = await self.erp.query_product(query)
+        products = await self.erp.query_product(keyword)
         for p in products:
             results.append(
                 f"产品: {p['name']} | 类别: {p['category']} | 价格: {p['price']}元 "
                 f"| 规格: {p['specs']} | 成分: {p['ingredients']} | 适用: {p['suitable']}"
             )
-        inventory = await self.erp.query_inventory(keyword=query)
+        # Resolve the inventory read to the product id when the catalogue
+        # returned exactly one product; otherwise fall back to the keyword.
+        product_id = str(products[0].get("id") or "") if len(products) == 1 else ""
+        inventory = await self.erp.query_inventory(product_id=product_id, keyword=keyword)
         for inv in inventory:
             results.append(
                 f"库存: {inv['product_name']} | 余量: {inv['stock']}件 | 仓库: {inv['warehouse']}"

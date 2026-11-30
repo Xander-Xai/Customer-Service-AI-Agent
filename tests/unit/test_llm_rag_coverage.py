@@ -109,6 +109,21 @@ class TestFormatMessages:
         result = OpenAICompatibleClient._format_messages([msg])
         assert result[0]["role"] == "assistant"
 
+    def test_format_ai_tool_calls_are_openai_wire_format(self):
+        """LangChain {name,args} must become {type:function,function:{...}}."""
+        from llm.client import OpenAICompatibleClient
+
+        msg = MagicMock()
+        msg.type = "ai"
+        msg.content = ""
+        msg.tool_calls = [{"id": "c1", "name": "staging_refund", "args": {"order_id": "O1"}}]
+        msg.__class__ = type("FakeMsg", (), {})
+        result = OpenAICompatibleClient._format_messages([msg])
+        call = result[0]["tool_calls"][0]
+        assert call["type"] == "function"
+        assert call["function"]["name"] == "staging_refund"
+        assert call["function"]["arguments"] == '{"order_id": "O1"}'
+
     def test_format_unknown_message(self):
         """未知消息类型格式化"""
         from llm.client import OpenAICompatibleClient

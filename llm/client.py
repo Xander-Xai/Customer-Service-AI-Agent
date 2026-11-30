@@ -88,11 +88,40 @@ class OpenAICompatibleClient:
                     }
                 )
             elif hasattr(msg, "tool_calls") and msg.tool_calls:
+                # LangChain's AIMessage.tool_calls are ``{id, name, args}``;
+                # the OpenAI-compatible wire format requires
+                # ``{id, type: "function", function: {name, arguments}}``.
+                # Sending the LangChain form back to the provider is rejected
+                # with HTTP 400 ("Input should be 'function'") on the second
+                # tool round, so normalise it here.
+                normalized_tool_calls = []
+                for tool_call in msg.tool_calls:
+                    if (
+                        isinstance(tool_call, dict)
+                        and tool_call.get("type") == "function"
+                        and isinstance(tool_call.get("function"), dict)
+                    ):
+                        normalized_tool_calls.append(tool_call)
+                        continue
+                    arguments = tool_call.get("args", tool_call.get("arguments", "{}"))
+                    if not isinstance(arguments, str):
+                        arguments = json.dumps(arguments, ensure_ascii=False)
+                    normalized_tool_calls.append(
+                        {
+                            "id": tool_call.get("id"),
+                            "type": "function",
+                            "function": {
+                                "name": tool_call.get("name")
+                                or (tool_call.get("function") or {}).get("name", ""),
+                                "arguments": arguments,
+                            },
+                        }
+                    )
                 formatted.append(
                     {
                         "role": "assistant",
                         "content": msg.content or "",
-                        "tool_calls": msg.tool_calls,
+                        "tool_calls": normalized_tool_calls,
                     }
                 )
             elif isinstance(msg, SystemMessage):
