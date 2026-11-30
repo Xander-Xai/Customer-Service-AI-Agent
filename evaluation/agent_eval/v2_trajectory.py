@@ -108,6 +108,10 @@ class Trajectory:
     reasoning_seen: bool = False
     reasoning_chars: int = 0
     warnings: tuple[str, ...] = field(default_factory=tuple)
+    tool_schema_checks: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    tool_invocations: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    business_argument_observations: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    sql_evidence: dict[str, Any] = field(default_factory=dict)
 
     @property
     def step_count(self) -> int:
@@ -162,6 +166,12 @@ class Trajectory:
             "reasoning_seen": self.reasoning_seen,
             "reasoning_chars": self.reasoning_chars,
             "warnings": list(self.warnings),
+            "tool_schema_checks": [dict(check) for check in self.tool_schema_checks],
+            "tool_invocations": [dict(invocation) for invocation in self.tool_invocations],
+            "business_argument_observations": [
+                dict(observation) for observation in self.business_argument_observations
+            ],
+            "sql_evidence": dict(self.sql_evidence),
         }
 
 

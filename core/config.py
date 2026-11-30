@@ -907,6 +907,20 @@ HITL_REVIEWER_ROLES = tuple(
     if r.strip()
 )
 
+# staging 治理验证工具的注册开关（默认关闭）。
+#
+# 边界：`tools/hitl_staging_tools.py` 里的 `staging_*` 是**确定性本地实现**，
+# 不接任何真实 ERP / 支付接口。实时应用默认**不注册**它们，因此默认部署里
+# 仍然没有任何写工具，审批闸门也就没有可拦截对象（这一点必须保持诚实，
+# 不能因为"开了审批开关"就声称副作用已被治理）。
+#
+# 打开它的唯一目的：在**没有**真实 ERP 写通道的环境里，让审批中断/恢复链路
+# （propose -> approve -> 恰好执行一次 -> reject 零执行）可以在**真实容器**
+# 里被端到端验证，而不是只在单元测试里被 mock 验证。
+HITL_STAGING_TOOLS_ENABLED = (
+    os.getenv("HITL_STAGING_TOOLS_ENABLED", "false").lower() == "true"
+)
+
 # ---------------------------------------------------------------------------
 if AGENT_RUN_THREAD_LOCK_BACKEND not in ("redis", "memory"):
     raise ConfigurationError(

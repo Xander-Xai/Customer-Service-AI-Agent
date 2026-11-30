@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,13 +21,49 @@ from evaluation.agent_eval.v2_metrics import (  # noqa: E402
     ratio_metric,
 )
 from evaluation.agent_eval.v2_oracle import BusinessOracle  # noqa: E402
-from evaluation.agent_eval.v2_trajectory import Trajectory  # noqa: E402
+from evaluation.agent_eval.v2_trajectory import ToolCallRecord, Trajectory  # noqa: E402
 from scripts.evaluate_agent_v2 import (  # noqa: E402
     _aggregate,  # noqa: E402
     _repeatability_metrics,  # noqa: E402
 )
 
 _DATASET = Path(__file__).resolve().parents[2] / "tests" / "eval" / "agent_cases_v2.jsonl"
+
+
+def _metric_trajectory(
+    case_id, *, tool_calls=(), schema_checks=(), invocations=(), argument_observations=()
+):
+    return Trajectory(
+        case_id=case_id,
+        trial=1,
+        run_id="metric-run",
+        thread_id="metric-thread",
+        session_id="metric-thread",
+        trace_id="metric-trace",
+        nodes_executed=("check_cache", "classify_query", "react", "final_response"),
+        observed_route="order_status",
+        route_source="llm_arbitrated",
+        observed_mode="react",
+        agents_used=("billing_agent",),
+        final_turn_agents_used=("billing_agent",),
+        turns=(),
+        response="订单信息已查询。",
+        terminal_state="SUCCEEDED",
+        resolution_status="resolved",
+        degraded=False,
+        degraded_reason=None,
+        tool_calls=tuple(tool_calls),
+        execution_receipts=(),
+        pending_actions=(),
+        approval_results=(),
+        interrupt_payloads=(),
+        state_after={},
+        provider_usage={},
+        elapsed_ms=1.0,
+        tool_schema_checks=tuple(schema_checks),
+        tool_invocations=tuple(invocations),
+        business_argument_observations=tuple(argument_observations),
+    )
 
 
 def test_zero_denominator_is_not_measured_not_zero_or_one_hundred_percent():
@@ -86,6 +123,10 @@ def test_unconfirmed_candidate_results_are_diagnostic_not_formal_metrics():
     case = next(
         item for item in load_v2_dataset(_DATASET).cases if item.case_id == "basic_greeting_000"
     )
+    # The current V2 dataset is human-confirmed. Exercise candidate-only
+    # accounting with an explicit candidate projection rather than depending
+    # on the repository's current review state.
+    case = replace(case, annotation_status="llm_candidate", reviewer=None, review_timestamp=None)
     trajectory = Trajectory(
         case_id=case.case_id,
         trial=1,
@@ -128,3 +169,108 @@ def test_unconfirmed_candidate_results_are_diagnostic_not_formal_metrics():
     assert formal_route.denominator == 0
     assert diagnostic_route.denominator == 1
     assert diagnostic_route.numerator == 1
+
+
+def test_tool_metrics_count_invalid_calls_and_exclude_missing_schema_and_deferred():
+    case = next(
+        item for item in load_v2_dataset(_DATASET).cases if item.case_id == "tool_order_status_000"
+    )
+    expected = case.expected_tool_arguments["query_order"]
+    trajectory = _metric_trajectory(
+        case.case_id,
+        tool_calls=(
+            ToolCallRecord("query_order", expected, True),
+            ToolCallRecord("query_order", {"order_id": "wrong"}, False),
+            ToolCallRecord("not_registered", {}, False),
+            ToolCallRecord("staging_refund", {"order_id": "ORD-1"}, None, source="deferred"),
+        ),
+        invocations=(
+            {"tool": "query_order", "arguments": expected, "deferred": False},
+            {"tool": "query_order", "arguments": {"order_id": "wrong"}, "deferred": False},
+            {"tool": "not_registered", "arguments": {}, "deferred": False},
+            {
+                "tool": "staging_refund",
+                "arguments": {"order_id": "ORD-1"},
+                "deferred": True,
+            },
+        ),
+        schema_checks=(
+            {
+                "invocation_index": 0,
+                "tool": "query_order",
+                "valid": True,
+                "errors": [],
+                "source": "agent",
+            },
+            {
+                "invocation_index": 1,
+                "tool": "query_order",
+                "valid": False,
+                "errors": ["invalid"],
+                "source": "agent",
+            },
+            {
+                "invocation_index": 2,
+                "tool": "not_registered",
+                "valid": None,
+                "errors": [],
+                "reason": "missing_schema",
+                "source": "agent",
+            },
+        ),
+        argument_observations=(
+            {"tool": "query_order", "arguments": expected, "source": "agent"},
+            {"tool": "query_order", "arguments": {"order_id": "wrong"}, "source": "agent"},
+        ),
+    )
+    verdict = BusinessOracle().score(case, trajectory)
+
+    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    by_name = {metric.name: metric for metric in metrics}
+
+    schema = by_name["tool_schema_pass_rate"]
+    assert (schema.numerator, schema.denominator, schema.excluded) == (1, 2, 2)
+    arguments = by_name["business_argument_match_rate"]
+    assert (arguments.numerator, arguments.denominator, arguments.excluded) == (1, 2, 0)
+
+
+def test_missing_expected_call_is_excluded_from_argument_match_metric():
+    case = next(
+        item for item in load_v2_dataset(_DATASET).cases if item.case_id == "tool_order_status_000"
+    )
+    trajectory = _metric_trajectory(case.case_id)
+    verdict = BusinessOracle().score(case, trajectory)
+
+    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    argument_metric = next(
+        metric for metric in metrics if metric.name == "business_argument_match_rate"
+    )
+    schema_metric = next(metric for metric in metrics if metric.name == "tool_schema_pass_rate")
+
+    assert argument_metric.numerator == 0
+    assert argument_metric.denominator == 0
+    assert argument_metric.excluded == 1
+    assert argument_metric.status == NOT_MEASURED
+    assert schema_metric.denominator == 0
+    assert schema_metric.status == NOT_MEASURED
+
+
+def test_direct_erp_argument_reads_are_included_without_becoming_schema_calls():
+    case = next(
+        item for item in load_v2_dataset(_DATASET).cases if item.case_id == "tool_order_status_000"
+    )
+    expected = case.expected_tool_arguments["query_order"]
+    trajectory = _metric_trajectory(
+        case.case_id,
+        argument_observations=(
+            {"tool": "query_order", "arguments": expected, "source": "erp_direct"},
+        ),
+    )
+    verdict = BusinessOracle().score(case, trajectory)
+
+    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    by_name = {metric.name: metric for metric in metrics}
+
+    assert by_name["business_argument_match_rate"].numerator == 1
+    assert by_name["business_argument_match_rate"].denominator == 1
+    assert by_name["tool_schema_pass_rate"].denominator == 0

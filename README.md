@@ -165,10 +165,13 @@ make eval-preflight          # 模型 API 能力预检（默认 NOT_MEASURED；�
 make eval-agent-v2 ARGS="--split dev --max-cases 20 --i-authorize-external-calls"
 ```
 
-V2 的 300 条 case 曾由用户确认；Phase 3 随后修正了 fixture ID 与 route expectations，
-旧 approvals 因不绑定当前 `content_hash` 已标 stale，当前 0/300 labels 确认。真实模型
-compiled-graph smoke 和未校准 Judge smoke 已执行；**正式 frozen-test、pass^k、Judge 校准
-与模型对照仍未完成**，因此当前 smoke 结果不构成正式验收通过。详见
+V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均绑定当前 `content_hash`。
+审核时的候选 JSONL SHA-256 为
+`cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用审批标记后的
+当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，
+人工确认 300/300。真实模型 compiled-graph smoke 和未校准 Judge smoke 已执行；**正式
+frozen-test、pass^k、Judge 校准与模型对照仍未完成**，因此当前 smoke 结果不构成正式验收
+通过。详见
 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
 
 ## 文档与工程阅读路线

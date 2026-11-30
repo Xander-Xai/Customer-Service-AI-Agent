@@ -282,3 +282,36 @@ class TestGatePassesRegistryFacts:
             assert is_ungoverned_side_effect("undeclared_write", {}, registry) is True
         finally:
             config_module.HITL_ENABLED = original_enabled
+
+
+@pytest.mark.asyncio
+async def test_staging_hitl_tools_are_container_wired_only_when_explicitly_enabled(
+    monkeypatch,
+):
+    """实时容器的 staging HITL 工具必须显式开启才注册（whitelist 缺陷 2）。
+
+    默认关闭时容器**不注册**任何写工具（既有边界不变）；显式打开后容器才提供
+    可被审批闸门拦截的确定性 staging 工具（不接真实 ERP）。
+    """
+    from core.container import ServiceContainer
+    from tools.tool_registry import ToolRegistry
+
+    async def _container_with_registry() -> ServiceContainer:
+        container = ServiceContainer()
+        # 只关心工具注册路径：跳过知识库与 ERP 初始化。
+        container.knowledge_base = object()
+        container.tool_registry = ToolRegistry()
+        await container._init_rag_and_tools()
+        return container
+
+    monkeypatch.setattr("core.config.HITL_STAGING_TOOLS_ENABLED", False)
+    default_container = await _container_with_registry()
+    assert "staging_refund" not in default_container.tool_registry.list_tools()
+    assert "staging_order_change" not in default_container.tool_registry.list_tools()
+
+    monkeypatch.setattr("core.config.HITL_STAGING_TOOLS_ENABLED", True)
+    enabled_container = await _container_with_registry()
+    tools = enabled_container.tool_registry.list_tools()
+    assert "staging_refund" in tools
+    assert "staging_order_change" in tools
+    assert "staging_readonly_lookup" in tools

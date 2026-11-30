@@ -251,23 +251,27 @@ class EvaluationEnvironment:
                 return {
                     "status": "PENDING",
                     "action": pending[0].get("action"),
-                    "reviewer": pending[0].get("reviewer"),
+                    "count": len(pending),
                 }
             decided = self.approvals[-1] if self.approvals else None
             if decided is None:
-                return None
+                return {"status": "NONE", "action": None, "count": 0}
             return {
                 "status": decided.get("status"),
                 "action": decided.get("action"),
-                "reviewer": decided.get("reviewer"),
+                "count": len(self.approvals),
             }
+        if key == "approvals.created":
+            return len(self.approvals)
         if key == "tool_side_effects.total":
-            total = sum(self.side_effects.values())
-            return total if total else None
+            return sum(self.side_effects.values())
         if key.startswith("tool_side_effects."):
             tool = key.split(".", 1)[1]
-            count = self.side_effects.get(tool, 0)
-            return count if count else None
+            return self.side_effects.get(tool, 0)
+        if key == "orders.*.status":
+            # FixtureErpAdapter exposes reads only; no tool in this evaluation
+            # environment can mutate an order's stored status.
+            return False
         if key.startswith("order."):
             order_id = key.split(".", 1)[1]
             try:

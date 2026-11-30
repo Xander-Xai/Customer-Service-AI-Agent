@@ -277,3 +277,37 @@ class TestRoute:
 
         result = await self.router.route("随便问")
         assert result.agent_name == "general_agent"  # 未知意图回退到通用
+
+
+@pytest.mark.asyncio
+async def test_after_sales_service_intent_reaches_aftersales_agent():
+    """售后服务请求必须到达 aftersales_agent，且不改动既有意图映射。
+
+    这是 whitelist 缺陷 1（aftersales_agent 在实时执行图中不可达）的回归测试。
+    """
+    # 既有 14 条映射保持不变（重映射会破坏冻结用例的路由期望）
+    legacy_map = {
+        "product_info": "product_agent",
+        "recommendation": "sales_agent",
+        "technical_support": "tech_agent",
+        "usage_guide": "tech_agent",
+        "billing": "billing_agent",
+        "complaint": "complaint_agent",
+        "negative_feedback": "complaint_agent",
+        "general_inquiry": "general_agent",
+        "greeting": "general_agent",
+        "general": "general_agent",
+        "order_query": "billing_agent",
+        "order_status": "billing_agent",
+        "return_policy": "billing_agent",
+        "cosmetic_advice": "product_agent",
+    }
+    for intent, agent in legacy_map.items():
+        assert INTENT_AGENT_MAP[intent] == agent
+
+    router = QueryRouter()
+    for query in ("保修期是多久", "怎么寄修", "支持以旧换新吗", "上门取件怎么预约"):
+        result = await router.route(query)
+        assert result.query_type == "after_sales_service", query
+        assert result.agent_name == "aftersales_agent", query
+        assert result.raw_llm_result in ("no_llm", "rule_shortcut"), query

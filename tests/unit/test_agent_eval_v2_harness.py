@@ -10,7 +10,15 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from evaluation.agent_eval.v2_trajectory import Trajectory  # noqa: E402
-from scripts.evaluate_agent_v2 import _judge_counts, _terminal_state  # noqa: E402
+from scripts.evaluate_agent_v2 import (  # noqa: E402
+    EVIDENCE_SCHEMA_VERSION,
+    _business_argument_observations,
+    _judge_counts,
+    _terminal_state,
+    _tool_invocations_from_events,
+    _tool_schema_checks,
+    _tool_schemas_from_registry,
+)
 
 
 def _trajectory(**overrides):
@@ -85,3 +93,117 @@ def test_disabled_judge_none_is_not_counted_as_a_judge_error():
         {"judge": {"status": "ERROR"}},
     ]
     assert _judge_counts(rows) == (1, 1)
+
+
+def test_trajectory_serializes_compact_tool_schema_results_without_reasoning():
+    trajectory = _trajectory(
+        tool_schema_checks=(
+            {"tool": "query_order", "valid": True, "errors": [], "source": "receipt"},
+            {
+                "tool": "query_order",
+                "valid": False,
+                "errors": ["required property 'order_id' is missing"],
+                "source": "receipt",
+            },
+            {"tool": "staging_refund", "valid": None, "errors": [], "source": "deferred"},
+        ),
+        tool_invocations=(
+            {"tool": "query_order", "arguments": {"order_id": "ORD-1"}, "deferred": False},
+            {"tool": "query_order", "arguments": {"order_id": "ORD-2"}, "deferred": False},
+        ),
+        business_argument_observations=(
+            {"tool": "query_order", "arguments": {"order_id": "ORD-1"}, "source": "agent"},
+            {"tool": "query_order", "arguments": {"order_id": "ORD-2"}, "source": "agent"},
+        ),
+        sql_evidence={
+            "source": "sqlite_orm",
+            "facts": {"tool_side_effects.staging_refund": 0},
+            "errors": [],
+        },
+        reasoning_seen=True,
+        reasoning_chars=120,
+    ).to_dict()
+
+    assert len(trajectory["tool_schema_checks"]) == 3
+    assert trajectory["tool_schema_checks"][1]["valid"] is False
+    assert trajectory["tool_schema_checks"][2]["valid"] is None
+    assert len(trajectory["tool_invocations"]) == 2
+    assert len(trajectory["business_argument_observations"]) == 2
+    assert trajectory["sql_evidence"]["source"] == "sqlite_orm"
+    assert "database_url" not in trajectory["sql_evidence"]
+    assert "reasoning_content" not in trajectory
+
+
+def test_registry_schema_checks_validate_actual_calls_and_skip_deferred_actions():
+    schema = {
+        "type": "object",
+        "properties": {"order_id": {"type": "string"}},
+        "required": ["order_id"],
+    }
+
+    class _Registry:
+        def get_openai_tools(self):
+            return [{"type": "function", "function": {"name": "query_order", "parameters": schema}}]
+
+    registry = _Registry()
+    schemas = _tool_schemas_from_registry(registry)
+    registry_schema = registry.get_openai_tools()[0]["function"]["parameters"]
+    registry_schema["properties"].clear()
+    assert "order_id" in schemas["query_order"]["properties"]
+    invocations = (
+        {"tool": "query_order", "arguments": {"order_id": "ORD-1"}, "deferred": False},
+        {"tool": "query_order", "arguments": {}, "deferred": False},
+        {"tool": "other", "arguments": {}, "deferred": False},
+        {
+            "tool": "staging_refund",
+            "arguments": {"order_id": "ORD-1"},
+            "deferred": True,
+        },
+    )
+
+    checks = _tool_schema_checks(invocations, schemas)
+
+    assert [check["valid"] for check in checks] == [True, False, None]
+    assert checks[1]["errors"] == ["required property 'order_id' is missing"]
+    assert checks[2]["reason"] == "missing_schema"
+
+
+def test_v2_evidence_schema_version_tracks_tool_metric_contract():
+    assert EVIDENCE_SCHEMA_VERSION == "agent-eval-v2-evidence/v2"
+
+
+def test_raw_tool_invocations_preserve_repeats_and_mark_deferred_proposals():
+    events = [
+        {"type": "tool_call", "name": "query_order", "args": {"order_id": "ORD-1"}},
+        {"type": "tool_call", "name": "query_order", "args": {"order_id": "ORD-2"}},
+        {"type": "tool_call", "name": "staging_refund", "args": {"order_id": "ORD-3"}},
+    ]
+    pending = ({"tool": "staging_refund", "arguments": {"order_id": "ORD-3"}},)
+
+    invocations = _tool_invocations_from_events(events, pending)
+
+    assert [item["arguments"] for item in invocations] == [
+        {"order_id": "ORD-1"},
+        {"order_id": "ORD-2"},
+        {"order_id": "ORD-3"},
+    ]
+    assert [item["deferred"] for item in invocations] == [False, False, True]
+
+
+def test_business_argument_observations_deduplicate_registry_erp_calls_but_keep_direct_reads():
+    invocations = (
+        {"tool": "query_order", "arguments": {"order_id": "ORD-1"}, "deferred": False},
+        {"tool": "staging_readonly_lookup", "arguments": {"order_id": "ORD-3"}, "deferred": False},
+    )
+    erp_calls = (
+        {"tool": "query_order", "arguments": {"order_id": "ORD-1", "customer_id": ""}},
+        {"tool": "query_order", "arguments": {"order_id": "ORD-2", "customer_id": ""}},
+    )
+
+    observations = _business_argument_observations(invocations, erp_calls)
+
+    assert [(item["tool"], item["arguments"]) for item in observations] == [
+        ("query_order", {"order_id": "ORD-1"}),
+        ("staging_readonly_lookup", {"order_id": "ORD-3"}),
+        ("query_order", {"order_id": "ORD-2", "customer_id": ""}),
+    ]

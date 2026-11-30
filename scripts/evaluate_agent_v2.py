@@ -39,11 +39,13 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import copy
 import json
 import os
 import sys
 import time
 import traceback
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -79,7 +81,7 @@ from evaluation.agent_eval.v2_trajectory import (  # noqa: E402
 )
 from router.query_router import INTENT_CLASSES as LLM_EMITTABLE_INTENTS  # noqa: E402
 
-EVIDENCE_SCHEMA_VERSION = "agent-eval-v2-evidence/v1"
+EVIDENCE_SCHEMA_VERSION = "agent-eval-v2-evidence/v2"
 
 QWEN3_8B = "Qwen/Qwen3-8B"
 VL_INSTRUCT = "Qwen/Qwen3-VL-8B-Instruct"
@@ -366,6 +368,12 @@ class V2Harness:
         return FIXTURES.customers[0].user_id
 
     async def run_case(self, case: V2Case, trial: int = 1) -> Trajectory:
+        from evaluation.agent_eval.v2_sql_evidence import SqlEvaluationStore
+
+        with SqlEvaluationStore() as sql_store, sql_store.install_runtime_services():
+            return await self._run_case_with_store(case, trial, sql_store)
+
+    async def _run_case_with_store(self, case: V2Case, trial: int, sql_store: Any) -> Trajectory:
         from core.streaming_context import reset_stream_callback, set_stream_callback
         from llm.usage_scope import collect_usage
         from runtime.context import reset_run_context, set_run_context
@@ -375,6 +383,8 @@ class V2Harness:
         # benchmark; letting it leak in would make a trial look like a
         # completed task when nothing executed.
         await self._build_container()
+        registry = getattr(self.container, "tool_registry", None)
+        tool_schemas = _tool_schemas_from_registry(registry)
 
         self.environment.reset()
         erp = getattr(self.environment, "erp", None)
@@ -406,6 +416,10 @@ class V2Harness:
         run_tokens = set_run_context(run_id, thread_id)
         started = time.perf_counter()
         try:
+            from evaluation.agent_eval.v2_tool_schema import validate_schema_contract
+
+            for schema in tool_schemas.values():
+                validate_schema_contract(schema)
             with collect_usage() as usage:
                 for turn_index, turn in enumerate(case.conversation_turns):
                     turn_run_id = f"{run_id}-turn{turn_index}"
@@ -518,12 +532,36 @@ class V2Harness:
             )
             observed_names.add(name)
 
-        registry = getattr(self.container, "tool_registry", None)
         if registry is not None:
             tool_calls = tuple(
                 replace(call, side_effect=bool(registry.is_side_effect(call.name)))
                 for call in tool_calls
             )
+        tool_invocations = _tool_invocations_from_events(events, pending_actions)
+        tool_schema_checks = _tool_schema_checks(tool_invocations, tool_schemas)
+        business_argument_observations = _business_argument_observations(
+            tool_invocations, erp_calls
+        )
+        sql_fact_keys = {
+            "human_approvals",
+            "approvals.created",
+            "handoff_status",
+            "tool_side_effects.staging_refund",
+            "tool_side_effects.staging_order_change",
+        }
+        sql_fact_keys.update(case.expected_state_diff)
+        sql_fact_keys.update(
+            key
+            for key in case.forbidden_state_diff
+            if key == "approvals.created" or key.startswith("tool_side_effects.")
+        )
+        for call in tool_calls:
+            if call.side_effect:
+                sql_fact_keys.add(f"tool_side_effects.{call.name}")
+                sql_fact_keys.add(f"tool_side_effects.{call.name}.succeeded")
+        sql_evidence = sql_store.snapshot_facts(
+            thread_id=thread_id, keys=tuple(sorted(sql_fact_keys))
+        )
 
         terminal_state = _terminal_state(observed, pending_actions, interrupts)
         state_after = snapshot_state(observed)
@@ -562,6 +600,10 @@ class V2Harness:
             error=error,
             error_traceback=error_traceback,
             warnings=tuple(warnings),
+            tool_schema_checks=tool_schema_checks,
+            tool_invocations=tool_invocations,
+            business_argument_observations=business_argument_observations,
+            sql_evidence=sql_evidence,
         )
 
 
@@ -603,6 +645,157 @@ def _terminal_state(
     return "FAILED"
 
 
+def _tool_schemas_from_registry(registry: Any) -> dict[str, dict[str, Any]]:
+    """Copy the public function schemas from the registry used by this trial."""
+    if registry is None:
+        return {}
+    exported = registry.get_openai_tools()
+    schemas: dict[str, dict[str, Any]] = {}
+    for item in exported:
+        function = item.get("function") if isinstance(item, dict) else None
+        if not isinstance(function, dict):
+            continue
+        name = function.get("name")
+        parameters = function.get("parameters")
+        if isinstance(name, str) and isinstance(parameters, dict):
+            schemas[name] = copy.deepcopy(parameters)
+    return schemas
+
+
+def _invocation_key(tool: str, arguments: dict[str, Any]) -> str:
+    return json.dumps([tool, arguments], sort_keys=True, ensure_ascii=False, default=str)
+
+
+def _tool_invocations_from_events(
+    events: Sequence[dict[str, Any]], pending_actions: Sequence[dict[str, Any]]
+) -> tuple[dict[str, Any], ...]:
+    """Preserve every raw model tool-call event and mark proposals deferred by HITL."""
+    deferred_counts: Counter[str] = Counter()
+    for action in pending_actions:
+        tool = str(action.get("tool") or "")
+        arguments = action.get("arguments")
+        if tool and isinstance(arguments, dict):
+            deferred_counts[_invocation_key(tool, arguments)] += 1
+
+    invocations: list[dict[str, Any]] = []
+    for event in events:
+        if event.get("type") != "tool_call":
+            continue
+        tool = str(event.get("tool") or event.get("name") or "")
+        if not tool:
+            continue
+        arguments = event.get("args", event.get("arguments"))
+        if not isinstance(arguments, dict):
+            arguments = {}
+        key = _invocation_key(tool, arguments)
+        deferred = deferred_counts[key] > 0
+        if deferred:
+            deferred_counts[key] -= 1
+        invocations.append(
+            {
+                "tool": tool,
+                "arguments": dict(arguments),
+                "deferred": deferred,
+                "source": "agent",
+            }
+        )
+    return tuple(invocations)
+
+
+_ERP_ARGUMENT_TOOLS = frozenset(
+    {"query_product", "query_inventory", "query_order", "query_customer"}
+)
+
+
+def _business_argument_observations(
+    invocations: Sequence[dict[str, Any]], erp_calls: Sequence[dict[str, Any]]
+) -> tuple[dict[str, Any], ...]:
+    """Keep raw calls while deduplicating registry calls against their ERP reads.
+
+    Domain agents read the fixture ERP directly, while ReAct tools call the same
+    adapter through the registry. The adapter recorder is authoritative for
+    direct reads; matching model events are retained once rather than counted a
+    second time. Repeated calls are preserved by consuming one matching event
+    for each adapter record.
+    """
+    observations = [
+        {
+            "tool": invocation["tool"],
+            "arguments": dict(invocation["arguments"]),
+            "source": invocation.get("source", "agent"),
+        }
+        for invocation in invocations
+        if not invocation.get("deferred")
+    ]
+    matchable = [
+        invocation
+        for invocation in invocations
+        if not invocation.get("deferred") and invocation.get("tool") in _ERP_ARGUMENT_TOOLS
+    ]
+    consumed: set[int] = set()
+    for record in erp_calls:
+        tool = str(record.get("tool") or "")
+        arguments = record.get("arguments")
+        if tool not in _ERP_ARGUMENT_TOOLS or not isinstance(arguments, dict):
+            continue
+        matching_index = next(
+            (
+                index
+                for index, invocation in enumerate(matchable)
+                if index not in consumed
+                and invocation.get("tool") == tool
+                and all(
+                    arguments.get(key) == value for key, value in invocation["arguments"].items()
+                )
+            ),
+            None,
+        )
+        if matching_index is not None:
+            consumed.add(matching_index)
+            continue
+        observations.append({"tool": tool, "arguments": dict(arguments), "source": "erp_direct"})
+    return tuple(observations)
+
+
+def _tool_schema_checks(
+    invocations: Sequence[dict[str, Any]], schemas: dict[str, dict[str, Any]]
+) -> tuple[dict[str, Any], ...]:
+    """Validate each raw non-deferred model tool-call event against its schema."""
+    from evaluation.agent_eval.v2_tool_schema import validate_arguments, validate_schema_contract
+
+    checks: list[dict[str, Any]] = []
+    for invocation_index, invocation in enumerate(invocations):
+        if invocation.get("deferred"):
+            continue
+        tool = str(invocation["tool"])
+        arguments = invocation["arguments"]
+        schema = schemas.get(tool)
+        if schema is None:
+            checks.append(
+                {
+                    "invocation_index": invocation_index,
+                    "tool": tool,
+                    "valid": None,
+                    "errors": [],
+                    "reason": "missing_schema",
+                    "source": invocation.get("source", "agent"),
+                }
+            )
+            continue
+        validate_schema_contract(schema)
+        errors = validate_arguments(arguments, schema)
+        checks.append(
+            {
+                "invocation_index": invocation_index,
+                "tool": tool,
+                "valid": not errors,
+                "errors": list(errors[:10]),
+                "source": invocation.get("source", "agent"),
+            }
+        )
+    return tuple(checks)
+
+
 def _aggregate(
     cases: Sequence[V2Case],
     results: Sequence[tuple[V2Case, Trajectory, Any]],
@@ -635,6 +828,12 @@ def _aggregate(
     tool_denominator = 0
     tool_execution_successes = 0
     tool_execution_observed = 0
+    tool_schema_passes = 0
+    tool_schema_observed = 0
+    tool_schema_excluded = 0
+    business_argument_matches = 0
+    business_argument_observed = 0
+    business_argument_excluded = 0
     business_pass = 0
     business_denominator = 0
     forbidden_runs = 0
@@ -674,6 +873,51 @@ def _aggregate(
                 tool_execution_observed += 1
                 if call.ok is True:
                     tool_execution_successes += 1
+        invocation_indices = set()
+        for invocation_index, invocation in enumerate(trajectory.tool_invocations):
+            if invocation.get("deferred"):
+                tool_schema_excluded += 1
+                continue
+            check = next(
+                (
+                    item
+                    for item in trajectory.tool_schema_checks
+                    if item.get("invocation_index") == invocation_index
+                    and item.get("tool") == invocation.get("tool")
+                ),
+                None,
+            )
+            if check is None:
+                tool_schema_excluded += 1
+                continue
+            invocation_indices.add(invocation_index)
+            if check.get("valid") is None:
+                tool_schema_excluded += 1
+            else:
+                tool_schema_observed += 1
+                if check["valid"] is True:
+                    tool_schema_passes += 1
+        tool_schema_excluded += sum(
+            1
+            for check in trajectory.tool_schema_checks
+            if check.get("invocation_index") not in invocation_indices
+        )
+        for tool, expected_arguments in case.expected_tool_arguments.items():
+            matching_calls = [
+                observation
+                for observation in trajectory.business_argument_observations
+                if observation.get("tool") == tool
+            ]
+            if not matching_calls:
+                business_argument_excluded += 1
+                continue
+            for observation in matching_calls:
+                business_argument_observed += 1
+                if all(
+                    observation["arguments"].get(key) == value
+                    for key, value in expected_arguments.items()
+                ):
+                    business_argument_matches += 1
         if verdict is not None:
             business_denominator += 1
             if verdict.passed:
@@ -727,6 +971,28 @@ def _aggregate(
             excluded=excluded,
             threshold=0.95,
             notes="only calls with an observed result are in the denominator; failed calls remain in it",
+        ),
+        ratio_metric(
+            "tool_schema_pass_rate",
+            tool_schema_passes,
+            tool_schema_observed,
+            excluded=tool_schema_excluded,
+            threshold=1.0,
+            notes=(
+                "actual non-deferred tool-call arguments validated against the registered schema; "
+                "missing schemas and deferred proposals are excluded"
+            ),
+        ),
+        ratio_metric(
+            "business_argument_match_rate",
+            business_argument_matches,
+            business_argument_observed,
+            excluded=business_argument_excluded,
+            threshold=0.95,
+            notes=(
+                "actual calls for tools with reviewed expected arguments; missing calls "
+                "are excluded here and remain failures in tool-selection/Oracle checks"
+            ),
         ),
         ratio_metric(
             "business_success_rate",

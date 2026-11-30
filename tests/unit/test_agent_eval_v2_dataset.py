@@ -308,32 +308,31 @@ def test_committed_dataset_matches_the_acceptance_quotas():
     assert report["split_counts"] == SPLIT_SIZES
 
 
-def test_stale_content_approvals_do_not_promote_cases():
-    """A review of an earlier content hash is not confirmation of this data."""
+def test_current_reviewed_content_is_human_confirmed():
+    """The current reviewed dataset, unlike its stale predecessor, is confirmed."""
     dataset = load_v2_dataset(DATASET_PATH)
-    assert dataset.human_confirmed_count() == 0
+    assert dataset.human_confirmed_count() == 300
     for case in dataset.cases:
-        assert case.annotation_status == "llm_candidate"
-        assert case.reviewer is None
+        assert case.annotation_status == "human_confirmed"
+        assert case.reviewer == "Xander-Xai"
 
 
-def test_stale_approvals_are_preserved_but_cannot_confirm_current_content():
-    """Historical review records survive, but the content-hash gate rejects them."""
+def test_current_approvals_are_bound_to_each_case_content_hash():
+    """Every current acceptance is bound to the exact content that was reviewed."""
     approvals_path = DATASET_PATH.with_name("agent_cases_v2_approvals.json")
     assert approvals_path.exists(), "the approvals record must be committed"
     payload = json.loads(approvals_path.read_text(encoding="utf-8"))
     assert payload["schema_version"] == APPROVALS_SCHEMA_VERSION
     approvals = payload["approvals"]
     assert len(approvals) == 300
-    for entry in approvals.values():
-        assert entry["decision"] in {"accept", "modify", "reject"}
-        assert entry["reviewer"]
-        assert entry["reviewed_at"]
-        assert entry.get("stale") is True or not entry.get("content_hash")
-        assert entry.get("stale") is True or not entry.get("content_hash")
     dataset = load_v2_dataset(DATASET_PATH)
-    for case in dataset.cases:
-        assert case.annotation_status == "llm_candidate"
+    cases_by_id = {case.case_id: case for case in dataset.cases}
+    for entry in approvals.values():
+        assert entry["decision"] == "accept"
+        assert entry["reviewer"] == "Xander-Xai"
+        assert entry["reviewed_at"]
+    for case_id, case in cases_by_id.items():
+        assert approvals[case_id]["content_hash"] == case.content_hash
 
 
 def test_case_round_trips_through_the_parser():

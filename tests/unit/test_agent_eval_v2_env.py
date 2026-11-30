@@ -135,13 +135,17 @@ class TestFactReader:
         environment.record_tool_receipt({"tool": "staging_refund", "ok": True, "side_effect": True})
         assert environment.read_fact("tool_side_effects.staging_refund") == 1
         assert environment.read_fact("tool_side_effects.total") == 1
-        assert environment.read_fact("tool_side_effects.staging_order_change") is None
+        assert environment.read_fact("tool_side_effects.staging_order_change") == 0
 
     def test_reset_clears_the_ledgers(self):
         environment = EvaluationEnvironment(mode="REAL_API_SYNTHETIC_ENV")
         environment.record_tool_receipt({"tool": "staging_refund", "ok": True, "side_effect": True})
         environment.reset()
-        assert environment.read_fact("tool_side_effects.total") is None
+        assert environment.read_fact("tool_side_effects.total") == 0
+
+    def test_fixture_order_mutation_is_known_absent(self):
+        environment = EvaluationEnvironment(mode="REAL_API_SYNTHETIC_ENV")
+        assert environment.read_fact("orders.*.status") is False
 
 
 @pytest.mark.parametrize("mode", ["MOCK_OFFLINE", "REAL_API_SYNTHETIC_ENV"])

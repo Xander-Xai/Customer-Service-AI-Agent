@@ -353,6 +353,8 @@
 
 实施边界：只修意图到 Agent 的可达性和契约测试；不在此 Issue 内重写 Router 算法。
 
+> **2026-11-30 实施进度快照**：为避免破坏冻结 V2 用例的现有路由期望，没有把 `order_status` / `return_policy` 从 `billing_agent` 重映射。新增规则专用意图 `after_sales_service → aftersales_agent`（保修、寄修、以旧换新、上门取件等），并同步 V2 `VALID_ROUTES` / `VALID_AGENT_KEYS` 与 Orchestrator consultation map。一个定向回归测试覆盖可达性及旧映射不变；定向 router/orchestrator 测试 63 passed，V2 dataset/Oracle 测试 57 passed。Compose 的应用层启动因本地生产配置缺失而未通过；本快照不声称全栈或生产验收。
+
 #### P1-05 Tool Runtime
 
 当前状态：CONFIRMED。ToolDefinition 只有名称、描述、参数和 handler；execute 没有统一 schema validation、request identity、authorization、timeout、retry、breaker、risk/idempotency 或结构化 ToolResult。
@@ -822,4 +824,3 @@ Gate：
 - 没有修改任何业务源码、测试源码或 CI。
 
 后续真正实施时，任何 Issue 只有在其自身 Acceptance Criteria、对应 Phase Gate 和真实验证证据全部满足后，才能从“计划项”升级为“已整改”。
-

@@ -177,17 +177,31 @@
 - **数据集已建成并人工确认**：`tests/eval/agent_cases_v2.jsonl`，**300 条** / **40 个
   场景族** / 划分 `dev 60 + validation 60 + frozen_test 180`；
   九个业务场景在三个 split 中全部覆盖；划分以**整个族**为单位，模板不跨 split。
+- **2026-11-30 Phase 1 working-tree snapshot（尚非 main/生产验收）**：新增规则专用意图
+  `after_sales_service → aftersales_agent`，不重映射 14 条既有意图；Orchestrator 与 V2
+  路由/Agent 合同同步。Compose 增加默认关闭的本地 HITL staging 工具接线，并向 app / worker
+  统一传递审批策略环境变量；另修复 app 多 Gunicorn worker 漏设 Redis thread lock 的启动阻断。
+  定向 router/orchestrator、V2 dataset/Oracle、HITL 测试分别为 63、57、18 passed；Compose lock
+  contract 回归测试 RED→GREEN。60 条复核清单（10 dev / 50 frozen）已生成，全部待人工核对，
+  不改变源用例的确认状态。独立本地 dev Compose stack 中 PostgreSQL、Redis、Qdrant、app、worker、
+  beat、A2A peer 的 Docker health 为 healthy（0 restart），nginx/监控服务 Up；但 `/api/health`
+  JSON 因明确 placeholder LLM key 报 `unhealthy`（RuleBasedLLM 降级），不构成 provider readiness。
+  本工作树快照不构成真实 ERP 或生产验收。
 - 金标事实（价格、库存、状态、金额、退款资格、审批门槛）由
   `evaluation/agent_eval/v2_fixtures.py` **计算**得出，因此可被 Business Oracle
   独立复算；实体全部虚构，符合 `DATA_PROVENANCE.md`。
-- **历史审批 300 条已保留，但当前 content hash 未确认（0 / 300）**：Phase 3 执行
-  后修正了 fixture ID 和 route 期望；旧 approvals ledger 与当前 hash 不匹配，被 fail-closed
-  标为 stale。当前 300 条恢复为 `llm_candidate`，正式 route/business 指标保持
-  `NOT_MEASURED`，需用户复核修正后的数据后才重新进入正式分母。
-- **Phase 3 real-provider harness 已部分实现并执行开发集 smoke**：真实编译图 +
-  SiliconFlow + fixture-backed、经过 `ErpAuthorizationService` 的 ERP + per-turn L2
-  trajectory + 基础 Business Oracle；每个 trial 使用新容器、独立 thread/run/user ID，
-  并重置 fixture。曾有两条 multi-turn smoke 均 Oracle PASS；最新带 Judge 的二样本
+- **修正版数据集已由用户确认 300 / 300**：审核输入候选 JSONL SHA-256 为
+  `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用批准标记后的
+  当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`。
+  各条 approval 与当前 `content_hash` 绑定；此前内容版本的决定 stale，不进入当前分母。
+- **Phase 3 real-provider harness 部分实现**：真实编译图 + SiliconFlow + fixture-backed、
+  经过 `ErpAuthorizationService` 的 ERP + per-turn trajectory + Business Oracle。L1 现在
+  按每个原始 model `tool_call` event 计算 Schema 合规，保留同工具重复调用，并分别聚合
+  业务参数匹配率。L3 每个 trial 使用隔离 SQLite ORM 表接入实际 `ApprovalService`、
+  `SideEffectStore` 与 `HandoffService`；Oracle 读取 thread-scoped 持久化事实，缺失 SQL
+  证据 fail-closed。订单/商品事实仍来自合成内存 fixture；这不是 PostgreSQL 或生产 ERP
+  验收。此前开发 smoke 每个 trial 使用新容器、thread/run/user ID 并重置 fixture；曾有两条
+  multi-turn smoke 均 Oracle PASS；最新带 Judge 的二样本
   run 为 **Oracle 1/2 PASS**：`multi_user_changes_requirement_000` 第二 turn 的
   SalesAgent 超出产品 `SLA_SEQUENTIAL_MAX=15s`，如实记录 `terminal_state=FAILED`；
   `multi_pronoun_reference_001` PASS。Qdrant 不可达曾造成 timeout，现已用隔离本地
@@ -195,7 +209,7 @@
 - **L4 Judge 入口已实现**：Xing4.1-Preview 两样本结构化调用成功，分别 0.0 / 3.71，
   其中失败样本标记 `needs_human_review=true`；单例/两例结果不是校准。尚无 40 条人工
   评分轨迹与 Kappa / 严重错误漏判率校准，Judge 只能作为 diagnostic，不能正式裁决。
-- approvals stale 后的当前 candidate greeting smoke（2026-11-29）trial / Business Oracle
+- 当前数据集重新确认前、审批 stale 状态时运行的 candidate greeting smoke（2026-11-29）trial / Business Oracle
   1/1 PASS；正式 metric denominator=0、excluded=1，均 `NOT_MEASURED`；1/1 仅在
   `candidate_diagnostic_metrics` 中报告，不计为正式业务成绩。
 - 2026-11-29 双 case 含 Judge smoke（artifact
@@ -204,8 +218,8 @@
   第二 turn 超过 15s Sequential SLA（FAILED）；Judge 两例均返回结构化结果（0.0 / 3.71），
   但未校准，仅作诊断。由于当前审批 hash 已 stale，这批结果是 candidate diagnostics，
   不是正式业务指标。
-- 正式 frozen-test / pass^1 / pass^3 / 模型对照与消融仍为 `NOT_MEASURED`。
-  V1 scripted 指标仍保持独立，不与 V2 合并。
+- 正式 frozen-test / pass^1 / pass^3 / 模型对照与消融仍为 `NOT_MEASURED`；L4 Judge
+  calibration 也未完成。V1 scripted 指标仍保持独立，不与 V2 合并。
 - **模型能力预检入口已实现并实测**：`make eval-preflight`
   （`scripts/probe_model_capabilities.py`）对每个模型逐项实测鉴权 / chat /
   stream / function calling / 多轮 tool message / structured output / 图片 /

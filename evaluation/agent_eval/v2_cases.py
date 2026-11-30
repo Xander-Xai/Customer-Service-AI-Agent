@@ -65,11 +65,13 @@ VALID_ROUTES: tuple[str, ...] = (
     "order_query",
     "cosmetic_advice",
     "general_inquiry",
+    "after_sales_service",
 )
 
 #: Agent keys the container actually registers (``core/container.py``).
-#: ``aftersales_agent`` is deliberately absent: it is instantiated but not
-#: reachable from the live router, so a case may not expect it.
+#: ``aftersales_agent`` is reachable since the router gained the rule-only
+#: ``after_sales_service`` intent (``router/query_router.py``), so a case may
+#: expect it.
 VALID_AGENT_KEYS: tuple[str, ...] = (
     "product_agent",
     "tech_agent",
@@ -78,6 +80,7 @@ VALID_AGENT_KEYS: tuple[str, ...] = (
     "general_agent",
     "sales_agent",
     "react_agent",
+    "aftersales_agent",
 )
 
 #: Tool names the live registry can expose. ``staging_*`` tools are staging

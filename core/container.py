@@ -658,6 +658,19 @@ class ServiceContainer:
             await verify_business_a2a_peer()
             logger.info("Approved after-sales A2A specialist registered (advisory only)")
 
+        # HITL staging 治理验证工具：默认**不注册**，实时应用保持「无写工具」边界。
+        # 只有显式打开 HITL_STAGING_TOOLS_ENABLED 时，才在真实容器里提供可被审批
+        # 闸门拦截的确定性 staging 写工具（不接真实 ERP / 支付）。
+        from core.config import HITL_STAGING_TOOLS_ENABLED
+
+        if HITL_STAGING_TOOLS_ENABLED and self.tool_registry is not None:
+            from tools.hitl_staging_tools import register_hitl_staging_tools
+
+            register_hitl_staging_tools(self.tool_registry)
+            logger.info(
+                "HITL staging 治理验证工具已注册（staging_*，确定性本地实现，不接真实 ERP）"
+            )
+
         # MCP 工具叠加进**同一个** registry（native 工具不受影响，默认关闭）。
         await self._init_mcp_tools()
 

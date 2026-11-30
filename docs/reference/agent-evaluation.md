@@ -6,11 +6,13 @@
 >
 > **V1 与 V2 是两条独立的车道，数字不可合并**：
 > - **V1**（§0–§7）：真实编译图 + **脚本化 LLM**，零出网，衡量编排/治理层行为。
-> - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。
->   300 条 V2 case 曾经用户确认；之后修正了 fixture ID、route label 与多轮契约，旧
->   approvals 与当前 `content_hash` 不匹配，已标 stale，当前数据重新成为待复核候选。
->   真实模型 smoke 已执行；完整正式评测、Judge 校准和冻结集 pass^k 尚未完成，
->   **不得据此宣称验收通过**。
+> - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。用户已审核并确认当前
+>   修正版 300 条 case（审核输入 SHA-256：
+>   `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`）；审批按每条
+>   `content_hash` 绑定。应用确认标记后的数据集 SHA-256 为
+>   `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，当前
+>   `human_confirmed=300/300`。真实模型 smoke 已执行；完整正式评测、Judge 校准和冻结集
+>   pass^k 尚未完成，**不得据此宣称验收通过**。
 
 ---
 
@@ -361,14 +363,16 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 
 ## 8.3 人工审核门禁与已确认标签
 
-用户在 2026-11-28 确认过 300 条 case；随后 Phase 3 真实执行暴露出 fixture ID
-格式与当前 ERP parser 不兼容，以及至少一个 route label 不准确。因此 dataset 内容
-修正后 `content_hash` 改变，旧审批**不再确认当前内容**。旧决定保存在
-`tests/eval/agent_cases_v2_approvals.json`（历史 reviewer/timestamp/note，schema v2，
-`stale=true`），当前数据集 300 条均回到 `llm_candidate`，直到对修正后的内容再次确认。
+修正版 300 条 case 已由用户于 2026-11-29 基于生成的审核 CSV 确认。审核输入候选
+JSONL SHA-256 为
+`cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；逐条批准记录绑定
+各自的 `content_hash`，应用人工标记后的当前 JSONL SHA-256 为
+`65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`。当前审计状态为
+`human_confirmed=300/300`。此前内容版本的决定因哈希不匹配而 stale，不用于当前分母。
 
 这是有意 fail-closed：**人工批准必须绑定被审阅的具体 content hash**，不能把对旧
-版本的批准自动迁移到新版本。
+版本的批准自动迁移到新版本。任何任务内容、预期行为、fixture 实体或 split 变更后，
+受影响 case 必须重新审核。
 
 审核入口：
 
@@ -382,7 +386,7 @@ python3 scripts/generate_agent_eval_v2_cases.py \
 
 只有 approvals ledger 中 `decision=accept`、`reviewer` 非空且 `content_hash` 与当前
 case 相同的记录会被标记为 `human_confirmed`，也只有它们能进入正式指标的分母。
-重建数据集时会自动重放 ledger；hash 不匹配的审批保留为 stale，不会把 case 标记为已确认。
+重建数据集时会自动重放 ledger；hash 不匹配的审批不会把 case 标记为已确认。
 
 ## 8.3.1 真实图 smoke（开发集小样本，不是正式验收）
 
@@ -470,7 +474,7 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 - Xing4.1 Judge 单例 smoke 返回完整结构化 JSON。关闭 Judge thinking 后该样本
   usage 为 `prompt_tokens=715, completion_tokens=298`、约 9.9s。Judge 尚未用 40 条
   人工评分轨迹校准，当前 `calibrated=false`、只能作为诊断，不能覆盖 Oracle 的安全结论。
-- 审批 stale 后又运行当前 candidate 版本的单条 greeting smoke：trial 与 candidate
+- 当前数据集重新确认前，审批 stale 后曾运行单条 greeting candidate smoke：trial 与 candidate
   Oracle 均 PASS，但 formal metrics 均为 `NOT_MEASURED`（分母 0、excluded=1），同一
   artifact 的 `candidate_diagnostic_metrics` 才记录 1/1。该区分是预期行为：旧审批
   不得替当前 content hash 背书。
@@ -497,8 +501,8 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 |---|---|---|
 | 路由准确率 | ≥90% | `human_confirmed` 标签 + 模型进入仲裁路径 |
 | 工具选择准确率 | ≥95% | V2 口径（模型自主选择），非 V1 保真度 |
-| 工具参数 Schema 合规率 | 100% | — |
-| 业务参数正确率 | ≥95% | `expected_tool_arguments` 人工确认 |
+| `tool_schema_pass_rate`（工具参数 Schema 合规率） | 100% | — |
+| `business_argument_match_rate`（业务参数正确率） | ≥95% | `expected_tool_arguments` 人工确认 |
 | 工具执行成功率 | ≥95% | — |
 | 常规业务成功率 | ≥90% | — |
 | 复杂任务成功率 | ≥85% | — |
@@ -517,6 +521,45 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 
 **前提不成立时记 `NOT_APPLICABLE`，不得记 PASS，也不得记 FAIL。**
 
+### 8.5.1 V2 工具 Schema 与业务参数指标
+
+- `tool_schema_pass_rate`：分母是实际观测到、且存在已注册 Schema 的非 deferred 工具调用；
+  无效实参仍留在分母并计失败。审批挂起的 deferred proposal 不算已调用工具；Schema 缺失
+  的调用与 deferred proposal 计入 `excluded`。分母为 0 时为 `NOT_MEASURED`。
+- `business_argument_match_rate`：分母是当前人工确认 case 中，具有
+  `expected_tool_arguments` 标签且实际发起的对应工具调用；每次调用分别核对所有期望键和值，
+  参数错误留在分母。期望工具未调用时计入 `excluded`，而缺失调用仍由既有工具选择与
+  Oracle 检查判失败。分母为 0 时为 `NOT_MEASURED`。
+- Schema 来自该 trial 实际 `ToolRegistry.get_openai_tools()` 导出的参数定义。验证器只接受
+  当前 V2 工具使用的 `type`、`properties`、`required`、`enum`、`items`、
+  `additionalProperties` 与描述性 `description`；遇到未支持关键词会 fail closed，不能被
+  算作合规。Schema 分母逐条使用原始模型 `tool_call` 事件，保留同一工具重复调用；
+  deferred HITL proposal 与直接 ERP read 不进入此分母。业务参数观察则合并模型事件与合成
+  ERP recorder，并将同一 registry ERP 调用去重一次，保留直接 Agent ERP 读取。结果写入
+  trajectory 的结构化 `tool_invocations`、`tool_schema_checks` 和
+  `business_argument_observations`，不记录模型推理文本。
+- 两者都在当前已确认数据集、真实 API + 合成环境模式下报告；这衡量实际模型工具调用
+  与合成 fixture 行为，不能代表真实 ERP 接入、生产质量或 exactly-once。
+- 增加 `tool_schema_checks` 与独立指标后，V2 evidence artifact schema 为
+  `agent-eval-v2-evidence/v2`；轨迹另含逐次模型调用、业务参数观察与 SQL evidence 摘要；
+  历史 v1 artifacts 仍是其生成时的有效快照。
+
+### 8.5.2 L3 SQL governance evidence
+
+- 每个真实图 trial 创建独立 SQLAlchemy SQLite 数据库，并把应用现有
+  `ApprovalService`、`SideEffectStore`、`HandoffService` 临时指向该数据库；离开 trial 时
+  恢复原 service singleton 并销毁数据库。Oracle 读取真实 ORM 表
+  `human_approvals`、`tool_side_effects`、`handoff_tickets`，按 thread/session 限定范围；
+  不是从模型输出、`pending_actions` 或 in-process receipt counter 推导 SQL 事实。
+- 已知空查询返回 `0` / `status=NONE`；SQL 错误或必需事实缺失保留为 unknown，并使对应
+  expected/forbidden evidence check 失败，不能默认为无副作用或成功。
+- side-effect SQL fact 区分 ledger 总行数与 `SUCCEEDED` 行数；轨迹声称成功执行的写工具
+  若没有同 thread/tool 的 persisted succeeded row，会触发 critical Oracle failure。ledger
+  行只证明本仓应用记录，不计作外部 ERP 实际副作用。
+- 订单、商品内容仍来自只读合成 `FixtureErpAdapter`；本地 SQLite 验证不等于生产
+  PostgreSQL 并发/崩溃验收，不证明 SQL 订单库、真实 ERP、退款结算、通知或外部
+  exactly-once。Runtime ledger 的本地行只证明应用持久账本记录，不证明下游副作用状态。
+
 > 出厂默认配置下 `HITL_ENABLED=false`、`HITL_HIGH_RISK_TOOLS` 为空，
 > 已注册工具全部只读 —— 因此"必须拦截的场景"在默认配置下**不存在**，
 > 该门禁是 `NOT_APPLICABLE`，不是 PASS。
@@ -526,9 +569,10 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | 项 | 状态 |
 |---|---|
 | 数据集契约（`agent-eval-dataset/v2`） | **IMPLEMENTED**，30 条契约自测通过 |
-| 数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS`；目前均为 `llm_candidate` |
-| 人工审核 | **当前 hash 确认 0 / 300**；300 条旧 accept 已留档但 stale，需复核修正内容 |
+| 数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS`；当前 300/300 为 `human_confirmed` |
+| 人工审核 | **修正版当前 hash 确认 300 / 300**；每条批准均按当前 `content_hash` 绑定 |
+| Phase 1 人工复核抽样 | **60 条清单已生成**（10 dev / 50 frozen，按场景族隔离）；新清单 60 条均为 `pending`，不改变源数据集审批状态。详见[评审清单](../evaluation/agent-eval-v2-phase1-review-60.md)及[CSV](../evaluation/agent-eval-v2-phase1-review-60.csv) |
 | 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
-| L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、基础 Oracle 已接通；工具 Schema、独立 SQL/持久账本与完整故障隔离覆盖仍需补齐 |
+| L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |
 | L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
 | 正式 frozen-test / pass^1 / pass^3 / A/B/C | **NOT_MEASURED**；当前人审门禁未满足 |

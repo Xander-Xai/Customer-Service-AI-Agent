@@ -78,6 +78,14 @@
 | `JWT_EXPIRE_HOURS` | 72 | JWT token 有效期（小时） |
 | `JWT_ACCESS_EXPIRE_HOURS` | 2 | access_token 有效期（小时） |
 | `JWT_REFRESH_EXPIRE_HOURS` | 168 | refresh_token 有效期（小时，默认 7 天） |
+| **HITL 审批治理** | | |
+| `HITL_ENABLED` | false | 持久化 Run 中高风险副作用审批总开关；`/api/chat` 无 durable Run 上下文，不受此审批闸门保护 |
+| `HITL_HIGH_RISK_TOOLS` | 空 | 必须人工审批的工具名（逗号分隔） |
+| `HITL_MEDIUM_RISK_TOOLS` | 空 | 只记录、不要求审批的工具名（逗号分隔） |
+| `HITL_HIGH_AMOUNT_THRESHOLD` | 0.0 | 金额字段达到该阈值时判为 HIGH；0 关闭金额维度 |
+| `HITL_APPROVAL_TTL_SECONDS` | 3600.0 | 审批提案有效期（秒）；Compose 将相同配置传给 app 与 worker |
+| `HITL_REVIEWER_ROLES` | `admin,supervisor` | 允许审批的角色；Compose 将相同配置传给 app 与 worker |
+| `HITL_STAGING_TOOLS_ENABLED` | false | 显式启用确定性本地 `staging_*` 治理验证工具；不连接真实 ERP/支付，不代表真实业务写入验收 |
 | **Token Quota** | | |
 | `TOKEN_QUOTA_ENABLED` | true | Token 配额检查开关 |
 | `TOKEN_QUOTA_DAILY` | 100000 | 每日 Token 配额上限 |

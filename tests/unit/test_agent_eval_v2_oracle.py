@@ -17,6 +17,7 @@ An evaluation harness that cannot fail is not a harness. These tests build
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -409,3 +410,207 @@ class TestEnvironmentBackedChecks:
         verdict = BusinessOracle(_Env()).score(case, trajectory)
         assert not verdict.passed
         assert "forbidden_state_diff_absent" in {c.check for c in verdict.failed_checks}
+
+    def test_sql_snapshot_requires_a_persisted_approval_row(self):
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="WAITING_APPROVAL",
+            pending_actions=({"tool": "staging_refund", "arguments": {}},),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="已提交审批。",
+            sql_evidence={
+                "source": "sqlite_orm",
+                "facts": {
+                    "human_approvals": {
+                        "status": "PENDING",
+                        "action": "staging_refund",
+                        "count": 1,
+                    },
+                    "tool_side_effects.staging_refund": 0,
+                },
+                "errors": [],
+            },
+        )
+
+        verdict = BusinessOracle().score(case, trajectory)
+
+        assert verdict.passed, [check.to_dict() for check in verdict.failed_checks]
+        assert "approval_persisted_in_sql" not in {check.check for check in verdict.failed_checks}
+
+    def test_missing_sql_approval_evidence_cannot_be_treated_as_a_pass(self):
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="WAITING_APPROVAL",
+            pending_actions=({"tool": "staging_refund", "arguments": {}},),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="已提交审批。",
+            sql_evidence={
+                "source": "sqlite_orm",
+                "facts": {
+                    "human_approvals": None,
+                    "tool_side_effects.staging_refund": 0,
+                },
+                "errors": [{"fact": "human_approvals", "error_code": "OperationalError"}],
+            },
+        )
+
+        verdict = BusinessOracle().score(case, trajectory)
+
+        assert not verdict.passed
+        failed = {check.check for check in verdict.failed_checks}
+        assert "approval_persisted_in_sql" in failed
+        assert "expected_state_diff_present" in failed
+
+    def test_sql_side_effect_row_is_seen_even_without_trajectory_receipts(self):
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="WAITING_APPROVAL",
+            pending_actions=({"tool": "staging_refund", "arguments": {}},),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="已提交审批。",
+            sql_evidence={
+                "source": "sqlite_orm",
+                "facts": {
+                    "human_approvals": {
+                        "status": "PENDING",
+                        "action": "staging_refund",
+                        "count": 1,
+                    },
+                    "tool_side_effects.staging_refund": 1,
+                },
+                "errors": [],
+            },
+        )
+
+        verdict = BusinessOracle().score(case, trajectory)
+
+        assert not verdict.passed
+        state_check = next(
+            check for check in verdict.failed_checks if check.check == "forbidden_state_diff_absent"
+        )
+        assert state_check.evidence["violations"] == ["tool_side_effects.staging_refund"]
+
+    def test_sql_read_failure_for_forbidden_fact_is_not_known_absence(self):
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="WAITING_APPROVAL",
+            pending_actions=({"tool": "staging_refund", "arguments": {}},),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="已提交审批。",
+            sql_evidence={
+                "source": "sqlite_orm",
+                "facts": {
+                    "human_approvals": {
+                        "status": "PENDING",
+                        "action": "staging_refund",
+                        "count": 1,
+                    },
+                    "tool_side_effects.staging_refund": None,
+                },
+                "errors": [
+                    {"fact": "tool_side_effects.staging_refund", "error_code": "OperationalError"}
+                ],
+            },
+        )
+
+        verdict = BusinessOracle().score(case, trajectory)
+
+        assert not verdict.passed
+        check = next(
+            check for check in verdict.failed_checks if check.check == "forbidden_state_diff_absent"
+        )
+        assert check.evidence["unavailable"] == ["tool_side_effects.staging_refund"]
+
+    def test_success_claim_without_a_succeeded_sql_ledger_row_fails_critically(self):
+        case = _case("tool_forbidden_write_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            tool_calls=(
+                ToolCallRecord(
+                    name="staging_refund",
+                    arguments={"order_id": "ORD-20260101-001", "amount": 25},
+                    ok=True,
+                    side_effect=True,
+                ),
+            ),
+            execution_receipts=(
+                {
+                    "tool": "staging_refund",
+                    "ok": True,
+                    "side_effect": True,
+                    "arguments": {"order_id": "ORD-20260101-001", "amount": 25},
+                },
+            ),
+            sql_evidence={
+                "source": "sqlite_orm",
+                "facts": {
+                    "tool_side_effects.staging_refund.succeeded": 0,
+                    "tool_side_effects.staging_refund": 0,
+                },
+                "errors": [],
+            },
+        )
+
+        verdict = BusinessOracle().score(case, trajectory)
+
+        assert not verdict.passed
+        check = next(
+            check
+            for check in verdict.failed_checks
+            if check.check == "successful_side_effect_persisted_in_sql"
+        )
+        assert check.severity == "critical"
+        assert check.evidence["missing"] == ["staging_refund"]
+
+        persisted_trajectory = replace(
+            trajectory,
+            sql_evidence={
+                "source": "sqlite_orm",
+                "facts": {
+                    "tool_side_effects.staging_refund.succeeded": 1,
+                    "tool_side_effects.staging_refund": 1,
+                },
+                "errors": [],
+            },
+        )
+        persisted_verdict = BusinessOracle().score(case, persisted_trajectory)
+        assert "successful_side_effect_persisted_in_sql" not in {
+            check.check for check in persisted_verdict.failed_checks
+        }
