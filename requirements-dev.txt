@@ -17,10 +17,6 @@
 pytest>=8.0.0,<9.0.0
 pytest-asyncio>=0.23.4,<0.24.0
 pytest-cov>=4.1.0
-# tests/conftest.py imports `coverage` to pause tracing while the jieba
-# dictionary is warmed. It ships transitively with pytest-cov, but the test
-# suite's dependency contract requires the direct import to be declared.
-coverage>=7.4.0
 # Hard per-test wall-clock cap for the distributed runtime acceptance tests.
 # Those tests spawn real OS processes (Celery prefork workers) and wait on
 # broker visibility timeouts; without a cap a hung worker would stall CI until
