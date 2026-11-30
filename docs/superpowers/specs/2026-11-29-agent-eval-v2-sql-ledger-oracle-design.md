@@ -1,5 +1,8 @@
 # Agent Eval V2 — Isolated SQL Ledger Oracle Design
 
+> **HISTORICAL SPEC SNAPSHOT (2026-11-29)**
+> 这是带日期的设计快照，**不是当前架构权威**。
+
 ## Status
 
 Draft for review. This is the next Phase 3 L3 slice. It validates the

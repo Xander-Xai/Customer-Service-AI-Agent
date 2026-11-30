@@ -141,7 +141,9 @@ def _select_from_families(
     return selected
 
 
-def _review_row(case: dict[str, Any], group: str, category: str, key_ids: set[str]) -> dict[str, str]:
+def _review_row(
+    case: dict[str, Any], group: str, category: str, key_ids: set[str]
+) -> dict[str, str]:
     required_args = {
         name: case.get("expected_tool_arguments", {}).get(name, {})
         for name in case.get("required_tools", [])
@@ -211,9 +213,7 @@ def main() -> None:
                 for case in cases
                 if case["split"] == source_split and _category(case) == category
             ]
-            chosen = _select_from_families(
-                candidates, QUOTAS[group][category], category, group
-            )
+            chosen = _select_from_families(candidates, QUOTAS[group][category], category, group)
             selected.extend((case, group, category) for case in chosen)
 
     family_groups: dict[str, set[str]] = defaultdict(set)
@@ -238,7 +238,9 @@ def main() -> None:
 
     rows = [
         _review_row(case, group, category, key_ids)
-        for case, group, category in sorted(selected, key=lambda item: (item[1], item[2], item[0]["case_id"]))
+        for case, group, category in sorted(
+            selected, key=lambda item: (item[1], item[2], item[0]["case_id"])
+        )
     ]
     if len(rows) != 60 or sum(row["group"] == "dev" for row in rows) != 10:
         raise ValueError("selection did not produce exactly 10 dev + 50 frozen cases")
@@ -263,7 +265,9 @@ def main() -> None:
     ]
     for category in CATEGORIES:
         dev_n = sum(row["group"] == "dev" and row["scenario_category"] == category for row in rows)
-        frozen_n = sum(row["group"] == "frozen" and row["scenario_category"] == category for row in rows)
+        frozen_n = sum(
+            row["group"] == "frozen" and row["scenario_category"] == category for row in rows
+        )
         lines.append(f"| `{category}` | {dev_n} | {frozen_n} | {dev_n + frozen_n} |")
     lines.extend(
         [

@@ -225,7 +225,7 @@ def test_harness_uses_isolated_sql_service_for_graph_approval(monkeypatch):
 
     environment = EvaluationEnvironment(mode="REAL_API_SYNTHETIC_ENV")
     harness = V2Harness(
-        api_key="not-used-by-this-test",
+        api_key="do-not-use-placeholder-key",
         base_url="http://provider.invalid",
         profile={},
         environment=environment,

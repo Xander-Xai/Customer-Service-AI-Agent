@@ -1,5 +1,8 @@
 # Agent Eval V2 Tool Metrics Implementation Plan
 
+> **HISTORICAL PLAN SNAPSHOT (2026-11-29)**
+> 这是带日期的设计/实施计划，记录作者当时的工作单，**不是当前架构权威**。
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Measure JSON Schema conformance and reviewed business-argument matching for actual V2 tool calls without changing the deterministic Oracle's safety verdict.

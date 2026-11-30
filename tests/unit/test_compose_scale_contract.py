@@ -370,9 +370,7 @@ class TestComposeConfigSucceeds:
             raw_app_env
             if isinstance(raw_app_env, dict)
             else dict(
-                item.split("=", 1)
-                for item in raw_app_env
-                if isinstance(item, str) and "=" in item
+                item.split("=", 1) for item in raw_app_env if isinstance(item, str) and "=" in item
             )
         )
         assert app_env.get("GUNICORN_WORKERS") == "2"

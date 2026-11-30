@@ -917,9 +917,7 @@ HITL_REVIEWER_ROLES = tuple(
 # 打开它的唯一目的：在**没有**真实 ERP 写通道的环境里，让审批中断/恢复链路
 # （propose -> approve -> 恰好执行一次 -> reject 零执行）可以在**真实容器**
 # 里被端到端验证，而不是只在单元测试里被 mock 验证。
-HITL_STAGING_TOOLS_ENABLED = (
-    os.getenv("HITL_STAGING_TOOLS_ENABLED", "false").lower() == "true"
-)
+HITL_STAGING_TOOLS_ENABLED = os.getenv("HITL_STAGING_TOOLS_ENABLED", "false").lower() == "true"
 
 # ---------------------------------------------------------------------------
 if AGENT_RUN_THREAD_LOCK_BACKEND not in ("redis", "memory"):

@@ -1,5 +1,8 @@
 # 阶段 1：最小阻断修复与评测集抽样（执行记录）
 
+> **HISTORICAL PLAN SNAPSHOT (2026-11-29)**
+> 这是带日期的执行记录，记录作者当时的工作单，**不是当前架构权威**。
+
 > 执行日期：2026-11-29—30
 > 工作副本：`/home/dev/projects/csa-agent-eval-v2`（分支 `feat/agent-eval-v2-acceptance`）
 > 基线提交：`05569a4`（工作副本中存在未提交的 V2 SQL ledger oracle / tool metrics 改动）
