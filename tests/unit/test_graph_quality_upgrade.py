@@ -172,3 +172,63 @@ async def test_production_graph_neither_reads_nor_writes_generated_response_cach
         assert cache.writes == []
     finally:
         await container.close()
+
+
+class TestMergeModeResultContract:
+    """Single authoritative mode-result merge (graph_builder._merge_mode_result)."""
+
+    def test_receipts_and_approvals_are_replaced_not_dropped(self):
+        from core.graph_builder import _merge_mode_result
+
+        state = {
+            "pending_actions": [{"stale": True}],
+            "tool_executions": [{"stale": 1}],
+            "degraded_reason": "",
+        }
+        result = {
+            "response": "ok",
+            "mode": "consultation",
+            "agents_used": None,
+            "tool_executions": [{"tool": "query_order", "ok": True}],
+            "pending_actions": [{"tool": "staging_refund"}],
+        }
+        _merge_mode_result(state, result, mode_name="sequential")
+
+        assert state["tool_executions"] == [{"tool": "query_order", "ok": True}]
+        assert state["pending_actions"] == [{"tool": "staging_refund"}]
+        assert state["agents_used"] == [], "agents_used must never become None"
+        assert state["collaboration_mode"] == "consultation"
+
+    def test_empty_primary_response_stays_empty(self):
+        from core.graph_builder import _merge_mode_result
+
+        state: dict = {}
+        _merge_mode_result(state, {"response": "", "mode": "sequential"}, mode_name="sequential")
+
+        assert state["response"] == ""
+        assert "degraded_reason" not in state
+
+    def test_empty_upgrade_response_is_degraded_not_replayed(self):
+        from core.graph_builder import _merge_mode_result
+
+        state = {"response": "prior", "degraded_reason": ""}
+        _merge_mode_result(
+            state,
+            {"response": "", "mode": "consultation", "pending_actions": [{"a": 1}]},
+            mode_name="consultation",
+            empty_response_fallback="fallback",
+        )
+
+        assert state["response"] == "fallback"
+        assert state["degraded_reason"] == "mode_upgrade_empty_response"
+        assert state["pending_actions"] == [{"a": 1}], "action must survive an empty upgrade"
+
+    def test_read_path_signal_only_overwrites_when_present(self):
+        from core.graph_builder import _merge_mode_result
+
+        state = {"erp_read_status": "ok", "degraded_reason": "existing"}
+        _merge_mode_result(state, {"response": "r"}, mode_name="sequential")
+
+        assert state["erp_read_status"] == "ok"
+        assert state["degraded_reason"] == "existing"
+

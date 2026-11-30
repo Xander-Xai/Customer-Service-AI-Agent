@@ -55,6 +55,53 @@ async def _emit_status(state: AgentState | dict, phase: str, message: str) -> No
             logger.debug(f"_emit_status: callback failed (phase={phase})", exc_info=True)
 
 
+def _merge_mode_result(
+    state: AgentState,
+    result: dict,
+    *,
+    mode_name: str,
+    empty_response_fallback: str | None = None,
+) -> AgentState:
+    """把一个协作模式的结果合并进图状态（唯一权威合并入口）。
+
+    所有调用方共享同一份业务事实合并契约，新增字段不可能被某一条路径静默丢弃：
+
+    - ``tool_executions`` / ``pending_actions``：用**本次调用**的回执与待审批
+      提案**替换**（不是追加）。checkpoint 里可能有上一轮的值，模式只报告它
+      本次实际做了什么；漏传这两个字段曾导致被摘出的高危写操作静默消失。
+    - ``erp_read_status`` / ``degraded_reason``：仅当模式报告了值才覆盖，健康
+      路径不得抹掉既有信号。
+    - ``agents_used``：恒为 list（绝不写 ``None``）。
+    - ``collaboration_mode``：优先用模式自带标签，否则用请求的节点名。
+
+    响应文本是**唯一**因调用点而空值策略不同的字段，因此显式参数化：
+
+    - ``empty_response_fallback is None`` → 主答案语义：逐字写入模式响应（空的主
+      答案保持为空）。
+    - 传入兜底字符串 → 质量升级语义：空的升级响应显式降级，而不是回放上一轮
+      候选（见 architecture.md「Quality retry and cache compatibility boundary」）。
+    """
+    state["collaboration_mode"] = result.get("mode", mode_name)
+    state["agents_used"] = list(result.get("agents_used") or [])
+    state["tool_executions"] = list(result.get("tool_executions") or [])
+    state["pending_actions"] = list(result.get("pending_actions") or [])
+    if result.get("erp_read_status"):
+        state["erp_read_status"] = str(result["erp_read_status"])
+    if result.get("degraded_reason"):
+        state["degraded_reason"] = str(result["degraded_reason"])
+    response = result.get("response")
+    if response:
+        state["response"] = response
+    elif empty_response_fallback is not None:
+        state["response"] = empty_response_fallback
+        state["degraded_reason"] = (
+            state.get("degraded_reason") or "mode_upgrade_empty_response"
+        )
+    else:
+        state["response"] = response if response is not None else ""
+    return state
+
+
 # ===== v4.5: 唯一图构建入口 =====
 
 
@@ -335,25 +382,15 @@ def build_graph(container: ServiceContainer, checkpointer=None):
             }
 
         elapsed = time.time() - start
-        state["response"] = result.get("response", "")
-        state["collaboration_mode"] = result.get("mode", mode_name)
-        state["agents_used"] = result.get("agents_used", [])
-        # Collaboration modes execute on dict(state) copies. Propagate their
-        # real tool execution receipts to the graph before outcome evaluation.
-        # Replace (do not append): checkpoint state may contain a prior turn.
-        state["tool_executions"] = list(result.get("tool_executions") or [])
-        if result.get("erp_read_status"):
-            state["erp_read_status"] = str(result["erp_read_status"])
-        if result.get("degraded_reason"):
-            state["degraded_reason"] = str(result["degraded_reason"])
+        _merge_mode_result(state, result, mode_name=mode_name)
         # human-in-the-loop：Agent 工具循环把 HIGH 风险副作用**摘出**到
-        # pending_actions（此处并未执行）。必须透传给下游 human_approval_gate
-        # 节点，否则被摘出的动作会被静默丢弃 —— 那等于「高风险写操作既没执行
-        # 也没审批」，是最危险的失败模式。
-        pending = result.get("pending_actions") or []
-        state["pending_actions"] = list(pending)
-        if pending:
-            logger.info("[%s] %d 个高风险动作待人工审批", mode_name, len(state["pending_actions"]))
+        # pending_actions（此处并未执行）。合并入口必须透传给下游
+        # human_approval_gate，否则被摘出的动作会被静默丢弃 —— 那等于「高风险
+        # 写操作既没执行也没审批」，是最危险的失败模式。
+        if state["pending_actions"]:
+            logger.info(
+                "[%s] %d 个高风险动作待人工审批", mode_name, len(state["pending_actions"])
+            )
         logger.info(f"[{mode_name}] agents={state['agents_used']} {_format_duration(elapsed)}")
         return state
 
@@ -436,21 +473,14 @@ def build_graph(container: ServiceContainer, checkpointer=None):
             dict(state),
             dict(state.get("_upgrade_context") or {}),
         )
-        # Receipts and approval proposals do not depend on model prose.
-        # An empty response must not drop actions before the second HITL gate.
-        state["collaboration_mode"] = result.get("mode", mode_name)
-        state["agents_used"] = list(result.get("agents_used") or [])
-        state["tool_executions"] = list(result.get("tool_executions") or [])
-        state["pending_actions"] = list(result.get("pending_actions") or [])
-        if result.get("erp_read_status"):
-            state["erp_read_status"] = str(result["erp_read_status"])
-        if result.get("degraded_reason"):
-            state["degraded_reason"] = str(result["degraded_reason"])
-        if result.get("response"):
-            state["response"] = result["response"]
-        else:
-            state["response"] = "暂未生成完整答复，请稍后重试。"
-            state["degraded_reason"] = state.get("degraded_reason") or "mode_upgrade_empty_response"
+        # 回执与审批提案不依赖模型文本：空的升级回答也不能在第二次 HITL 闸门前
+        # 丢动作。空响应显式降级，而不是回放上一轮候选。
+        _merge_mode_result(
+            state,
+            result,
+            mode_name=mode_name,
+            empty_response_fallback="暂未生成完整答复，请稍后重试。",
+        )
         return state
 
     def _select_quality_path(state: AgentState) -> str:
