@@ -124,11 +124,11 @@ def json_safe_payload(value: Any) -> Any:
         return value.to_dict()
     if isinstance(value, dict):
         return {str(key): json_safe_payload(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
+    if isinstance(value, list | tuple):
         return [json_safe_payload(item) for item in value]
-    if isinstance(value, (set, frozenset)):
+    if isinstance(value, set | frozenset):
         return [json_safe_payload(item) for item in value]
-    if value is None or isinstance(value, (str, int, float, bool)):
+    if value is None or isinstance(value, str | int | float | bool):
         return value
     logger.warning("run result 含不可序列化对象，按字符串落库: %s", type(value).__name__)
     return str(value)

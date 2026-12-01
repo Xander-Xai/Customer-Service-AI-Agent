@@ -52,7 +52,6 @@ import contextlib
 import hashlib
 import json
 import math
-import os
 import re
 import sys
 import time
@@ -1201,7 +1200,9 @@ def _child_stderr_stream() -> Any:
 
     这里显式给出带真实 fd 的流：优先用**未被 Celery 替换**的
     ``sys.__stderr__``（仍是容器的 fd 2，子进程日志照旧可见），
-    再退到 ``sys.stderr``，最后退到 ``os.devnull``。
+    再退到 ``sys.stderr``。两者都无法给出真实 fd 时 fail closed —— 没有真实
+    fd 就无法可靠启动 stdio 子进程，硬传一个假流只会把失败推迟到更隐蔽的
+    地方（而且这里没有该流的生命周期所有者，不能随手 open 一个文件）。
     """
     for candidate in (getattr(sys, "__stderr__", None), sys.stderr):
         if candidate is None:
@@ -1211,7 +1212,10 @@ def _child_stderr_stream() -> Any:
         except Exception:
             continue
         return candidate
-    return open(os.devnull, "w")
+    raise MCPConfigurationError(
+        "stdio MCP server 需要带真实 fd 的 stderr 才能启动子进程；当前 "
+        "sys.stderr/sys.__stderr__ 均无 fileno()"
+    )
 
 
 class McpSdkClient:
