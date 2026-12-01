@@ -55,6 +55,7 @@ artifacts/mcp/
 artifacts/agent-eval/
 artifacts/agent-eval-real/
 artifacts/agent-eval-regression/
+artifacts/eval/
 artifacts/distributed-runtime-summary/
 artifacts/evaluation/performance/
 artifacts/evaluation/rag-ablation/

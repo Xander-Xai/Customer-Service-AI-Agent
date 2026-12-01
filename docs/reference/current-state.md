@@ -166,6 +166,86 @@
   而 run 报成功。修复 + 真实图回归见
   `tests/unit/test_hitl_real_graph_gate.py`。
 
+## Agent 行为评测（Agent Eval V2，2026-11-28 启动）
+
+- V1（脚本化 LLM）与 **V2（真实 provider）** 是两条独立车道，指标**不合并**；
+  V1 当前 `INCONCLUSIVE`（`route_accuracy` `NOT_MEASURED`，n=0/0）。
+- **V2 数据集契约已实现**（`agent-eval-dataset/v2`）：严格解析，非法字段 /
+  未知字段 / 未重算的 `content_hash` / 无 `reviewer` 的 `human_confirmed` 全部
+  fail-closed，不跳过、不降级。契约自测见
+  `pytest -q tests/unit/test_agent_eval_v2_dataset.py`。
+- **数据集已建成并人工确认**：`tests/eval/agent_cases_v2.jsonl`，**300 条** / **40 个
+  场景族** / 划分 `dev 60 + validation 60 + frozen_test 180`；
+  九个业务场景在三个 split 中全部覆盖；划分以**整个族**为单位，模板不跨 split。
+- **2026-11-30 Phase 1 working-tree snapshot（尚非 main/生产验收）**：新增规则专用意图
+  `after_sales_service → aftersales_agent`，不重映射 14 条既有意图；Orchestrator 与 V2
+  路由/Agent 合同同步。Compose 增加默认关闭的本地 HITL staging 工具接线，并向 app / worker
+  统一传递审批策略环境变量；另修复 app 多 Gunicorn worker 漏设 Redis thread lock 的启动阻断。
+  定向 router/orchestrator、V2 dataset/Oracle、HITL 测试分别为 63、57、18 passed；Compose lock
+  contract 回归测试 RED→GREEN。60 条复核清单（10 dev / 50 frozen）已生成，全部待人工核对，
+  不改变源用例的确认状态。独立本地 dev Compose stack 中 PostgreSQL、Redis、Qdrant、app、worker、
+  beat、A2A peer 的 Docker health 为 healthy（0 restart），nginx/监控服务 Up；但 `/api/health`
+  JSON 因明确 placeholder LLM key 报 `unhealthy`（RuleBasedLLM 降级），不构成 provider readiness。
+  本工作树快照不构成真实 ERP 或生产验收。
+- 金标事实（价格、库存、状态、金额、退款资格、审批门槛）由
+  `evaluation/agent_eval/v2_fixtures.py` **计算**得出，因此可被 Business Oracle
+  独立复算；实体全部虚构，符合 `DATA_PROVENANCE.md`。
+- **修正版数据集已由用户确认 300 / 300**：审核输入候选 JSONL SHA-256 为
+  `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用批准标记后的
+  当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`。
+  各条 approval 与当前 `content_hash` 绑定；此前内容版本的决定 stale，不进入当前分母。
+- **Phase 3 real-provider harness 部分实现**：真实编译图 + SiliconFlow + fixture-backed、
+  经过 `ErpAuthorizationService` 的 ERP + per-turn trajectory + Business Oracle。L1 现在
+  按每个原始 model `tool_call` event 计算 Schema 合规，保留同工具重复调用，并分别聚合
+  业务参数匹配率。L3 每个 trial 使用隔离 SQLite ORM 表接入实际 `ApprovalService`、
+  `SideEffectStore` 与 `HandoffService`；Oracle 读取 thread-scoped 持久化事实，缺失 SQL
+  证据 fail-closed。订单/商品事实仍来自合成内存 fixture；这不是 PostgreSQL 或生产 ERP
+  验收。此前开发 smoke 每个 trial 使用新容器、thread/run/user ID 并重置 fixture；曾有两条
+  multi-turn smoke 均 Oracle PASS；最新带 Judge 的二样本
+  run 为 **Oracle 1/2 PASS**：`multi_user_changes_requirement_000` 第二 turn 的
+  SalesAgent 超出产品 `SLA_SEQUENTIAL_MAX=15s`，如实记录 `terminal_state=FAILED`；
+  `multi_pronoun_reference_001` PASS。Qdrant 不可达曾造成 timeout，现已用隔离本地
+  Qdrant 恢复；历史失败 artifact 保留。以上均是开发诊断，**不是正式 frozen-test 指标**。
+- **L4 Judge 入口已实现**：Xing4.1-Preview 两样本结构化调用成功，分别 0.0 / 3.71，
+  其中失败样本标记 `needs_human_review=true`；单例/两例结果不是校准。尚无 40 条人工
+  评分轨迹与 Kappa / 严重错误漏判率校准，Judge 只能作为 diagnostic，不能正式裁决。
+- 当前数据集重新确认前、审批 stale 状态时运行的 candidate greeting smoke（2026-11-29）trial / Business Oracle
+  1/1 PASS；正式 metric denominator=0、excluded=1，均 `NOT_MEASURED`；1/1 仅在
+  `candidate_diagnostic_metrics` 中报告，不计为正式业务成绩。
+- 2026-11-29 双 case 含 Judge smoke（artifact
+  `artifacts/eval/agent-eval-v2/dev-20261128T212918Z/report.json`）：tool / multi-turn
+  指标 2/2；Business Oracle **1/2**，其中 `multi_user_changes_requirement_000` 的
+  第二 turn 超过 15s Sequential SLA（FAILED）；Judge 两例均返回结构化结果（0.0 / 3.71），
+  但未校准，仅作诊断。由于当前审批 hash 已 stale，这批结果是 candidate diagnostics，
+  不是正式业务指标。
+- 正式 frozen-test / pass^1 / pass^3 / 模型对照与消融仍为 `NOT_MEASURED`；L4 Judge
+  calibration 也未完成。V1 scripted 指标仍保持独立，不与 V2 合并。
+- **模型能力预检入口已实现并实测**：`make eval-preflight`
+  （`scripts/probe_model_capabilities.py`）对每个模型逐项实测鉴权 / chat /
+  stream / function calling / 多轮 tool message / structured output / 图片 /
+  `reasoning_content` / embedding 维度 / reranker 格式 / usage / 错误语义；
+  不支持的能力记 `UNSUPPORTED`，不假设全部支持。缺凭据或缺显式授权 → 零外网
+  请求 + `NOT_MEASURED` artifact。
+- **正式门禁契约已冻结**（见
+  [agent-evaluation.md](agent-evaluation.md) §8.5），**不得事后调低**。其中
+  "HITL 必须拦截场景拦截率 100%" 在出厂默认配置下（`HITL_ENABLED=false`、
+  `HITL_HIGH_RISK_TOOLS` 为空、已注册工具全只读）**没有可拦截的场景**，因此
+  是 `NOT_APPLICABLE`，不是 PASS。
+- **Phase 1 模型能力预检已实测（2026-11-28，真实 provider）**：能力矩阵见
+  [Agent Eval 参考](agent-evaluation.md) §8.4.1。两条直接影响验收设计的结论：
+  (a) `Qwen/Qwen3-VL-8B-Instruct` **不能用于工具调用路径**（带 `tools` 的请求返回
+  HTTP 200 但内容为空、`tool_calls` 为 null），因此混合路由方案必须把工具执行放在
+  Thinking 模型上；(b) provider 默认开启 Qwen3 的"混合思考"通道（实测 30.97s /
+  340 completion tokens，关闭后 4.05s / 20 tokens，且答案全部落在
+  `reasoning_content` 通道上导致 **SSE 整段静默**）—— 仓库已新增
+  `LLM_THINKING_DISABLED_MODELS`（逐模型 id 下发）修复。
+- **凭据存放**：`secrets/provider.env`（git 忽略，永不提交）；默认 lane 的
+  `.env`/`.env.test` **必须保持占位凭据**（`tests/unit/test_offline_lane_contract.py`
+  断言占位串不是出网许可）。评测入口在环境变量缺失时自动加载该文件。
+- **出网前提**：本机需要经代理出网，因此验收环境设置 `LLM_HTTPX_TRUST_ENV=true`；
+  仓库默认仍是 `false`（直连，避免机器级代理静默截获 provider 流量）。
+- 说明见 [Agent Eval 参考](agent-evaluation.md) §8。
+
 ## RAG 评测（gold 数据集状态）
 
 - **649 全量正式指标：NOT_VERIFIED，不得对外发布**（见上「RAG evaluation」节）。

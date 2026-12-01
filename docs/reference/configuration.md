@@ -16,6 +16,8 @@
 | **路由** | | |
 | `ROUTING_COMPLEXITY_THRESHOLD` | 50 | 复杂度阈值（<50 快速通道 Sequential） |
 | `LLM_ROUTER_TIMEOUT` | 4.0 | 路由 LLM 调用超时（秒；.env.example/Compose 模板推荐 8.0） |
+| `LLM_THINKING_DISABLED_MODELS` | `Qwen/Qwen3-8B,XingChenAGI/Xing4.1-Preview` | 对这些模型 id 下发 `enable_thinking=false`。provider 默认开启 Qwen3 的"混合思考"通道：开启后单次调用约 11-31s、消耗数百 completion token，且答案全部落在 `reasoning_content` 通道上（SSE 只产出 `delta.content`，会整段静默）。**逐模型 id 配置**：provider 对 `Qwen3-VL-8B-Instruct` 与 Thinking 系列会以 HTTP 400 拒绝该参数，不能全局下发 |
+| `LLM_HTTPX_TRUST_ENV` | false | LLM HTTP 客户端是否读取系统代理环境变量。默认 false = 直连，避免机器级 代理环境变量 静默截获 provider 流量；必须经代理出网的部署环境显式打开 |
 | `REACT_COMPLEXITY_THRESHOLD` | 60 | ReAct 触发复杂度阈值 |
 | **缓存** | | |
 | `CACHE_QDRANT_COLLECTION` | response_cache | L2 Qdrant 语义缓存集合名 |
@@ -76,6 +78,14 @@
 | `JWT_EXPIRE_HOURS` | 72 | JWT token 有效期（小时） |
 | `JWT_ACCESS_EXPIRE_HOURS` | 2 | access_token 有效期（小时） |
 | `JWT_REFRESH_EXPIRE_HOURS` | 168 | refresh_token 有效期（小时，默认 7 天） |
+| **HITL 审批治理** | | |
+| `HITL_ENABLED` | false | 持久化 Run 中高风险副作用审批总开关；`/api/chat` 无 durable Run 上下文，不受此审批闸门保护 |
+| `HITL_HIGH_RISK_TOOLS` | 空 | 必须人工审批的工具名（逗号分隔） |
+| `HITL_MEDIUM_RISK_TOOLS` | 空 | 只记录、不要求审批的工具名（逗号分隔） |
+| `HITL_HIGH_AMOUNT_THRESHOLD` | 0.0 | 金额字段达到该阈值时判为 HIGH；0 关闭金额维度 |
+| `HITL_APPROVAL_TTL_SECONDS` | 3600.0 | 审批提案有效期（秒）；Compose 将相同配置传给 app 与 worker |
+| `HITL_REVIEWER_ROLES` | `admin,supervisor` | 允许审批的角色；Compose 将相同配置传给 app 与 worker |
+| `HITL_STAGING_TOOLS_ENABLED` | false | 显式启用确定性本地 `staging_*` 治理验证工具；不连接真实 ERP/支付，不代表真实业务写入验收 |
 | **Token Quota** | | |
 | `TOKEN_QUOTA_ENABLED` | true | Token 配额检查开关 |
 | `TOKEN_QUOTA_DAILY` | 100000 | 每日 Token 配额上限 |

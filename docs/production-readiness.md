@@ -89,6 +89,7 @@
 | 生产 worker autoscaling / backpressure / admission control | `NOT_VERIFIED` | 无自动扩缩与准入控制 |
 | 审批主动通知（push / 邮件 / IM）、审批 SLA | `NOT_VERIFIED` / `NOT_MEASURED` | 只有轮询队列 |
 | Agent 行为回归评测（Agent Eval V1） | `LEVEL_2_APPLICATION_MEASURED` | 已实现评测框架与**真实图脚本化回放**（零出网、JSONL 用例集、显式分子/分母/证据边界）。测编排/治理/路由行为，**不测**模型能力；见 [reference/agent-evaluation.md](reference/agent-evaluation.md) |
+| Agent Eval V2（真实模型业务评测） | 修正版数据 300/300 当前 hash 人工确认；Harness **PARTIAL / development-smoke only**；formal frozen-test `NOT_MEASURED` | 40 场景族 / `dev 60 + validation 60 + frozen_test 180`；真实 compiled graph、SiliconFlow、fixture ERP、per-turn trajectory、L1 Schema/argument metrics、基础 Business Oracle 与每 trial SQLite ORM approval/side-effect/handoff ledger evidence 已接通。SQLite 不是生产 PostgreSQL/ERP 验收；Judge calibration、frozen-test/pass^k/模型对照尚未执行。见 [reference/agent-evaluation.md](reference/agent-evaluation.md) §8 |
 | LLM-as-judge 语义质量 | 未实现 | 需固定 judge 模型 + 判官一致性验证；`agents/evaluator.py` 仍为启发式 |
 | 「转人工」坐席台 / 工单闭环 | 部分实现，生产 NOT_VERIFIED | 已提交持久化工单、坐席领取、消息和关闭/重开 API（默认关闭）；**已有基础坐席 Web 工单页面，但无推送 / SLA 运营验收**，详见 [human-handoff-operations.md](human-handoff-operations.md) |
 | **Alertmanager 通知实际送达** | `NOT_VERIFIED` | 指标可达与告警表达式已在真实 Prometheus 上验证（告警实际 FIRING），但 webhook / SMTP 投递、整套 compose 栈端到端、Grafana 面板真实渲染均未验证 |
@@ -169,7 +170,3 @@ Main `31a11f91d9a09ba6d5e8763db84151be930f9a27` CI [45785580625](https://github.
 The workflow published GHCR tags `31a11f9` and `latest` with manifest digest `sha256:fd50bd3ceee95a8d020b1f54fb4c21e8fc95b90fd91a2037ff07c123ef0586c7` for this source SHA. This is a build artifact, not a GitHub Release or a verified deployment; the deploy job was skipped.
 
 Earlier main SHA `1f29fa2fa2699ac3be46822e96de402b0ce5adad` had a Gate11 worker-kill recovery failure (`CheckpointEpisodeMismatch`, attempt 1) and passed on same-SHA attempt 2. A focused local run on the current SHA passed using temporary PostgreSQL 15 + Redis 7 and a fake side-effect provider, but the original failure's specific checkpoint identity mismatch was not captured and its root cause remains unlocated. Do not claim the concurrency issue fixed; preserve the strict mismatch rejection and track further evidence through Issue #46.
-
-### Main CI / software build evidence snapshot (2026-11-27)
-
-Main `fb52d9c0cec9679c4299a786cc44c400e047cd0c` CI [45847072624 attempt 4](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45847072624) passed every required matrix, Runtime E2E/worker-kill, lint, dev-compat, security, metrics-alerting, Agent Eval and frontend job. The first attempt stalled during the Python 3.11 coverage step; attempt 4 completed that lane successfully. `build-and-push` published GHCR `fb52d9c` and `latest` with digest `sha256:73bda3f08211c811f727727cbe9942d4f5d5480a53630a43ac25494293947c18`. `deploy` was skipped. This is CI and image-build evidence, not a GitHub Release or deployment. Real provider/ERP, approved enterprise catalog/TLS, staffed UAT, production SLO/capacity and rollback remain unverified; see Issues #86/#75/#49/#46/#33/#31/#25.

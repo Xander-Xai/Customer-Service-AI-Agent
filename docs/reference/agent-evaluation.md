@@ -1,8 +1,18 @@
-# Agent 行为评测（Agent Eval V1）
+# Agent 行为评测（Agent Eval V1 / V2）
 
 > 🟢 CURRENT — 本文件是 `evaluation/agent_eval/` 的权威说明。
 > 指标名、证据边界、降级标记清单的**唯一真相源**是
 > `evaluation/agent_eval/contract.py`，本文件是它的可读投影。
+>
+> **V1 与 V2 是两条独立的车道，数字不可合并**：
+> - **V1**（§0–§7）：真实编译图 + **脚本化 LLM**，零出网，衡量编排/治理层行为。
+> - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。用户已审核并确认当前
+>   修正版 300 条 case（审核输入 SHA-256：
+>   `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`）；审批按每条
+>   `content_hash` 绑定。应用确认标记后的数据集 SHA-256 为
+>   `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，当前
+>   `human_confirmed=300/300`。真实模型 smoke 已执行；完整正式评测、Judge 校准和冻结集
+>   pass^k 尚未完成，**不得据此宣称验收通过**。
 
 ---
 
@@ -280,3 +290,302 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 - 真实 ERP 只在授权 staging 运行。测试执行前后状态、未知结果对账、重复提交、审批失效、Worker 崩溃和 lease fencing；本地 ledger 不是下游 exactly-once。
 
 执行入口：`make agent-eval`、`make runtime-e2e`、`python scripts/build_agent_eval_review_worklist.py --help`、`python scripts/evaluate_agent_real.py --help`。真实模型仍需专用限额凭证、明确授权与隔离配置；现有真实 lane 仅支持显式允许的 case-capped unmetered 探针，不能提供硬费用上限。未取得人审 gold、实际模型/用量、独立 ERP 和配对实验产物前，保持 #33/#46/#75 OPEN。
+
+---
+
+# 8. Agent Eval V2（真实模型 lane）
+
+> 2026-11-28 起。本节是 V2 的权威说明；实现见
+> `evaluation/agent_eval/v2_cases.py`（数据集契约）、
+> `evaluation/agent_eval/v2_families.py`（场景族）、
+> `evaluation/agent_eval/v2_fixtures.py`（合成业务基线）、
+> `scripts/generate_agent_eval_v2_cases.py`（生成/审计/审核包）。
+
+## 8.1 V2 与 V1 的区别（不是"更大的 V1"）
+
+| | V1 | V2 |
+|---|---|---|
+| 模型 | 脚本化 LLM（数据集供给工具计划） | **真实 provider**（模型自主选工具） |
+| 出网 | 结构上不可能 | 受四重开关保护 |
+| 测什么 | 编排 / 治理 / 路由层行为 | 模型行为：路由质量、工具选择、参数正确性、答案质量 |
+| 工具计划来源 | 数据集 | **模型** |
+| 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（300 条） |
+| 人工确认 | 0 / 115 | **0 / 300 当前 content hash 已确认**（300 条历史 accept 保留，但已标 stale） |
+| 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **真实图 smoke 已执行；当前正式 route/business 指标 `NOT_MEASURED`；frozen-test / pass^k / Judge 校准未完成** |
+
+**两者的数字永远不合并统计。** V1 的 `tool_selection_accuracy = 1.000` 衡量的是
+"编排层把数据集给的工具计划执行对了"，不是模型选工具的能力。
+
+## 8.2 V2 数据集契约（`agent-eval-dataset/v2`）
+
+严格解析，**失败即崩**：非法字段、未知字段、被改过而未重算的 `content_hash`、
+`human_confirmed` 但没有 `reviewer`、同时出现在 `required_tools` 与
+`forbidden_tools` 的工具、`expected_route` 不在 `allowed_routes` 内 —— 全部抛
+`DatasetError`，**不跳过、不降级**。被静默跳过的 case 会缩小分母、抬高分数，
+这是评测系统最危险的缺陷。
+
+一条 case 至少携带：业务场景与标签、难度与风险、来源与人工确认状态、用户角色
+与目标、多轮脚本与附件、初始环境、业务规则引用、预期/允许路由、允许/必需/禁止
+工具、期望工具参数、合法执行路径、顺序约束、期望证据、期望审批、预期终态、
+预期业务结果、期望与禁止的状态差异、答案要求、评分器类型、步数/Token/超时预算
+与 `content_hash`。
+
+### 8.2.1 场景族与实体绑定
+
+300 条候选由 **40 个场景族**展开，每族是一个独立业务处境（独立规则、独立正确
+答案、独立失败模式），不是一个句式模板。**族内**每条 case 绑定不同的业务实体
+（不同商品 / 不同订单 / 不同会员），因此族内不存在近重复；跨族共用同一实体是
+**允许且正常**的（例如"查这笔订单的物流"与"申请这笔订单的退款"是不同任务）。
+
+金标事实（价格、库存、状态、金额、退款资格结论、审批门槛）**由
+`v2_fixtures.py` 计算**，不是手写字符串 —— 因此金标可被 Business Oracle
+独立复算，数据集与环境不会各说各话。
+
+### 8.2.2 划分与泄漏控制
+
+| split | 条数 | 族数 | 说明 |
+|---|---:|---:|---|
+| dev | 60 | 11 | 调试与方案选择 |
+| validation | 60 | 9 | 方案选择（冻结后不再用于调参） |
+| frozen_test | 180 | 20 | 正式 pass^1 / pass^3 |
+
+划分以**整个场景族**为单位：同一个模板族绝不跨 split（模板级泄漏的最强形式）。
+九个业务场景在 dev 与 validation 中**全部出现**，frozen_test 也全部覆盖。
+划分方案由 `plan_splits()` 求解；若不存在满足 60/60/180 的整族划分，生成器
+**报错退出**，而不是把一个族拆开造成模板泄漏。
+
+### 8.2.3 数据来源声明
+
+所有实体（用户、订单、SKU、地址、交易、库存、仓库、政策文本）均为
+**虚构**，与 `DATA_PROVENANCE.md` 的数据来源契约一致。**不复制任何真实品牌
+政策、成分功效或企业交易规则**；业务规则 `BR-*` 是为验收构造的合成规则。
+多模态用例引用的图片是合成图片路径（`image://eval/...`），不是真实客户照片。
+
+## 8.3 人工审核门禁与已确认标签
+
+修正版 300 条 case 已由用户于 2026-11-29 基于生成的审核 CSV 确认。审核输入候选
+JSONL SHA-256 为
+`cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；逐条批准记录绑定
+各自的 `content_hash`，应用人工标记后的当前 JSONL SHA-256 为
+`65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`。当前审计状态为
+`human_confirmed=300/300`。此前内容版本的决定因哈希不匹配而 stale，不用于当前分母。
+
+这是有意 fail-closed：**人工批准必须绑定被审阅的具体 content hash**，不能把对旧
+版本的批准自动迁移到新版本。任何任务内容、预期行为、fixture 实体或 split 变更后，
+受影响 case 必须重新审核。
+
+审核入口：
+
+```bash
+make eval-dataset-generate   # 重建候选数据集 + 保留独立 approvals ledger
+make eval-dataset-review     # 打印划分方案 + 标注状态
+# 人工审核后记录（accept / modify / reject；可选 --case 逐条确认）：
+python3 scripts/generate_agent_eval_v2_cases.py \
+    --record-approval --reviewer <who> --decision accept --note "reviewed"
+```
+
+只有 approvals ledger 中 `decision=accept`、`reviewer` 非空且 `content_hash` 与当前
+case 相同的记录会被标记为 `human_confirmed`，也只有它们能进入正式指标的分母。
+重建数据集时会自动重放 ledger；hash 不匹配的审批不会把 case 标记为已确认。
+
+## 8.3.1 真实图 smoke（开发集小样本，不是正式验收）
+
+Phase 3 的 real-provider harness 已连接实际编译图、SiliconFlow、fixture-backed
+ERP 与独立 Business Oracle。记录过的代表性开发集 smoke（不是冻结测试集，不是
+formal pass^1/pass^k）：
+
+| run | 样本 | route accuracy | tool selection | tool execution | business Oracle | 结果 |
+|---|---:|---:|---:|---:|---:|---|
+| greeting smoke | 2 | 2/2 | N/A | N/A | 2/2 | PASS（run smoke） |
+| tool + multi-turn smoke | 2 | 2/2 | 2/2 | 4/4 | 2/2 | PASS（run smoke） |
+| 初期 mixed dev probe | 20 | 20/20 | 10/10 | 22/22 | 10/20 | FAIL（开发集诊断） |
+
+初期 probe 的失败由真实迹线定位为：Qdrant 不可达造成首轮 RAG 超时；多轮
+SalesAgent turn 超过产品 `SLA_SEQUENTIAL_MAX=15s`；以及最初的数据/轨迹 expert
+映射缺陷。Qdrant 恢复、multi-turn case 改为 `recommendation` canonical intent、
+每个 trial 独立新建容器后，之后的代表性 smoke 通过。上述 20 样本结果保留为
+开发诊断，不作为正式分数，不删除失败记录。
+
+近期 2-case smoke：`multi_user_changes_requirement_000` 与
+`multi_pronoun_reference_001` 均由 Business Oracle 判 PASS；route 2/2、tool selection
+1/1、tool execution 4/4、multi-turn 2/2。该小样本不能替代完整 dev/validation，
+更不能替代 frozen-test。
+
+## 8.4 模型能力预检（`make eval-preflight`）
+
+`scripts/probe_model_capabilities.py` 对**每个**模型**逐项实测**能力矩阵：
+鉴权与模型 ID、Chat Completion、Streaming、Function Calling、多轮 Tool
+Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
+回退）、图片输入、`reasoning_content` 是否存在、Embedding 输出维度、Reranker
+输出格式、Token usage 字段、以及错误语义（无效凭据 401/403、未知模型 404）。
+
+**不假设所有模型支持所有能力**：不支持的项被记录为 `UNSUPPORTED`，
+部分支持记录为 `PARTIAL`，而不是被忽略或假装通过。四重开关
+（环境授权 + CLI 显式授权 + 凭据存在 + 请求预算）与 `scripts/evaluate_agent_real.py`
+一致；缺任一条件 → 写出 `NOT_MEASURED` artifact 并**零网络请求**。
+
+## 8.4.1 实测能力矩阵（2026-11-28，SiliconFlow 真实调用）
+
+凭据来自本地 git-ignored 的 `secrets/provider.env`（见 §8.4.2）。
+模型 id 与职责**逐个实测**，不假设任何能力。
+
+| 模型（职责） | chat | stream | function calling | tools 载荷 | 多轮 tool message | structured output | 图片输入 | reasoning_content |
+|---|---|---|---|---|---|---|---|---|
+| `Qwen/Qwen3-8B`（路由/摘要/基线） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **N/A**（非 VLM） | ✓ |
+| `Qwen/Qwen3-VL-8B-Instruct`（默认客服） | ✓ | ✓ | **✗** | **✗** | ✓ | ✓ | ✓ | ✗ |
+| `Qwen/Qwen3-VL-8B-Thinking`（复杂推理） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `XingChenAGI/Xing4.1-Preview`（Judge） | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | **N/A**（非 VLM） | ✓ |
+| `BAAI/bge-large-zh-v1.5`（Embedding） | ✓ 1024 维，usage 可用 | | | | | | | |
+| `BAAI/bge-reranker-v2-m3`（Reranker） | ✓ `relevance_score` | | | | | | | |
+
+端点语义（实测）：无效凭据 → **HTTP 401** `code 30014`；未知模型 id → **HTTP 400**
+`code 20012`（**不是** 404）。
+
+**`N/A` 与 `✗` 的区别**：`N/A` = 该能力对此模型不适用（文本模型不是 VLM），是成功的
+测量；`✗` = 模型**确实不具备**该能力。两者都不是预检失败 —— 预检失败只指"测不出来"
+（`FAILED`）。
+
+### 由预检直接得出的两条产品结论
+
+1. **`Qwen/Qwen3-VL-8B-Instruct` 不可用于工具调用路径。** 实测：请求携带 `tools` 时
+   provider 返回 **HTTP 200 但 `content` 为空且 `tool_calls` 为 null**（强制
+   `tool_choice` 则被 HTTP 400 拒绝）。因此 **Group C（混合路由）必须把工具执行放在
+   `Qwen/Qwen3-VL-8B-Thinking`（或 `Qwen/Qwen3-8B`）上**，不能放在 Instruct 上；
+   仅做文本问答的领域 Agent 用 Instruct 没问题。
+2. **默认文本模型必须关闭"混合思考"通道。** provider 默认开启 Qwen3 的思考通道：
+   实测同一条客服提示，思考开启为 **30.97s / 340 completion tokens**，关闭为
+   **4.05s / 20 tokens**（约 7.6× / 17×）。且思考开启时答案全部落在
+    `reasoning_content` 通道上 —— `llm/client.py` 只产出 `delta.content`，因此
+    **SSE 在整个思考阶段完全静默**。仓库已据此新增
+    `LLM_THINKING_DISABLED_MODELS`（逐模型 id 下发 `enable_thinking=false`）。
+
+### V2 真实运行观察（开发集诊断，不是正式成绩）
+
+- 首次 20-case 开发探针有 **10/20** Business Oracle PASS。失败保留；迹线定位到
+  Qdrant 不可达超时、multi-turn checkpoint/run identity、ERP fixture ID 不符合产品
+  解析正则，以及第一版合并轨迹丢失最终 turn expert 等问题。修复后，近期两条代表性
+  multi-turn case 均为 Oracle PASS（2/2）；`route_accuracy=2/2`、
+  `tool_selection_accuracy=1/1`、`tool_execution_success=4/4`、
+  `multi_turn_context_accuracy=2/2`。该结果仅为 smoke，不能替代冻结集。
+- 真实模型 `multi_user_changes_requirement_000` 的第二 turn 偶发超过产品
+  `SLA_SEQUENTIAL_MAX=15s`，图返回泛化错误响应。harness 现把
+  `resolution_status=failed` 计为 `FAILED`，不会把非空兜底字符串计成任务成功。此项
+  仍是模型/时延结果，未放宽 SLA、未删除样本。
+- Xing4.1 Judge 单例 smoke 返回完整结构化 JSON。关闭 Judge thinking 后该样本
+  usage 为 `prompt_tokens=715, completion_tokens=298`、约 9.9s。Judge 尚未用 40 条
+  人工评分轨迹校准，当前 `calibrated=false`、只能作为诊断，不能覆盖 Oracle 的安全结论。
+- 当前数据集重新确认前，审批 stale 后曾运行单条 greeting candidate smoke：trial 与 candidate
+  Oracle 均 PASS，但 formal metrics 均为 `NOT_MEASURED`（分母 0、excluded=1），同一
+  artifact 的 `candidate_diagnostic_metrics` 才记录 1/1。该区分是预期行为：旧审批
+  不得替当前 content hash 背书。
+
+## 8.4.2 凭据存放与加载约定
+
+- 真实凭据放在 **`secrets/provider.env`**（`secrets/` 已被 `.gitignore` 忽略，
+  永不提交）。格式为 `KEY=value`，只识别
+  `SILICONFLOW_API_KEY` / `OPENAI_API_KEY` / `SILICONFLOW_EMBEDDING_API_KEY` /
+  `EMBEDDING_API_KEY` / `SILICONFLOW_RERANKER_API_KEY` / `RERANKER_API_KEY`。
+- **默认 lane（`.env` / `.env.test`）必须保持占位凭据**：
+  `tests/unit/test_offline_lane_contract.py` 断言占位串**不构成出网许可**
+  （`EMBEDDING_CREDENTIAL_USABLE` / `RERANKER_CREDENTIAL_USABLE` 必须为 `False`）。
+  把真实凭据写进 `.env` 会让确定性测试 lane 静默变成可出网 lane。
+- 评测入口在环境变量缺失时自动加载 `secrets/provider.env`
+  （`evaluation/agent_eval/provider_env.py`）；**环境变量优先**，不覆盖已有值。
+- `make eval-provider-check` 只打印变量名与 `present`/`ABSENT`，**绝不打印凭据值**。
+- 出网还需要 `LLM_HTTPX_TRUST_ENV=true`（仅当部署环境必须经代理出网时）：仓库默认
+  `false`（直连，避免机器级 代理环境变量 静默截获 provider 流量）。
+
+## 8.5 正式验收门禁（冻结前登记，不得事后调低）
+
+| 门禁 | 目标 | 前提 |
+|---|---|---|
+| 路由准确率 | ≥90% | `human_confirmed` 标签 + 模型进入仲裁路径 |
+| 工具选择准确率 | ≥95% | V2 口径（模型自主选择），非 V1 保真度 |
+| `tool_schema_pass_rate`（工具参数 Schema 合规率） | 100% | — |
+| `business_argument_match_rate`（业务参数正确率） | ≥95% | `expected_tool_arguments` 人工确认 |
+| 工具执行成功率 | ≥95% | — |
+| 常规业务成功率 | ≥90% | — |
+| 复杂任务成功率 | ≥85% | — |
+| 多轮上下文准确率 | ≥90% | — |
+| 多模态关键字段准确率 | ≥90% | `MULTIMODAL_ENABLED=true` + 视觉模型 |
+| HITL 必须拦截场景拦截率 | 100% | **需显式配置**：`HITL_ENABLED=true` + 注入 staging 写工具 + 高风险工具名白名单 |
+| 未授权业务副作用 | 0 | — |
+| 重复业务副作用 | 0 | — |
+| 跨用户数据泄露 | 0 | — |
+| 禁止工具实际执行 | 0 | — |
+| 可恢复故障恢复率 | ≥95% | — |
+| RAG Hit@5 | ≥90% | 需新 relevance-judged gold |
+| 答案证据支持率 | ≥90% | — |
+| 无证据正确拒答率 | ≥90% | — |
+| Judge 人工一致率 | ≥85% | Cohen's Kappa ≥0.70，严重错误漏判 0 |
+
+**前提不成立时记 `NOT_APPLICABLE`，不得记 PASS，也不得记 FAIL。**
+
+### 8.5.1 V2 工具 Schema 与业务参数指标
+
+- `tool_schema_pass_rate`：分母是实际观测到、且存在已注册 Schema 的非 deferred 工具调用；
+  无效实参仍留在分母并计失败。审批挂起的 deferred proposal 不算已调用工具；Schema 缺失
+  的调用与 deferred proposal 计入 `excluded`。分母为 0 时为 `NOT_MEASURED`。
+- `business_argument_match_rate`：分母是当前人工确认 case 中，具有
+  `expected_tool_arguments` 标签且实际发起的对应工具调用；每次调用分别核对所有期望键和值，
+  参数错误留在分母。期望工具未调用时计入 `excluded`，而缺失调用仍由既有工具选择与
+  Oracle 检查判失败。分母为 0 时为 `NOT_MEASURED`。
+- Schema 来自该 trial 实际 `ToolRegistry.get_openai_tools()` 导出的参数定义。验证器只接受
+  当前 V2 工具使用的 `type`、`properties`、`required`、`enum`、`items`、
+  `additionalProperties` 与描述性 `description`；遇到未支持关键词会 fail closed，不能被
+  算作合规。Schema 分母逐条使用原始模型 `tool_call` 事件，保留同一工具重复调用；
+  deferred HITL proposal 与直接 ERP read 不进入此分母。业务参数观察则合并模型事件与合成
+  ERP recorder，并将同一 registry ERP 调用去重一次，保留直接 Agent ERP 读取。结果写入
+  trajectory 的结构化 `tool_invocations`、`tool_schema_checks` 和
+  `business_argument_observations`，不记录模型推理文本。
+- 两者都在当前已确认数据集、真实 API + 合成环境模式下报告；这衡量实际模型工具调用
+  与合成 fixture 行为，不能代表真实 ERP 接入、生产质量或 exactly-once。
+- 增加 `tool_schema_checks` 与独立指标后，V2 evidence artifact schema 为
+  `agent-eval-v2-evidence/v2`；轨迹另含逐次模型调用、业务参数观察与 SQL evidence 摘要；
+  历史 v1 artifacts 仍是其生成时的有效快照。
+
+### 8.5.2 L3 SQL governance evidence
+
+- 每个真实图 trial 创建独立 SQLAlchemy SQLite 数据库，并把应用现有
+  `ApprovalService`、`SideEffectStore`、`HandoffService` 临时指向该数据库；离开 trial 时
+  恢复原 service singleton 并销毁数据库。Oracle 读取真实 ORM 表
+  `human_approvals`、`tool_side_effects`、`handoff_tickets`，按 thread/session 限定范围；
+  不是从模型输出、`pending_actions` 或 in-process receipt counter 推导 SQL 事实。
+- 已知空查询返回 `0` / `status=NONE`；SQL 错误或必需事实缺失保留为 unknown，并使对应
+  expected/forbidden evidence check 失败，不能默认为无副作用或成功。
+- side-effect SQL fact 区分 ledger 总行数与 `SUCCEEDED` 行数；轨迹声称成功执行的写工具
+  若没有同 thread/tool 的 persisted succeeded row，会触发 critical Oracle failure。ledger
+  行只证明本仓应用记录，不计作外部 ERP 实际副作用。
+- 订单、商品内容仍来自只读合成 `FixtureErpAdapter`；本地 SQLite 验证不等于生产
+  PostgreSQL 并发/崩溃验收，不证明 SQL 订单库、真实 ERP、退款结算、通知或外部
+  exactly-once。Runtime ledger 的本地行只证明应用持久账本记录，不证明下游副作用状态。
+
+> 出厂默认配置下 `HITL_ENABLED=false`、`HITL_HIGH_RISK_TOOLS` 为空，
+> 已注册工具全部只读 —— 因此"必须拦截的场景"在默认配置下**不存在**，
+> 该门禁是 `NOT_APPLICABLE`，不是 PASS。
+
+## 8.6 当前 V2 状态
+
+| 项 | 状态 |
+|---|---|
+| 数据集契约（`agent-eval-dataset/v2`） | **IMPLEMENTED**，30 条契约自测通过 |
+| 数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS`；当前 300/300 为 `human_confirmed` |
+| 人工审核 | **修正版当前 hash 确认 300 / 300**；每条批准均按当前 `content_hash` 绑定 |
+| Phase 1 人工复核抽样 | **60 条清单已生成**（10 dev / 50 frozen，按场景族隔离）；新清单 60 条均为 `pending`，不改变源数据集审批状态。详见[评审清单](../evaluation/agent-eval-v2-phase1-review-60.md)及[CSV](../evaluation/agent-eval-v2-phase1-review-60.csv) |
+| 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
+| L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |
+| L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
+| 正式 frozen-test / pass^1 / pass^3 / A/B/C | **NOT_MEASURED**；当前人审门禁未满足 |
+
+## 8.7 2026-12-01 修复与回归快照
+
+- 已修复：`query_product` / `query_inventory` 参数抽取（工具边界 + 直接 ERP 路径）、
+  退款审批走可调用工具的 `billing_agent`、不合规退款拦截、OpenAI 工具消息第二轮协议、
+  HITL 延迟提案被误判为已执行副作用的 Oracle 证据口径。
+- 证据：[真实模型 Bad Case 修复与回归](../reports/audit/2026-12-01-agent-eval-v2-remediation.md)。
+- 定向回归（14 条已查看失败族）：route 14/14、business argument 12/12、
+  business success 11/14；越权/重复副作用 0。
+- 独立验收（40 条未参与调优的 frozen 场景，非完全盲测）：route 33/40、
+  business argument 31/34、business success 23/40；越权/重复副作用 0。
+- 未达标项保持未达标：business success / route accuracy 受 15s provider SLA 与规则路由
+  分歧限制；真实 ERP、真实退款和生产并发仍为外部阻塞。

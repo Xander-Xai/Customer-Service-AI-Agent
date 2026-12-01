@@ -56,6 +56,25 @@ _SYSTEM_PROMPT = """你是{self_name}，专门负责{self_role}。
 
 回答要准确、专业，涉及金额和时间的信息要具体明确。"""
 
+#: 退款/退货等售后请求需要走可调用工具的路径，才能发起受审批保护的写操作。
+_BILLING_TOOL_PROMPT = """你是{self_name}，专门负责{self_role}。
+专业领域：{self_expertise}
+
+处理退款/退货请求时：
+1. 先用 query_order 查询订单状态、金额、签收时间，确认是否在退货窗口内
+2. 如用户明确要求退款且符合政策（已签收、在 7 天窗口内），直接调用 staging_refund
+   提交退款（order_id + amount = 订单总额），不要反复追问退款原因或要求用户再次确认；
+   该操作会被系统摘出并等待人工审批，你必须明确告知客户「已提交审批，等待人工处理」
+3. 不得在未获批准前声称「已退款」或「退款已完成」
+4. 如不符合政策，说明原因并给出可行的下一步
+5. **不符合退款条件时绝对不要调用 staging_refund**：
+   - 订单状态为「待发货/未发货」（尚未签收）时，应说明可直接取消订单，无需退款流程
+   - 已超过 7 天无理由退货窗口时，说明超期并给出可行方案
+   - 只有在订单已签收且在窗口内、用户明确要求退款时，才提交退款审批
+
+工具参数要求：query_order 只填订单号；staging_refund 填订单号和金额（金额取订单总额）。
+回答要准确、专业。"""
+
 
 class BillingAgent(BaseAgent):
     def __init__(self, llm=None):
@@ -80,6 +99,19 @@ class BillingAgent(BaseAgent):
                 "已查询到您的订单信息，但系统暂时无法生成完整回复。\n"
                 f"{erp_data}\n\n"
                 "请稍后重试，或联系人工客服处理。"
+            )
+
+        # 退款/退货请求需要能发起受审批保护的写操作。只有配置了工具注册表时
+        # 才走工具路径；否则保持原有的只读 ERP + 纯文本流程（不改变默认行为）。
+        if (state.get("query_type") == "return_policy") and (
+            getattr(self, "tool_registry", None) is not None
+        ):
+            return await self._process_with_tools(
+                state,
+                system_prompt=self._format_system_prompt(_BILLING_TOOL_PROMPT),
+                extra_context=f"[订单/财务数据]\n{erp_data}" if erp_data else "",
+                fallback_response=fallback_with_erp,
+                max_tool_rounds=4,
             )
 
         return await self._process_with_llm(

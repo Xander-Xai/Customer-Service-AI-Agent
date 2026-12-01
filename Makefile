@@ -1,5 +1,5 @@
-.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline
-.PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline
+.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
+.PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
 
 # reviewed-gold 人工标注数据集（人工生产，默认路径；可用 GOLD_LABELS=... 覆盖）
 GOLD_LABELS ?= tests/eval/gold_labels/reviewed_gold.jsonl
@@ -370,6 +370,50 @@ agent-eval-real: ## 真实模型评测 lane（默认 NOT_MEASURED；需凭据 + 
 
 agent-eval-cases: ## 重新生成候选数据集（全部标为 llm_candidate，需人工确认）
 	@python3 scripts/generate_agent_eval_cases.py
+
+# ===== Agent Eval V2（真实模型 + 真实编译图）=====
+#
+# V1（agent-eval）用脚本化 LLM 跑真实图，衡量编排/治理层行为；
+# V2 用**真实 provider** 跑真实图，衡量模型行为。两者分开存储、分开统计。
+#
+# eval-preflight：逐模型实测能力矩阵（鉴权/chat/stream/function calling/
+# tool message/structured output/图片/reasoning_content/embedding/reranker/
+# usage/错误语义）。缺凭据或缺显式授权 -> NOT_MEASURED，零外网请求。
+eval-preflight: ## 模型 API 能力预检（默认 NOT_MEASURED；需凭据 + 显式授权）
+	@python3 scripts/probe_model_capabilities.py $(ARGS)
+
+# eval-provider-check：报告本地 provider 凭据的**可用性**。
+# 只打印变量名与 present/ABSENT，绝不打印凭据本身。真实凭据放在
+# secrets/provider.env（git 忽略）；默认 lane 的 .env 保持占位符 ——
+# 占位符不是出网许可（tests/unit/test_offline_lane_contract.py）。
+eval-provider-check: ## 检查本地 provider 凭据可用性（只报变量名，不打印凭据）
+	@python3 -c "from evaluation.agent_eval.provider_env import credential_presence, load_provider_env; load_provider_env(); [print(f'  {k}: {\"present\" if v else \"ABSENT\"}') for k, v in credential_presence().items()]"
+
+# V2 real graph + real provider. Both explicit authorization gates are still
+# required; credentials are auto-loaded only from the git-ignored secrets file.
+eval-agent-v2: ## Agent Eval V2 真实模型 + 编译图（需显式双重授权）
+	@python3 scripts/evaluate_agent_v2.py $(ARGS)
+
+# eval-dataset-audit：数据集契约审计（场景配额/划分配额/模板泄漏/近重复/
+# 工具参数实体可解析）。任何一条不过 -> 退出码 1。
+eval-dataset-audit: ## Agent Eval V2 数据集审计
+	@python3 scripts/generate_agent_eval_v2_cases.py --audit --out tests/eval/agent_cases_v2.jsonl
+
+# eval-dataset-generate：重建候选数据集 + 人工审核包。
+# 生成结果全部标为 llm_candidate；**不会**产生任何已确认标签。
+eval-dataset-generate: ## 生成 Agent Eval V2 候选数据集与人工审核包
+	@python3 scripts/generate_agent_eval_v2_cases.py --generate --review-pack \
+		--out tests/eval/agent_cases_v2.jsonl \
+		--review-dir artifacts/eval/agent-eval-v2/review
+
+# eval-dataset-review：打印划分方案与标注状态（供人工审核入口）。
+eval-dataset-review: ## 打印 Agent Eval V2 划分方案与标注状态
+	@python3 scripts/generate_agent_eval_v2_cases.py --split-plan
+	@python3 scripts/generate_agent_eval_v2_cases.py --audit --out tests/eval/agent_cases_v2.jsonl
+
+# eval-dataset-freeze：校验数据集可被严格解析器加载（冻结前的最后一道门）。
+eval-dataset-freeze: ## 校验 Agent Eval V2 数据集可冻结（严格解析 + 审计）
+	@python3 scripts/generate_agent_eval_v2_cases.py --audit --out tests/eval/agent_cases_v2.jsonl
 
 # ===== RAG 标注与消融 =====
 rag-gold-validate: ## RAG gold 标注契约校验（rag-gold-label/v1，含语料存在性检查）

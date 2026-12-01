@@ -64,6 +64,7 @@ SCENE_MAPPING = {
     "order_query": "售后支持",
     "billing": "售后支持",
     "cosmetic_advice": "售前咨询",
+    "after_sales_service": "售后支持",
 }
 
 # 意图 → Agent 映射
@@ -82,6 +83,9 @@ INTENT_AGENT_MAP = {
     "order_status": "billing_agent",
     "return_policy": "billing_agent",
     "cosmetic_advice": "product_agent",
+    # 售后服务请求（保修/寄修/以旧换新/上门取件）由售后服务专家承接。
+    # 该意图只由规则触发，不进入 LLM 分类词表，避免改变既有意图判定。
+    "after_sales_service": "aftersales_agent",
 }
 
 # 规则模式匹配表（预编译正则，避免每次调用编译开销）
@@ -112,6 +116,14 @@ _RULE_PATTERNS = {
     "return_policy": [
         re.compile(r"退货|退款|换货|退换|退钱|质量问题|质量.*问题"),
     ],
+    # 售后服务请求（保修/寄修/以旧换新/上门取件等）。
+    # 只保留与既有意图词表不重叠的词，避免改变 order_status/return_policy 的判定。
+    "after_sales_service": [
+        re.compile(r"保修|质保|保固|延保"),
+        re.compile(r"寄修|送修|维修寄回|寄回维修"),
+        re.compile(r"以旧换新|折旧换新|换新"),
+        re.compile(r"上门取件|上门维修|上门服务|上门换新"),
+    ],
     "cosmetic_advice": [re.compile(r"肤质|油性|干性|敏感|美白|保湿|抗皱|祛痘|祛斑|护肤")],
     "greeting": [
         re.compile(r"你好|您好|hi|hello|在吗|有人吗", re.IGNORECASE),
@@ -134,6 +146,7 @@ _INTENT_PRIORITY = {
     "billing": 2,
     "order_status": 3,
     "return_policy": 3,
+    "after_sales_service": 3,
     "technical_support": 4,
     "usage_guide": 5,
     "order_query": 6,
@@ -255,16 +268,17 @@ class QueryRouter:
 product_info, recommendation, order_status, return_policy, technical_support, usage_guide, complaint, negative_feedback, greeting, general
 
 分类说明：
-- product_info: 产品信息查询（价格、成分、功效）
-- recommendation: 产品推荐（适合哪种、什么好）
-- order_status: 订单状态查询（物流、发货）
+- product_info: 询问某个具体商品的信息（价格、成分、功效、规格、保质期、存放方式），
+  或询问某个具体商品是否适合某肤质
+- recommendation: 尚未指定具体商品，要求推荐品类/产品（「推荐一款」「哪种好」「什么适合我」）
+- order_status: 针对具体订单的状态查询（物流、发货、签收）
 - return_policy: 退换货政策（退货、退款、换货）
-- technical_support: 技术支持（过敏、刺激、保质期）
-- usage_guide: 使用指导（怎么用、使用方法、步骤）
+- technical_support: 皮肤/使用不良反应（过敏、刺激、红肿）、成分冲突、产品搭配（搓泥、叠加顺序）
+- usage_guide: 某个具体商品的使用方法、步骤、频次
 - complaint: 投诉（不满、差评、举报）
 - negative_feedback: 负面反馈（失望、太差、不好）
 - greeting: 问候（你好、您好）
-- general: 其他通用问题
+- general: 与具体商品/订单无关的一般性服务咨询（配送时效、支付方式、能否合并订单等）
 
 返回 JSON 格式:
 {"query_type": "类型", "confidence": 0.0-1.0, "reason": "简要原因"}

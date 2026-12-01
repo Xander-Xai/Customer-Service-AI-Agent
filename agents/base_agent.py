@@ -903,6 +903,13 @@ class BaseAgent(ABC):
                             args = json.loads(args)
                         except json.JSONDecodeError:
                             args = {}
+                    # Product/inventory queries must carry the product name, not
+                    # the whole user sentence. Normalise once, before the call is
+                    # emitted as evidence and before it is executed, so the
+                    # recorded argument is the argument the ERP actually used.
+                    from tools.argument_normalization import normalize_tool_arguments
+
+                    args = normalize_tool_arguments(tc["name"], args)
                     parsed_tcs.append({"id": tc["id"], "name": tc["name"], "args": args})
 
                 # v6.0: emit tool_call events for visualization

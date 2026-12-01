@@ -14,6 +14,8 @@ from typing import Any
 
 import httpx
 
+from core.config import LLM_HTTPX_TRUST_ENV
+
 from .evidence_schema import EvidenceSource, Measurement
 
 NON_RETRYABLE_STATUS_CODES = {400, 401, 403, 404, 422}
@@ -95,7 +97,7 @@ def probe_provider_auth(
         return AuthProbeResult(None, False, category, False, 0, None)
 
     try:
-        with httpx.Client(timeout=timeout, trust_env=False) as client:
+        with httpx.Client(timeout=timeout, trust_env=LLM_HTTPX_TRUST_ENV) as client:
             response = client.get(
                 f"{base_url.rstrip('/')}/models",
                 params={"sub_type": "chat"},
@@ -135,7 +137,7 @@ def probe_chat_completion(
     """Perform one non-streaming, low-budget request without retrying."""
     normalized_key = normalize_api_key(api_key)
     try:
-        with httpx.Client(timeout=timeout, trust_env=False) as client:
+        with httpx.Client(timeout=timeout, trust_env=LLM_HTTPX_TRUST_ENV) as client:
             response = client.post(
                 f"{base_url.rstrip('/')}/chat/completions",
                 json={
@@ -353,7 +355,7 @@ class ProviderAdapter:
             "max_tokens": max_tokens,
             "temperature": 0,
         }
-        with httpx.Client(timeout=self.timeout, trust_env=False) as client:
+        with httpx.Client(timeout=self.timeout, trust_env=LLM_HTTPX_TRUST_ENV) as client:
             while attempts < self.max_attempts:
                 attempts += 1
                 try:

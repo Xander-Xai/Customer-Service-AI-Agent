@@ -320,6 +320,43 @@ SLA_ALERT_COOLDOWN = _int_env("SLA_ALERT_COOLDOWN", 300)
 # ===== 模型熔断器配置（v3.2 新增）=====
 CIRCUIT_BREAKER_FAIL_THRESHOLD = _int_env("CIRCUIT_BREAKER_FAIL_THRESHOLD", 5)
 CIRCUIT_BREAKER_RECOVERY_TIME = _int_env("CIRCUIT_BREAKER_RECOVERY_TIME", 60)
+#: Whether the LLM HTTP client honours the ambient proxy environment.
+#:
+#: The repository deliberately refuses **ambient** proxies: every outbound
+#: client is created with ``trust_env=False`` so that a machine-level
+#: ``HTTP_PROXY`` can never silently intercept provider traffic. That default
+#: is preserved.
+#:
+#: Some deployment environments (including the acceptance sandbox) require an
+#: HTTP proxy for outbound HTTPS; there, a *direct* connection simply cannot
+#: be established and every provider call fails with a connect timeout. This
+#: switch exists for those environments: it is opt-in, explicit and
+#: auditable, and it defaults to the historical behaviour.
+LLM_HTTPX_TRUST_ENV = os.getenv("LLM_HTTPX_TRUST_ENV", "false").strip().lower() == "true"
+
+#: Model ids for which the provider's hybrid-thinking switch is sent as
+#: ``enable_thinking=false``.
+#:
+#: SiliconFlow turns thinking **ON by default** for the Qwen3 family and for
+#: Xing4.1: every call then costs ~11-31s and several hundred completion
+#: tokens, and the whole answer arrives on the ``reasoning_content`` channel
+#: (``llm/client.py`` yields only ``delta.content``, so the SSE path stays
+#: silent for the entire reasoning phase).
+#:
+#: The parameter is **rejected with HTTP 400** ("current model does not
+#: support parameter `enable_thinking`") by Qwen3-VL-8B-Instruct and by the
+#: Thinking family, so it is configured **per model id** and never sent
+#: globally. Every id listed here was verified by the capability preflight
+#: (``scripts/probe_model_capabilities.py``).
+LLM_THINKING_DISABLED_MODELS: tuple[str, ...] = tuple(
+    model.strip()
+    for model in os.getenv(
+        "LLM_THINKING_DISABLED_MODELS",
+        "Qwen/Qwen3-8B,XingChenAGI/Xing4.1-Preview",
+    ).split(",")
+    if model.strip()
+)
+
 LLM_ROUTER_TIMEOUT = _float_env(
     "LLM_ROUTER_TIMEOUT", 4.0
 )  # v4.3: 从 8s 降至 4s，配合熔断器快速 fallback
@@ -869,6 +906,18 @@ HITL_REVIEWER_ROLES = tuple(
     for r in os.getenv("HITL_REVIEWER_ROLES", "admin,supervisor").split(",")
     if r.strip()
 )
+
+# staging 治理验证工具的注册开关（默认关闭）。
+#
+# 边界：`tools/hitl_staging_tools.py` 里的 `staging_*` 是**确定性本地实现**，
+# 不接任何真实 ERP / 支付接口。实时应用默认**不注册**它们，因此默认部署里
+# 仍然没有任何写工具，审批闸门也就没有可拦截对象（这一点必须保持诚实，
+# 不能因为"开了审批开关"就声称副作用已被治理）。
+#
+# 打开它的唯一目的：在**没有**真实 ERP 写通道的环境里，让审批中断/恢复链路
+# （propose -> approve -> 恰好执行一次 -> reject 零执行）可以在**真实容器**
+# 里被端到端验证，而不是只在单元测试里被 mock 验证。
+HITL_STAGING_TOOLS_ENABLED = os.getenv("HITL_STAGING_TOOLS_ENABLED", "false").lower() == "true"
 
 # ---------------------------------------------------------------------------
 if AGENT_RUN_THREAD_LOCK_BACKEND not in ("redis", "memory"):

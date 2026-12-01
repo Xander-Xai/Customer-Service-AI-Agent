@@ -192,6 +192,7 @@ class CollaborationOrchestrator:
             "product_agent": ["tech_agent"],
             "billing_agent": ["product_agent"],
             "tech_agent": ["product_agent"],
+            "aftersales_agent": ["product_agent"],
         }
         consultees = consult_map.get(primary_agent, [])
         if consultees and complexity >= REACT_COMPLEXITY_THRESHOLD:
@@ -235,6 +236,7 @@ class CollaborationOrchestrator:
                 "tech_agent": ["product_agent"],
                 "complaint_agent": ["product_agent"],
                 "general_agent": ["product_agent"],
+                "aftersales_agent": ["product_agent"],
             }
             consultees = consult_map.get(primary_agent, ["product_agent"])
             context = {"primary_agent": primary_agent, "consult_agents": consultees}

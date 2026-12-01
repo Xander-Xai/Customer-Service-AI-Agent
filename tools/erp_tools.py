@@ -8,6 +8,7 @@ from typing import Any
 from core.logger import get_logger
 from core.tool_result_cache import ToolCachePolicy
 
+from .argument_normalization import normalize_product_keyword
 from .tool_registry import ToolRegistry
 
 logger = get_logger("tools.erp")
@@ -22,7 +23,7 @@ def create_erp_tools(erp_adapter) -> ToolRegistry:
 
     # ---- query_product ----
     async def _query_product(args: dict[str, Any]) -> Any:
-        keyword = args.get("keyword", "")
+        keyword = normalize_product_keyword(args.get("keyword", ""))
         results = await erp_adapter.query_product(keyword)
         if not results:
             return f"未找到与 '{keyword}' 相关的产品"
@@ -30,13 +31,20 @@ def create_erp_tools(erp_adapter) -> ToolRegistry:
 
     registry.register(
         name="query_product",
-        description="查询化妆品产品信息，包括名称、类别、价格、规格、成分、适用肤质",
+        description=(
+            "查询化妆品产品信息，包括名称、类别、价格、规格、成分、适用肤质。"
+            "keyword 必须是商品名称本身（如「玻尿酸保湿面膜」），"
+            "不要传入完整问句、疑问词或数量描述。"
+        ),
         parameters={
             "type": "object",
             "properties": {
                 "keyword": {
                     "type": "string",
-                    "description": "搜索关键词，可以是产品名称、类别或成分",
+                    "description": (
+                        "商品名称（仅名称，如「玻尿酸保湿面膜」）。"
+                        "不要包含「你们家这款」、问号、「多少钱」「怎么用」等问句成分。"
+                    ),
                 }
             },
             "required": ["keyword"],
@@ -47,8 +55,17 @@ def create_erp_tools(erp_adapter) -> ToolRegistry:
 
     # ---- query_inventory ----
     async def _query_inventory(args: dict[str, Any]) -> Any:
-        product_id = args.get("product_id", "")
-        keyword = args.get("keyword", "")
+        product_id = str(args.get("product_id") or "").strip()
+        keyword = normalize_product_keyword(args.get("keyword", ""))
+        # If the model only knows the product name, resolve it against the
+        # catalogue first. The inventory read then uses the real product id
+        # instead of an unfiltered table scan.
+        if not product_id and keyword:
+            products = await erp_adapter.query_product(keyword)
+            if products:
+                product_id = str(products[0].get("id") or "")
+        if not product_id and not keyword:
+            return "未提供产品编号或名称，无法查询库存"
         results = await erp_adapter.query_inventory(product_id=product_id, keyword=keyword)
         if not results:
             return "未找到库存信息"
@@ -56,17 +73,21 @@ def create_erp_tools(erp_adapter) -> ToolRegistry:
 
     registry.register(
         name="query_inventory",
-        description="查询产品库存信息，包括库存数量、仓库位置",
+        description=(
+            "查询产品库存信息，包括库存数量、仓库位置。"
+            "product_id 优先使用 query_product 返回的商品编号；"
+            "仅有商品名称时可传 keyword（只能是商品名称，不要传完整问句）。"
+        ),
         parameters={
             "type": "object",
             "properties": {
                 "product_id": {
                     "type": "string",
-                    "description": "产品编号（如 P001）",
+                    "description": "产品编号（如 P001），优先使用 query_product 返回的 id",
                 },
                 "keyword": {
                     "type": "string",
-                    "description": "产品名称关键词",
+                    "description": "商品名称（仅名称，如「玫瑰水润精华液」），不要传完整问句",
                 },
             },
         },

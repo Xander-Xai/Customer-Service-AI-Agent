@@ -36,6 +36,12 @@ _REACT_SYSTEM_PROMPT = """你是{self_name}，专门负责{self_role}。
 - 如果工具返回无结果，如实告知客户
 - 每次工具调用后，评估信息是否充足，避免不必要的重复调用
 - 最终回答要完整、专业、有帮助
+- 工具参数必须只包含业务标识：
+  * query_product 的keyword只填商品名称（如「玻尿酸保湿面膜」），不要填整句问话
+  * query_inventory 优先使用 query_product 返回的 id 作为 product_id；只有商品名称时才填 keyword
+- 需要库存时，先 query_product 拿到 id，再 query_inventory；不要用空 product_id 猜测
+- 用户明确要求退款/改单且符合政策时，调用 staging_refund / staging_order_change 提交高风险操作；
+  该操作会被系统拦下等待人工审批，你不得声称已经执行完成
 
 **推理示例：**
 用户：我想查一下订单 C20240601 的物流状态，另外烟酰胺精华适合干皮吗？

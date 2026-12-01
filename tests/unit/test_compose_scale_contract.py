@@ -357,6 +357,29 @@ class TestComposeConfigSucceeds:
                         f"container_name={svc['container_name']!r} — the #58 error"
                     )
 
+    @pytest.mark.unit
+    def test_multiworker_app_enables_the_shared_redis_thread_lock(self) -> None:
+        """The base app's two Gunicorn workers require the same distributed lock as workers."""
+        import yaml
+
+        result = _compose_config()
+        assert result.returncode == 0, result.stderr[-1200:]
+        services = yaml.safe_load(result.stdout)["services"]
+        raw_app_env = services["app"].get("environment", {})
+        app_env = (
+            raw_app_env
+            if isinstance(raw_app_env, dict)
+            else dict(
+                item.split("=", 1) for item in raw_app_env if isinstance(item, str) and "=" in item
+            )
+        )
+        assert app_env.get("GUNICORN_WORKERS") == "2"
+        assert app_env.get("AGENT_RUN_THREAD_LOCK_ENABLED") == "true", (
+            "the app runs multiple Gunicorn workers but does not enable the shared "
+            "Redis thread lock required by production configuration validation"
+        )
+        assert app_env.get("AGENT_RUN_THREAD_LOCK_BACKEND") == "redis"
+
 
 # ---------------------------------------------------------------------------
 # D. the upstream contract, and what it does NOT give us
