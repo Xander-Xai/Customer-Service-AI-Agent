@@ -103,7 +103,7 @@ def _install_stub_sdk(
     stdio_mod = ModuleType("mcp.client.stdio")
     sse_mod = ModuleType("mcp.client.sse")
 
-    def _stdio_client(params):
+    def _stdio_client(params, errlog=None):
         log.append("stdio_client")
         return stdio_cm if stdio_cm is not None else _CM("stdio", log)
 
@@ -224,7 +224,7 @@ class TestTransportSelection:
         )
         monkeypatch.setattr(
             "mcp.client.stdio.stdio_client",
-            lambda params: _CM("stdio", log),
+            lambda params, errlog=None: _CM("stdio", log),
             raising=False,
         )
         await McpSdkClient(_cfg()).connect()
@@ -483,3 +483,39 @@ class TestSdkClientErrorPassthrough:
         await client.close()
         assert client._session is None
         assert client._transport_cm is None
+
+
+class TestStdioErrlog:
+    """A Celery worker replaces ``sys.stderr`` with a ``LoggingProxy``.
+
+    The SDK forwards ``errlog`` to ``subprocess.Popen``, which calls
+    ``fileno()``. Passing the logging proxy makes every stdio MCP server
+    unspawnable in a worker (``AttributeError: 'LoggingProxy' object has no
+    attribute 'fileno'``).
+    """
+
+    def test_returns_a_real_fileno_instead_of_the_logging_proxy(self, monkeypatch):
+        import io
+        import sys
+
+        from tools.mcp_adapter import _stdio_errlog
+
+        class _LoggingProxy:
+            def write(self, _msg):
+                return 0
+
+        proxy = _LoggingProxy()
+        monkeypatch.setattr(sys, "stderr", proxy)
+        monkeypatch.setattr(sys, "__stderr__", io.StringIO())
+        errlog = _stdio_errlog()
+        assert errlog is not proxy
+        assert hasattr(errlog, "fileno")
+        errlog.close()
+
+    def test_prefers_the_real_interpreter_stderr(self, monkeypatch):
+        import sys
+
+        from tools.mcp_adapter import _stdio_errlog
+
+        monkeypatch.setattr(sys, "__stderr__", sys.stderr)
+        assert _stdio_errlog() is sys.stderr
