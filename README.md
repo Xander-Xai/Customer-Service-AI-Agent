@@ -169,10 +169,18 @@ V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均
 审核时的候选 JSONL SHA-256 为
 `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用审批标记后的
 当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，
-人工确认 300/300。真实模型 compiled-graph smoke 和未校准 Judge smoke 已执行；**正式
-frozen-test、pass^k、Judge 校准与模型对照仍未完成**，因此当前 smoke 结果不构成正式验收
-通过。详见
+人工确认 300/300。2026-12-01 在交付 `main` SHA 上复用预先冻结的
+[10 dev / 50 frozen 清单](docs/evaluation/agent-eval-v2-phase1-review-60.csv)
+完成最小验收：frozen 路由 50/50、工具选择 19/19、工具执行 78/78、业务参数 41/43、
+禁止工具/未授权/重复副作用均为 0，但**业务完成 35/50 = 0.700，整体 `FAIL`**
+（dev 6/10，`INCONCLUSIVE`）。因此 V2 正式验收**未通过**；pass^k、Judge 校准、
+模型对照与全量 pass^3 仍未执行。证据与分母见
+[最小验收快照](docs/reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)、
 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
+
+隔离标准 Compose（真实 provider + 合成 fixture）已验证异步 Run 提交→终态、幂等键
+与工单创建；MCP 业务回答、A2A 业务委派与 live 审批仍未通过，见
+[核心业务冒烟快照](docs/reports/audit/2026-12-01-isolated-compose-core-business-smoke.md)。
 
 ## 文档与工程阅读路线
 
@@ -224,7 +232,8 @@ customer-service-ai-agent/
 - 实际 ERP 写操作、生产多副本与容量、真实 provider 质量、独立人工金标、坐席通知/SLA 和历史会话 provenance 尚未全部验收；分项状态见 [Production Readiness](docs/production-readiness.md)。
 - Run delivery 是 at-least-once；本地 CAS/ledger 不代表外部系统 exactly-once。MCP/A2A 不是安全边界；工业集成须使用批准目录、TLS 信任与凭证。
 
-持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.0.1`；Runtime version 与 Release/API version 独立管理。
+持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.1.0`（Engineering Reference Software Release，非生产验收）；
+Runtime version 与 Release/API version 独立管理。
 
 ## License
 
