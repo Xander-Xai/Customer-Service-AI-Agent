@@ -9,6 +9,9 @@
   清单执行最小真实模型验收。frozen 业务完成 35/50 = 0.700、`overall_status=FAIL`；
   路由 50/50、工具选择 19/19、工具执行 78/78、参数 41/43、安全三项为 0。
   证据见 [最小验收快照](../audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
+  同一快照追加 MiniMax 车道 `D_minimax`（`MiniMax-M3.1-Flash`，中国站
+  `api.minimaxi.com`，`reasoning_effort=minimal`）：frozen 业务完成 38/50、
+  参数 42/46，仍 `FAIL`；`api.minimax.io` 对同一 key 返回 401，相关降级产物已隔离。
   隔离 Compose（真实 provider + 合成 fixture）验证异步 Run 终态、幂等键、工单创建与
   A2A peer 就绪；MCP 业务回答、A2A 业务委派与 live 审批未通过，见
   [核心业务冒烟快照](../audit/2026-12-01-isolated-compose-core-business-smoke.md)。

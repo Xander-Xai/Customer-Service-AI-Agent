@@ -40,6 +40,7 @@ PROVIDER_ENV_PATH_ENV = "CSAI_PROVIDER_ENV_FILE"
 #: ignored rather than exported, so a stray entry cannot shadow an unrelated
 #: environment variable.
 KNOWN_KEYS: tuple[str, ...] = (
+    "MINIMAX_API_KEY",
     "SILICONFLOW_API_KEY",
     "OPENAI_API_KEY",
     "SILICONFLOW_EMBEDDING_API_KEY",

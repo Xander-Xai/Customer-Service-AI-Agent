@@ -178,6 +178,11 @@ V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均
 [最小验收快照](docs/reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)、
 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
 
+另提供 MiniMax 车道 `D_minimax`（`MiniMax-M3.1-Flash`，中国站
+`https://api.minimaxi.com/v1`，思考经 `reasoning_effort=minimal` 关闭）：同一冻结 50
+样本上业务完成 38/50 = 0.760、参数 42/46 = 0.913，仍 `FAIL`；凭据只用
+`MINIMAX_API_KEY`（gitignored）。见同一快照。
+
 隔离标准 Compose（真实 provider + 合成 fixture）已验证异步 Run 提交→终态、幂等键
 与工单创建；MCP 业务回答、A2A 业务委派与 live 审批仍未通过，见
 [核心业务冒烟快照](docs/reports/audit/2026-12-01-isolated-compose-core-business-smoke.md)。
