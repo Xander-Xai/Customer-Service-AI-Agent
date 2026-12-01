@@ -745,6 +745,10 @@ class ServiceContainer:
                 registered = await register_mcp_tools(self.tool_registry, adapter)
             except Exception as e:
                 msg = f"MCP server '{adapter.config.name}' 注册失败: {type(e).__name__}: {e}"
+                # 失败是 fail-closed 的**部署阻断**，不是可忽略的噪声：不把完整
+                # traceback 落盘，就只剩一个异常类型名，排障只能靠猜。凭据值不
+                # 出现在 traceback 里（连接错误不含 header/body）。
+                logger.exception("MCP server 注册失败: %s", msg)
                 if MCP_FAIL_CLOSED:
                     # 先回滚再抛：回滚异常绝不能顶掉真正的初始化失败原因。
                     await self._rollback_mcp_attempt(attempt_adapters, attempt_tools, adapter)

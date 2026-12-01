@@ -101,6 +101,39 @@ def _default_max_attempts() -> int:
 IDEMPOTENCY_KEY_MAX_LENGTH = 128
 
 
+def json_safe_payload(value: Any) -> Any:
+    """把图状态转换成**可 JSON 序列化**的载荷（表示层转换，不改业务语义）。
+
+    图的最终状态里带着 ``core.outcome.Outcome`` **对象**
+    （``agents/response_agent.py`` 写入 ``state["outcome"]``），它不是 JSON
+    原生类型。直接把它落到 ``agent_runs.result``（JSON 列）会让 psycopg 抛
+    ``TypeError: Object of type Outcome is not JSON serializable`` ——
+    于是**每一个**异步 run 都在提交终态时失败：API 照常返回 202，run 却永远
+    走不到 SUCCEEDED（实测隔离 Compose 部署，2026-12-01）。
+
+    转换规则（刻意保守，只做表示层的事）：
+
+    - ``Outcome`` → 它的 ``to_dict()``（契约字段一一对应，不丢信息）；
+    - ``dict`` / ``list`` / ``tuple`` / ``set`` → 递归处理，tuple/set 转 list；
+    - 标量与 ``None`` 原样保留；
+    - 其它对象 → ``str()``，并记一条告警（不静默丢内容，也不让整条 run 挂掉）。
+    """
+    from core.outcome import Outcome
+
+    if isinstance(value, Outcome):
+        return value.to_dict()
+    if isinstance(value, dict):
+        return {str(key): json_safe_payload(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe_payload(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        return [json_safe_payload(item) for item in value]
+    if value is None or isinstance(value, (str, int, float, bool)):
+        return value
+    logger.warning("run result 含不可序列化对象，按字符串落库: %s", type(value).__name__)
+    return str(value)
+
+
 def build_idempotency_scope(user_id: str | None, endpoint: str, raw_key: str) -> str:
     """构造幂等作用域：user + endpoint + idempotency_key。
 
@@ -566,7 +599,12 @@ class RunService:
 
         传 ``None`` 表示「非 worker 提交的外部/管理写入」，保持原有只判 status
         的语义（测试与后台路径使用）。
+
+        ``result`` 会被 :func:`json_safe_payload` 规范化后再落库：图的最终状态
+        含有 ``Outcome`` 对象，不转换就会在写 JSON 列时抛 TypeError，让 run
+        永远提交不了终态。
         """
+        safe_result = json_safe_payload(result or {})
         if expected_worker_id is None:
             run = self.require_run(run_id)
             ensure_transition(parse_status(run["status"]), RunStatus.SUCCEEDED, run_id)
@@ -574,7 +612,7 @@ class RunService:
                 run_id,
                 RunStatus.SUCCEEDED,
                 from_statuses={RunStatus.RUNNING},
-                result=result or {},
+                result=safe_result,
                 error_code=None,
                 error_message=None,
                 error_type=None,
@@ -588,7 +626,7 @@ class RunService:
             RunStatus.SUCCEEDED,
             from_statuses={RunStatus.RUNNING},
             expected_worker_id=expected_worker_id,
-            result=result or {},
+            result=safe_result,
             error_code=None,
             error_message=None,
             error_type=None,

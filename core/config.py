@@ -89,6 +89,16 @@ LLM_PLACEHOLDER_PREFIXES: tuple[str, ...] = (
 #: health 路径缺失 —— 这正是 issue #51 报告的核心症状。
 LLM_API_KEY_MIN_LENGTH = 40
 
+#: 历史上曾落到**本地文件**的一枚 provider 凭据前缀（不是占位符前缀）。
+#:
+#: 它的唯一用途是**轮换提醒**（见 ``validate_required_config`` 的告警分支），
+#: 刻意**不**参与占位符判定：真实 provider key 也是 ``sk-`` + 随机串，这种
+#: 短前缀会与合法凭据碰撞，从而把一把真实可用的 key 判成占位符、让容器
+#: 永远起不来。实测（隔离 Compose 部署，2026-12-01）正是如此：真实
+#: SiliconFlow key 因命中该前缀被生产启动校验拒绝，app/worker 直接 crash
+#: loop。凭据轮换是运维动作，不能靠前缀猜测代替。
+HISTORICALLY_LEAKED_KEY_PREFIXES: tuple[str, ...] = ("sk-tnwwg",)
+
 #: evaluate_llm_api_key() 的 reason 取值（稳定字符串，便于日志与测试断言）。
 LLM_KEY_REASON_OK = "ok"
 LLM_KEY_REASON_EMPTY = "empty"
@@ -1660,23 +1670,18 @@ def validate_required_config():
             )
         return  # 非生产环境的开发模式跳过后续校验
 
-    _PLACEHOLDER_PREFIXES = (
-        "your-",
-        "change-me",
-        "change_me",
-        "sk-placeholder",
-        "sk-xxx",
-        "sk-your",
-        "sk-test-placeholder",
-        "sk-tnwwg",  # 匹配已知旧占位符
-    )
     errors = []
 
-    # LLM API Key
-    if not OPENAI_API_KEY or any(
-        OPENAI_API_KEY.lower().startswith(p) for p in _PLACEHOLDER_PREFIXES
-    ):
-        errors.append("OPENAI_API_KEY 未配置或使用占位符")
+    # LLM API Key：调用**唯一权威判定** :func:`evaluate_llm_api_key`，
+    # 不再在本地维护第二份前缀清单。两份清单历史上不一致（见
+    # :data:`LLM_PLACEHOLDER_PREFIXES` 的注释），分叉会直接变成两种故障：
+    # 一份漏掉的占位符在这份里放行，一份多写的判据在这里把**真实可用**的
+    # 凭据判成占位符 —— 后者会让容器永远起不来，而凭据其实是好的。
+    _llm_key_status = evaluate_llm_api_key(OPENAI_API_KEY)
+    if not _llm_key_status.configured:
+        errors.append("OPENAI_API_KEY 未配置")
+    elif not _llm_key_status.usable:
+        errors.append(f"OPENAI_API_KEY 未配置或使用占位符（判定原因：{_llm_key_status.reason}）")
 
     # ---- 以下均为 **API 进程专属**：worker 不终结 HTTP 请求、不签发/校验用户凭据，
     # 因此不应该因为缺少这些配置而无法启动（见 SERVICE_ROLE / IS_WORKER_PROCESS）。
@@ -1790,6 +1795,20 @@ def validate_required_config():
 
     # Non-fatal warnings for missing optional-but-recommended config
     warnings: list[str] = []
+    if OPENAI_API_KEY and any(
+        OPENAI_API_KEY.lower().startswith(prefix) for prefix in HISTORICALLY_LEAKED_KEY_PREFIXES
+    ):
+        # 这枚前缀对应**历史上曾落到本地文件**的一枚 provider 凭据
+        # （见 docs/archive/2026-06-07-v4.3-audit-and-ci-fix-summary.md）。
+        # 它不再作为"启动即失败"的占位符判据：真实 provider key 也是
+        # "sk-" + 随机串，这种短前缀会与合法凭据碰撞，把一把**可用**的 key
+        # 判成占位符（隔离部署实测：app/worker 因此 crash loop，/api/runs
+        # 根本到不了业务逻辑）。凭据是否需要轮换是**运维动作**，不能靠前缀
+        # 猜测代替；这里保留告警，让"该轮换"这件事仍然可见。
+        warnings.append(
+            "OPENAI_API_KEY 与历史泄露过的凭据前缀相同：请在 provider 侧轮换该凭据"
+            "（轮换是运维动作，此处只做可见性提示，不阻断启动）"
+        )
     if not _DEV_MODE and not RAG_PERSIST_DIRECTORY:
         warnings.append("RAG_PERSIST_DIRECTORY not set, vector DB will run in-memory")
     if not _DEV_MODE and not ALERT_WEBHOOKS and not SMTP_HOST:

@@ -41,7 +41,17 @@ def _load_seed_file(filename: str) -> list:
 
 
 def _seed_collection(kb, collection_name: str):
-    """加载单个集合的种子数据到知识库"""
+    """加载单个集合的种子数据到知识库
+
+    **幂等**：集合里已经有数据时跳过重复播种。
+
+    理由（实测：隔离 Compose 部署，2026-12-01）：Qdrant 集合在容器重启后依然
+    存在，而每次进程启动都会重新播种 —— 于是每次启动都要对 embedding provider
+    打出成百上千次重复请求。provider 一慢（日志实测 10s 超时），``add_documents``
+    抛 ``EmbeddingUnavailableError``，容器初始化失败 → gunicorn worker boot 失败
+    → 容器重启循环 → API 不可用。跳过成立的前提是"集合非空即已播种"：种子数据是
+    随镜像发布的固定集，运维要换内容应显式清空集合后重启。
+    """
     filename = _SEED_FILES.get(collection_name)
     if not filename:
         logger.warning(f"未知的集合名称: {collection_name}")
@@ -49,6 +59,14 @@ def _seed_collection(kb, collection_name: str):
 
     items = _load_seed_file(filename)
     if not items:
+        return
+
+    try:
+        existing = int(kb.get_collection_count(collection_name))
+    except Exception:
+        existing = 0
+    if existing > 0:
+        logger.info("集合已有数据，跳过重复播种: %s (%s 条)", collection_name, existing)
         return
 
     documents = [item["content"] for item in items]

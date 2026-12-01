@@ -52,7 +52,9 @@ import contextlib
 import hashlib
 import json
 import math
+import os
 import re
+import sys
 import time
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -1180,6 +1182,38 @@ async def register_mcp_tools(
     return registered
 
 
+def _child_stderr_stream() -> Any:
+    """stdio MCP 子进程的 stderr 目标（**必须有真实 fd**）。
+
+    为什么不能直接用 ``sys.stderr``：Celery worker 启动时会把
+    ``sys.stdout`` / ``sys.stderr`` 换成 ``celery.utils.log.LoggingProxy``
+    （它只有 ``write`` / ``flush``，**没有** ``fileno()``）。MCP SDK 的
+    ``stdio_client`` 默认把 ``sys.stderr`` 交给子进程，而
+    ``subprocess.Popen`` 需要 ``stderr.fileno()`` 才能拿到真实管道 ——
+    于是 stdio MCP server 在 **worker 进程里必然起不来**：
+
+        AttributeError: 'LoggingProxy' object has no attribute 'fileno'
+
+    实测（隔离 Compose 部署，2026-12-01）：API 容器正常（它的 stderr 是
+    普通流），worker 容器注册 MCP 必然失败；``MCP_FAIL_CLOSED=true`` 下
+    每个 AgentRun 都以 ConfigurationError 落 DLQ —— 异步链路整体不可用，
+    而快路径（API 进程内执行）看起来一切正常。
+
+    这里显式给出带真实 fd 的流：优先用**未被 Celery 替换**的
+    ``sys.__stderr__``（仍是容器的 fd 2，子进程日志照旧可见），
+    再退到 ``sys.stderr``，最后退到 ``os.devnull``。
+    """
+    for candidate in (getattr(sys, "__stderr__", None), sys.stderr):
+        if candidate is None:
+            continue
+        try:
+            candidate.fileno()
+        except Exception:
+            continue
+        return candidate
+    return open(os.devnull, "w")
+
+
 class McpSdkClient:
     """官方 ``mcp`` SDK 的最小 client 实现（stdio / sse）。
 
@@ -1236,9 +1270,15 @@ class McpSdkClient:
                 raise MCPConfigurationError("stdio MCP server 缺少 command")
             from mcp.client.stdio import StdioServerParameters, stdio_client
 
-            self._transport_cm = stdio_client(
-                StdioServerParameters(command=self.config.command, args=list(self.config.args))
+            server_params = StdioServerParameters(
+                command=self.config.command, args=list(self.config.args)
             )
+            try:
+                self._transport_cm = stdio_client(server_params, errlog=_child_stderr_stream())
+            except TypeError:
+                # 老版本 SDK 没有 errlog 参数：退回默认（此时 stderr 交给 SDK，
+                # 在 Celery worker 里会复现 fileno 失败，错误信息里会指明）。
+                self._transport_cm = stdio_client(server_params)
         elif transport == "sse":
             if not self.config.url:
                 raise MCPConfigurationError("sse MCP server 缺少 url")
@@ -1285,7 +1325,8 @@ class McpSdkClient:
                     f"MCP server '{self.config.name}' 连接超时（{self.config.timeout_seconds}s）"
                 ) from e
             raise MCPUnavailableError(
-                f"MCP server '{self.config.name}' 连接失败: {type(e).__name__}"
+                f"MCP server '{self.config.name}' 连接失败: "
+                f"{type(e).__name__}: {e or '<no message>'}"
             ) from e
 
     async def list_tools(self) -> list[Any]:
