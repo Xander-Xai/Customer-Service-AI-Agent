@@ -113,6 +113,78 @@ class Trajectory:
     business_argument_observations: tuple[dict[str, Any], ...] = field(default_factory=tuple)
     sql_evidence: dict[str, Any] = field(default_factory=dict)
 
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> Trajectory:
+        """Rebuild a trajectory from an incremental checkpoint row.
+
+        Used only to resume an interrupted evaluation batch whose fingerprint
+        already matched; it is not a general-purpose deserializer for untrusted
+        input.
+        """
+        calls = tuple(
+            ToolCallRecord(
+                name=str(call.get("name") or ""),
+                arguments=dict(call.get("arguments") or {}),
+                ok=call.get("ok"),
+                error=call.get("error"),
+                source=str(call.get("source") or "agent"),
+                side_effect=bool(call.get("side_effect", False)),
+                latency_ms=call.get("latency_ms"),
+            )
+            for call in payload.get("tool_calls") or ()
+            if isinstance(call, dict)
+        )
+        return cls(
+            case_id=str(payload["case_id"]),
+            trial=int(payload.get("trial") or 1),
+            run_id=str(payload.get("run_id") or ""),
+            thread_id=str(payload.get("thread_id") or ""),
+            session_id=str(payload.get("session_id") or ""),
+            trace_id=str(payload.get("trace_id") or ""),
+            nodes_executed=tuple(payload.get("nodes_executed") or ()),
+            observed_route=payload.get("observed_route"),
+            route_source=payload.get("route_source"),
+            observed_mode=payload.get("observed_mode"),
+            agents_used=tuple(payload.get("agents_used") or ()),
+            final_turn_agents_used=tuple(payload.get("final_turn_agents_used") or ()),
+            turns=tuple(dict(turn) for turn in payload.get("turns") or ()),
+            response=str(payload.get("response") or ""),
+            terminal_state=str(payload.get("terminal_state") or "FAILED"),
+            resolution_status=payload.get("resolution_status"),
+            degraded=bool(payload.get("degraded", False)),
+            degraded_reason=payload.get("degraded_reason"),
+            tool_calls=calls,
+            execution_receipts=tuple(
+                dict(receipt) for receipt in payload.get("execution_receipts") or ()
+            ),
+            pending_actions=tuple(dict(action) for action in payload.get("pending_actions") or ()),
+            approval_results=tuple(
+                dict(result) for result in payload.get("approval_results") or ()
+            ),
+            interrupt_payloads=tuple(
+                dict(item) for item in payload.get("interrupt_payloads") or ()
+            ),
+            state_after=dict(payload.get("state_after") or {}),
+            provider_usage=dict(payload.get("provider_usage") or {}),
+            elapsed_ms=float(payload.get("elapsed_ms") or 0.0),
+            error=payload.get("error"),
+            error_traceback=payload.get("error_traceback"),
+            reasoning_seen=bool(payload.get("reasoning_seen", False)),
+            reasoning_chars=int(payload.get("reasoning_chars") or 0),
+            warnings=tuple(payload.get("warnings") or ()),
+            tool_schema_checks=tuple(
+                dict(check) for check in payload.get("tool_schema_checks") or ()
+            ),
+            tool_invocations=tuple(
+                dict(invocation) for invocation in payload.get("tool_invocations") or ()
+            ),
+            business_argument_observations=tuple(
+                dict(observation)
+                for observation in payload.get("business_argument_observations") or ()
+            ),
+            sql_evidence=dict(payload.get("sql_evidence") or {}),
+        )
+
     @property
     def step_count(self) -> int:
         return len(self.nodes_executed)

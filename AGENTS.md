@@ -31,3 +31,26 @@
 - Report CI, published releases/images and deployments separately. No release or production deployment without explicit authorization and the documented release gates.
 
 Contribution and risk-level test procedures are in [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Evaluation and CI operating rules (2026-12-02)
+
+- CI separates three-version functional tests from coverage: `test (3.10/3.11/3.12)`
+  run unit/security/integration/e2e/stress without coverage; the `coverage` job
+  uses the verified 3.10 toolchain, collects with `coverage run`, and generates
+  reports in a bounded 3-minute step. Do not re-merge coverage into the matrix.
+- Before any real-provider eval:
+  1. `make eval-preflight ARGS="--profile <profile> --i-authorize-external-calls"`
+     (set `AGENT_EVAL_REAL_PROVIDER_AUTHORIZED=1`; set `LLM_HTTPX_TRUST_ENV=true`
+     when a local proxy is required).
+  2. `make eval-smoke ARGS="--profile <profile>"` (5 representative cases).
+  3. Only then run the frozen manifest:
+     `make eval-agent-v2 ARGS="--split frozen_test --profile <profile> --i-authorize-external-calls"`.
+- Formal frozen selection is the 50 human-reviewed ids in
+  `docs/evaluation/agent-eval-v2-phase1-review-60.csv`. Never substitute a JSONL
+  prefix or a smaller `--max-cases`.
+- Each trial is appended to `<report>.partial.jsonl`; `--resume` refuses to mix
+  a different code/data/manifest/model/provider fingerprint.
+- MCP under Celery must use the source-level stderr fix already in `tools/mcp_adapter.py`
+  and `tests/unit/test_mcp_sdk_client.py`; do not hot-patch running containers.
+- If preflight reports 401/403, proxy failure, model/base-URL mismatch or an empty
+  chat channel, stop and fix the environment before spending more eval calls.

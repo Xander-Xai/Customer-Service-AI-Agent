@@ -268,28 +268,16 @@ class AgentRuntime:
             self.container.session_mgr.set_user_id(thread_id, user_id)
         set_blackboard_session_id(thread_id)
 
-        state: dict[str, Any] = {
-            "session_id": thread_id,
-            "episode_run_id": get_current_run_id(),
-            "episode_completed_run_id": None,
-            "user_id": user_id,
-            "current_agent": "",
-            "customer_query": query,
-            "query_type": "",
-            "response": "",
-            "complexity": 0,
-            "fast_path": True,
-            "collaboration_mode": "",
-            "cached": False,
-            "agents_used": [],
-            "resolution_status": "",
-            "trace_id": get_trace_id(),
-        }
-        if user_id:
-            state["user_id"] = user_id
-        if multimodal_content:
-            state["multimodal_content"] = multimodal_content
-            state["has_multimodal"] = True
+        from core.state import build_initial_state
+
+        state = build_initial_state(
+            session_id=thread_id,
+            customer_query=query,
+            user_id=user_id,
+            multimodal_content=multimodal_content,
+            episode_run_id=get_current_run_id(),
+            trace_id=get_trace_id(),
+        )
 
         trace_id = state["trace_id"]
         if trace_id:

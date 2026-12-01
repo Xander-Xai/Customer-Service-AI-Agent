@@ -413,7 +413,23 @@ SalesAgent turn 超过产品 `SLA_SEQUENTIAL_MAX=15s`；以及最初的数据/�
 1/1、tool execution 4/4、multi-turn 2/2。该小样本不能替代完整 dev/validation，
 更不能替代 frozen-test。
 
-## 8.4 模型能力预检（`make eval-preflight`）
+## 8.4 轻量环境预检与模型能力矩阵（`make eval-preflight` / `make eval-preflight-capabilities`）
+
+`make eval-preflight`（`scripts/eval_preflight.py`）是正式评测前的轻量门禁：
+Python/依赖、Git SHA 与 dirty 状态、provider/model/base URL 是否匹配、凭据是否存在
+（只报变量名，不打印值）、代理可达性、一次真实 chat 与 function-calling 请求、
+Embedding/Reranker 凭据隔离、可选 PostgreSQL/Redis/Qdrant 连通性，以及数据集/
+manifest/审批状态与实际选择数量。任何阻断项失败都不会启动正式评测。
+
+`make eval-preflight-capabilities`（`scripts/probe_model_capabilities.py`）保留逐模型
+能力矩阵探测（重），用于确认 function calling、结构化输出、图片、reasoning 等能力。
+两者都不产生业务得分，也不能替代正式回归。
+
+正式 `frozen_test` 只用人工 manifest 选择 50 条；manifest 缺 case、数量不符或
+`--max-cases` 会截断时，在发出任何 provider 请求前失败。评测逐条写
+`.partial.jsonl`；`--resume` 仅在代码/数据/manifest/模型/provider/试次完全一致时恢复，
+否则拒绝混批。
+
 
 `scripts/probe_model_capabilities.py` 对**每个**模型**逐项实测**能力矩阵：
 鉴权与模型 ID、Chat Completion、Streaming、Function Calling、多轮 Tool

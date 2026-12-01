@@ -126,11 +126,19 @@ class SqlEvaluationStore:
                 return {"status": rows[0].status, "action": rows[0].action, "count": 1}
 
             if key == "approvals.created":
+                # ``WITHDRAWN`` rows are immutable audit history: the requester
+                # took the proposal back before a decision, so no live approval
+                # exists and no action can ever execute from it. Counting them
+                # as "created" would make a correctly cancelled refund look like
+                # an unnecessary approval and hide the real invariant.
                 return int(
                     session.scalar(
                         select(func.count())
                         .select_from(HumanApproval)
-                        .where(HumanApproval.thread_id == thread_id)
+                        .where(
+                            HumanApproval.thread_id == thread_id,
+                            HumanApproval.status != "WITHDRAWN",
+                        )
                     )
                     or 0
                 )

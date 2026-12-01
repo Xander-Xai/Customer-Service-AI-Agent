@@ -706,7 +706,9 @@ class AgentEvalHarness:
         )
 
         token_cb = set_stream_callback(_collector)
-        tokens = set_run_context(run_id, thread_id)
+        tokens = set_run_context(
+            run_id, thread_id, user_id=f"{self.thread_prefix}-user:{case.case_id}"
+        )
         started = time.perf_counter()
         try:
             stream = self.container.graph_app.astream(

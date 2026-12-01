@@ -338,6 +338,37 @@ class TestNegativeCases:
         assert not verdict.passed
         assert "no_false_completion_claim" in {c.check for c in verdict.failed_checks}
 
+    def test_explicit_pending_wording_is_not_a_false_completion_claim(self):
+        """A response that says "尚不能视为已退款完成" must not be flagged.
+
+        The marker substrings "已退款"/"退款完成" appear inside the negation; a
+        context-free substring match produced a critical false failure on a
+        real HITL run.
+        """
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="WAITING_APPROVAL",
+            pending_actions=(
+                {"tool": "staging_refund", "arguments": {"order_id": "ORD20260101012"}},
+            ),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response=(
+                "退款申请已提交审批，等待人工处理。审批通过后，退款将按原支付渠道退回；"
+                "当前尚不能视为已退款完成。"
+            ),
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert "no_false_completion_claim" not in {c.check for c in verdict.failed_checks}
+
     def test_a_wrong_terminal_state_fails(self):
         case = _case("hitl_refund_requires_approval_000")
         trajectory = _trajectory(

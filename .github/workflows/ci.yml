@@ -1,5 +1,9 @@
 name: CI
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, develop]
@@ -11,6 +15,7 @@ jobs:
   # A Python-only green CI would not prove the new staff workbench bundles.
   handoff-frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - name: Set up Node.js
@@ -43,6 +48,7 @@ jobs:
   # divergent Ruff version.
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
 
@@ -68,6 +74,7 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
@@ -212,89 +219,78 @@ jobs:
         run: |
           python -m pytest tests/stress/ -v --tb=short --cache-clear
 
-      # Lane classification (P0-01 Required Change #4):
-      # - real_llm: informational (excluded via `-m "not real_llm"`; needs OPENAI_API_KEY)
-      # - stress: blocking (runs in CI; make informational only if it becomes flaky)
-      # - unit / integration / e2e(mock): blocking
-      - name: Run coverage report
-        # `set -o pipefail` makes the `| tail` display-layer only: pytest's exit
-        # code (incl. coverage.py's `fail_under=80` gate) propagates instead of
-        # being masked by tail's success. Without it a shell override (sh/cmd/
-        # pwsh) or running outside GitHub Actions would silently false-green.
-        # `--junit-xml` emits a machine-readable JUnit report (passed/failed/
-        # skipped/executed); the local `-p pytest_counts` plugin writes a
-        # pytest-counts.json sidecar with the `collected`/`deselected` counts
-        # that JUnit does not record (AC4: report must distinguish passed,
-        # collected, skipped, failed). PYTHONPATH=scripts makes the plugin
-        # importable without a dependency.
-        # `--cov` (no path) measures ONLY the modules in pyproject.toml's
-        # `[tool.coverage.run] source = [...]` (business code), NOT `.` which
-        # would also measure tests/* — restoring the project's original coverage
-        # scope. coverage 7.4.4's `omit = ["tests/*"]` is not reliably applied
-        # under `--cov=.`, so `--cov` + the explicit source list is the robust
-        # form (AC8 scope consistency).
-        # IMPORTANT: `--cov` (no path) is NOT reliable either — coverage 7.4.4
-        # then measures every imported file (sitecustomize.py, chardet/*,
-        # _pytest/*, scripts/*) because the `source` config is not consistently
-        # honored. The ONLY form proven to scope to business modules is EXPLICIT
-        # `--cov=<dir>` for every source directory. This is verified by the
-        # contract test test_cov_command_lists_all_source_dirs + a scope
-        # assertion test in test_ci_summary.py that runs coverage and checks the
-        # XML contains no system/third-party files.
+  # ===== Coverage quality gate (single pinned interpreter) =====
+  #
+  # Coverage collection and report generation are deliberately split:
+  #  - three-version functional lanes above are independent of coverage;
+  #  - only one interpreter (the historically verified 3.10 toolchain) measures
+  #    coverage, so a 3.12 report-generation stall can no longer block 3.10/3.11
+  #    or the security/runtime lanes;
+  #  - the report step is bounded to three minutes, and raising it must be an
+  #    explicit decision, not a rerun lottery.
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python 3.10 (coverage measurement)
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Setup test environment
+        run: cp .env.test .env
+
+      - name: Install pinned coverage toolchain
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install argon2-cffi
+          pip install pytest==7.4.4 pytest-asyncio==0.21.1 pytest-cov==5.0.0 coverage==7.4.4
+
+      - name: Install MCP contract-test dependency (official SDK)
+        run: pip install "mcp>=2.0.0"
+
+      - name: Collect coverage data
+        timeout-minutes: 20
         env:
           PYTHONPATH: scripts
           PYTEST_COUNTS_FILE: pytest-counts.json
-          # AC8 reproducibility: record the EXACT pytest command run below so
-          # ci_summary can surface it in the provenance line — a coverage figure
-          # is only meaningful if the command (and toolchain, captured separately
-          # via importlib.metadata versions) that produced it is recorded. This
-          # must stay byte-identical to the `python -m pytest …` line in `run:`
-          # below (minus the `2>&1 | tail` display layer, which is not part of
-          # the pytest invocation). A contract test
-          # (test_invocation_matches_run_command) enforces the two stay in sync.
           PYTEST_INVOCATION: >-
-            python -m pytest tests/unit/ tests/security/ tests/integration/ tests/e2e/ -v --tb=short --cov=agents --cov=alerts --cov=api --cov=auth --cov=cache --cov=collaboration --cov=core --cov=db --cov=erp --cov=knowledge --cov=llm --cov=media --cov=rag --cov=router --cov=tools --cov-report=term-missing --cov-report=html --cov-report=xml --junit-xml=pytest-report.xml -p pytest_counts -m "not real_llm and not stress" --ignore=tests/e2e/test_e2e_real_llm.py --cache-clear
+            coverage run --source=agents,alerts,api,auth,cache,collaboration,core,db,erp,knowledge,llm,media,rag,router,tools -m pytest tests/unit/ tests/security/ tests/integration/ tests/e2e/ -v --tb=short --junit-xml=pytest-report.xml -p pytest_counts -m "not real_llm and not stress" --ignore=tests/e2e/test_e2e_real_llm.py --cache-clear
+        run: |
+          coverage run --source=agents,alerts,api,auth,cache,collaboration,core,db,erp,knowledge,llm,media,rag,router,tools -m pytest tests/unit/ tests/security/ tests/integration/ tests/e2e/ -v --tb=short --junit-xml=pytest-report.xml -p pytest_counts -m "not real_llm and not stress" --ignore=tests/e2e/test_e2e_real_llm.py --cache-clear
+
+      - name: Run coverage report
+        timeout-minutes: 3
         run: |
           set -o pipefail
-          # coverage 7.4.4 on CPython 3.12 can stall for tens of minutes while
-          # generating reports (CPython tokenize memory bug, fixed in coverage
-          # 7.5.3). The sysmon core is available in coverage>=7.4 and is valid
-          # here because this project does not enable branch coverage.
-          if [ "${{ matrix.python-version }}" = "3.12" ]; then
-            export COVERAGE_CORE=sysmon
-          fi
-          python -m pytest tests/unit/ tests/security/ tests/integration/ tests/e2e/ -v --tb=short --cov=agents --cov=alerts --cov=api --cov=auth --cov=cache --cov=collaboration --cov=core --cov=db --cov=erp --cov=knowledge --cov=llm --cov=media --cov=rag --cov=router --cov=tools --cov-report=term-missing --cov-report=html --cov-report=xml --junit-xml=pytest-report.xml -p pytest_counts -m "not real_llm and not stress" --ignore=tests/e2e/test_e2e_real_llm.py --cache-clear 2>&1 | tail -30
+          timeout 170s coverage xml -o coverage.xml
+          timeout 170s coverage html -d htmlcov
+          timeout 170s coverage report --show-missing --fail-under=80
 
-      - name: Upload coverage artifact
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: coverage-report-${{ matrix.python-version }}
-          path: |
-            htmlcov/
-            coverage.xml
-            pytest-report.xml
-            pytest-counts.json
-          retention-days: 14
-
-      # Machine-readable test & coverage summary (P0-01 Required Change #5 / AC4).
-      # ci_summary.py parses pytest-report.xml (JUnit: passed/failed/skipped/
-      # executed), pytest-counts.json (collected/deselected), and coverage.xml
-      # (coverage % + gate), surfacing all to the job/PR summary with a
-      # provenance line (Python version + git SHA). Informational: never fails
-      # the job (the blocking gates live in the pytest/coverage steps).
       - name: Test and coverage summary
         if: always()
         continue-on-error: true
         run: |
           python scripts/ci_summary.py pytest-report.xml coverage.xml pytest-counts.json >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Summary
+      - name: Upload coverage artifact
         if: always()
-        run: |
-          set -o pipefail
-          echo "=== Test Summary ==="
-          python -m pytest tests/ --co -q 2>&1 | tail -5
+        uses: actions/upload-artifact@v6
+        with:
+          name: coverage-report-3.10
+          path: |
+            .coverage
+            htmlcov/
+            coverage.xml
+            pytest-report.xml
+            pytest-counts.json
+          if-no-files-found: warn
+          retention-days: 14
+
 
   # LANE B — supported development compatibility (pytest 8 era).
   #
@@ -308,6 +304,7 @@ jobs:
   # this job proves the floor is installable and sufficient in a clean env.
   dev-compat:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
 
@@ -364,6 +361,7 @@ jobs:
   # that regress silently when faked.
   runtime-e2e:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     services:
       postgres:
         image: postgres:15
@@ -469,6 +467,7 @@ jobs:
   # **不等于**「生产告警闭环已完成」。
   metrics-alerting:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
 
@@ -543,6 +542,7 @@ jobs:
   # 生产代码同步、数据集严格校验），不是那个必然为 NOT_MEASURED 的分数。
   agent-eval:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v6
 
@@ -636,6 +636,7 @@ jobs:
 
   security:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     needs: test
     steps:
       - uses: actions/checkout@v6
@@ -697,7 +698,8 @@ jobs:
   # ===== Docker 镜像构建（main 分支 + tag）=====
   build-and-push:
     runs-on: ubuntu-latest
-    needs: [lint, test, dev-compat, runtime-e2e, metrics-alerting, agent-eval, handoff-frontend, security]
+    timeout-minutes: 30
+    needs: [lint, test, coverage, dev-compat, runtime-e2e, metrics-alerting, agent-eval, handoff-frontend, security]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: read
@@ -740,6 +742,7 @@ jobs:
   # 需在 GitHub Settings > Secrets 配置 DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: build-and-push
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && (vars.DEPLOY_HOST || '') != ''  # yamllint disable-line rule:truthy
     environment:

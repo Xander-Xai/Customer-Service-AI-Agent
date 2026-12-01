@@ -1,5 +1,7 @@
 # 当前事实入口 (Current State)
 
+last_verified: 2026-12-02
+
 > **2026-11-26 合并验收快照**：CI run [45800142625](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45800142625) 验收了包含 #88（`ad22a59c`）、#89（`31a11f91`）和 #87（merge `24ae5a16`）的 `main` 快照 `24ae5a16d94bb5050bccd1624f3bd9fadc2fe49a`：质量、安全、Runtime、三版本测试通过；镜像构建通过，部署 skipped。#87 最终 PR head CI [45786649665 attempt 3](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649665) 及 A2A SDK 互操作 [45786649767](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649767) 通过。此处是带日期的验收快照；后续 `main` HEAD 请用 `git rev-parse origin/main` 与实时 Actions 查询。标准 Compose 合成协议联调是工程/本地证据；真实 provider、批准企业目录、TLS/ERP 和生产验收仍未完成。见 [工业运行时治理](../architecture/industrial-runtime-admission.md)。
 
 > 本文件是当前 runtime 事实的唯一定位入口（Current entry point）。
@@ -51,13 +53,35 @@
   多轮 2/2，禁止工具/未授权/重复副作用均为 0，`overall_status=PASS`。证据
   `artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`（gitignored）。
   该结果属于已暴露回归集，不是独立盲测。
-- 仅 2 条 `multi_cancel_mid_turn_005/007` 失败：用例 `initial_state.orders=null`，
-  与“同首轮、期望提交退款审批”的 `hitl_refund_*` 语义冲突，列入 Owner 人工审核。
-  未修改冻结金标、未缩小分母。
+- `multi_cancel_mid_turn_005/007` 的真实缺陷已修复：新增审批终态 `WITHDRAWN`。
+  用户在新回合说“先别退了/不退了”时，`check_cache` 在新回合入口撤回该会话仍为
+  `PENDING` 的审批（只按订单过滤，不误伤其它审批）；迟到批准返回
+  `newly_decided=False`，永不执行；已批准/已执行的退款不被改写。关联的
+  `WAITING_APPROVAL` 耐久 run 在无其它待审批项时收敛为 `CANCELLED`。评测器终态
+  改为以**最后一回合**的 interrupt 为准，不再把已撤回的历史 interrupt 当成仍在等待。
+  使用同一 `D_minimax` profile 定向复测：005 与 007 均 `PASS`，业务完成 2/2，
+  禁止工具/未授权/重复副作用均 0。冻结金标与分母未修改。
+- 最终 frozen-50 回归（exact commit `89358da`，manifest 50 条，SHA-256
+  `42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`，
+  `D_minimax` 单次 `trials=1`）：路由 50/50、精确 37/41、工具选择 19/19、
+  工具执行 78/78、Schema 9/9、业务参数 35/35（8 条 excluded）、业务完成
+  49/50 = 0.980、多轮 2/2、禁止工具/未授权/重复副作用 0/0/0，`overall_status=PASS`。
+  唯一失败 `hitl_refund_requires_approval_004` 是该次模型输出畸形 tool-call 文本、
+  未提交退款审批；未产生未授权副作用，失败样本保留在分母。后续 `2e3c500`
+  仅修复持久化审批 resume 分支，不改变本轮多轮评测路径。
 - 隔离 Compose（真实 provider + 合成 fixture）验证：异步 Run → `SUCCEEDED`、
   幂等键、MCP 商品文档实际调用、A2A 售后委派、HITL `interrupt → approve →
   resume`（`approval_results.status=executed`）、人工工单
   `OPEN → CLAIMED → message → CLOSED`。
+- CI 已把三版本功能测试与 Coverage 解耦：3.10/3.11/3.12 只跑功能测试；
+  Coverage 在单独的 3.10 job 内采集（`coverage run`）并分步生成报告，
+  报告步骤 3 分钟超时，不再因 3.12 报告生成卡住而阻塞 security/runtime/frontend。
+- 正式评测前新增轻量 preflight（`make eval-preflight`）：provider/model/base URL
+  匹配、代理、真实 chat + function calling、凭据隔离、数据集与人工 manifest 数量。
+  frozen 选择只认
+  [`agent-eval-v2-phase1-review-60.csv`](../evaluation/agent-eval-v2-phase1-review-60.csv)
+  的 50 条；逐条写 `.partial.jsonl`，`--resume` 仅在代码/数据/manifest/模型/provider
+  一致时恢复。该 preflight 证明环境可用，不产生业务得分。
 - 真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、生产容量与多副本长期稳定性仍未验证；
   Issues #25/#31/#33/#46/#49/#75/#86 仍作为外部/生产验收事项保留。
 
@@ -271,11 +295,14 @@
   不是正式业务指标。
 - 正式 frozen-test / pass^1 / pass^3 / 模型对照与消融仍为 `NOT_MEASURED`；L4 Judge
   calibration 也未完成。V1 scripted 指标仍保持独立，不与 V2 合并。
-- **模型能力预检入口已实现并实测**：`make eval-preflight`
-  （`scripts/probe_model_capabilities.py`）对每个模型逐项实测鉴权 / chat /
-  stream / function calling / 多轮 tool message / structured output / 图片 /
-  `reasoning_content` / embedding 维度 / reranker 格式 / usage / 错误语义；
-  不支持的能力记 `UNSUPPORTED`，不假设全部支持。缺凭据或缺显式授权 → 零外网
+- **轻量环境预检**：`make eval-preflight`（`scripts/eval_preflight.py`）在正式
+  评测前检查 Python/依赖、SHA、provider/model/base URL 匹配、凭据隔离、代理、
+  一次真实 chat + function calling、可选 PG/Redis/Qdrant，以及数据集/人工 manifest
+  数量；失败即阻断，不启动正式批次。逐模型能力矩阵改由
+  `make eval-preflight-capabilities`（`scripts/probe_model_capabilities.py`）执行，
+  对每个模型实测鉴权 / chat / stream / function calling / 多轮 tool message /
+  structured output / 图片 / `reasoning_content` / embedding 维度 / reranker /
+  usage / 错误语义；不支持的能力记 `UNSUPPORTED`。缺凭据或缺显式授权 → 零外网
   请求 + `NOT_MEASURED` artifact。
 - **正式门禁契约已冻结**（见
   [agent-evaluation.md](agent-evaluation.md) §8.5），**不得事后调低**。其中

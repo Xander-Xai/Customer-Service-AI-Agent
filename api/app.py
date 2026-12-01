@@ -153,8 +153,16 @@ async def _run_graph(
     from core.concurrency.fast_path_admission import execute_admitted
     from core.industrial import industrial_enabled
 
-    def operation():
-        return _run_graph_inner(session_id, query, stream_callback, multimodal_content, user_id)
+    async def operation():
+        from runtime.context import reset_run_context, set_run_context
+
+        tokens = set_run_context(None, session_id, user_id=user_id)
+        try:
+            return await _run_graph_inner(
+                session_id, query, stream_callback, multimodal_content, user_id
+            )
+        finally:
+            reset_run_context(tokens)
 
     if industrial_enabled():
         return await execute_admitted(user_id, operation)
@@ -175,28 +183,16 @@ async def _run_graph_inner(
 
     start = time.time()
 
-    state = {
-        "session_id": session_id,
-        "episode_run_id": None,
-        "episode_completed_run_id": None,
-        "user_id": user_id,
-        "current_agent": "",
-        "customer_query": query,
-        "query_type": "",
-        "response": "",
-        "complexity": 0,
-        "fast_path": True,
-        "collaboration_mode": "",
-        "cached": False,
-        "agents_used": [],
-        "resolution_status": "",
-        "trace_id": get_trace_id(),
-    }
-    if multimodal_content:
-        state["multimodal_content"] = multimodal_content
-        state["has_multimodal"] = True
-    if user_id:
-        state["user_id"] = user_id
+    from core.state import build_initial_state
+
+    state = build_initial_state(
+        session_id=session_id,
+        customer_query=query,
+        user_id=user_id,
+        multimodal_content=multimodal_content,
+        episode_run_id=None,
+        trace_id=get_trace_id(),
+    )
 
     # v5.2: 传递 thread_id config 以支持 checkpointer 断点续传
     # 无 checkpointer 时 config 被忽略，保持向后兼容

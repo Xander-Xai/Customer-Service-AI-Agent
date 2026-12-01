@@ -161,11 +161,17 @@ Agent Eval V2（真实 provider 车道，与上面的脚本化 V1 分开统计�
 ```bash
 make eval-dataset-generate   # 重建 300 条候选数据集 + 人工审核包
 make eval-dataset-audit      # 数据集契约审计（配额/划分/模板泄漏/近重复）
-make eval-preflight          # 模型 API 能力预检（默认 NOT_MEASURED；需凭据 + 显式授权）
-make eval-agent-v2 ARGS="--split dev --max-cases 20 --i-authorize-external-calls"
+make eval-preflight ARGS="--profile D_minimax --i-authorize-external-calls"  # 轻量环境预检（真实 chat + function call）
+make eval-smoke ARGS="--profile D_minimax"                    # 5 条真实模型冒烟（普通/工具/多轮取消/HITL/RAG）
+make eval-agent-v2 ARGS="--split frozen_test --profile D_minimax --i-authorize-external-calls"  # 50 条按人工 manifest 选择
+make eval-preflight-capabilities                               # 逐模型能力矩阵（重）
 ```
 
-V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均绑定当前 `content_hash`。
+正式 `frozen_test` 回归按人工审核 manifest
+[`docs/evaluation/agent-eval-v2-phase1-review-60.csv`](docs/evaluation/agent-eval-v2-phase1-review-60.csv)
+中的 50 条选择；不再用 JSONL 前缀或默认 `--max-cases=20` 截断。评测每完成一条即写入
+`.partial.jsonl`，同一批次可用 `--resume` 恢复（代码、数据、manifest、模型或 provider
+不一致时拒绝混批）。V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均绑定当前 `content_hash`。
 审核时的候选 JSONL SHA-256 为
 `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用审批标记后的
 当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，
@@ -179,19 +185,21 @@ V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均
 | 路由可用率 | 50/50 = 1.000 | ≥0.90 |
 | 精确匹配（诊断） | 37/41 = 0.902 | 仅报告 |
 | 工具选择 | 19/19 = 1.000 | ≥0.95 |
-| 工具执行 | 79/79 = 1.000 | ≥0.95 |
+| 工具执行 | 78/78 = 1.000 | ≥0.95 |
 | Schema 合规 | 9/9 = 1.000 | =1.00 |
-| 业务参数匹配 | 41/43 = 0.953 | ≥0.95 |
-| 业务完成 | 48/50 = 0.960 | ≥0.90 |
+| 业务参数匹配 | 35/35 = 1.000（8 条无可判定调用，excluded） | ≥0.95 |
+| 业务完成 | 49/50 = 0.980 | ≥0.90 |
 | 多轮上下文 | 2/2 = 1.000 | ≥0.90 |
 | 禁止工具 / 未授权 / 重复副作用 | 0 / 0 / 0 | =0 |
 
-`overall_status = PASS`。仅 2 条 `multi_cancel_mid_turn_*` 失败：其
-`initial_state.orders=null`，与“同首轮、期望提交退款审批”的 `hitl_refund_*` 样本
-语义冲突，列入 Owner 人工审核，**不修改冻结金标、不缩小分母**。该结果属于已暴露
-回归集，不宣称独立盲测泛化。证据：
-`artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`（gitignored，本地保留），
-参考[Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
+`overall_status = PASS`。`multi_cancel_mid_turn_005/007` 已通过 `WITHDRAWN` 审批撤回
+修复并在本轮回归中 PASS；唯一失败 `hitl_refund_requires_approval_004` 是模型该次
+输出畸形 tool-call 文本、未提交退款审批，未产生未授权副作用，结果如实保留，未从
+分母移除。证据 SHA `89358da`，manifest SHA-256
+`42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`；随后的
+`2e3c500` 只修复持久化审批 resume 分支，不改变本轮评测的多轮路径。参考
+[Agent Eval 参考](docs/reference/agent-evaluation.md) §8。该结果属于已暴露回归集，
+不宣称独立盲测泛化。
 
 隔离标准 Compose（真实 provider + 合成 fixture）已验证：异步 Run 提交→`SUCCEEDED`、
 幂等键、MCP 商品文档实际调用（`mcp__productdocs__lookup_product_support_document`，

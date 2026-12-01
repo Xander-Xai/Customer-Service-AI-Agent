@@ -1,0 +1,36 @@
+# ENGINEERING_PROFILE.yaml — project-owned governance profile.
+# Generated to make the repository's declared engineering obligations explicit;
+# edit only alongside the documents and CI gates it describes.
+ownership:
+  current_owner: Xander-Xai/Customer-Service-AI-Agent
+  governance_reference: X-SuperPlay-Dev-Workbench (advisory selection only; not a runtime dependency)
+  runtime: customer-service-ai-agent 6.3
+project:
+  name: Customer-Service-AI-Agent
+  tier: B
+  task: refactor
+  mode: existing
+  profiles: [backend, web, ai-agent, cli]
+  classification_gap: >-
+    Python FastAPI + LangGraph service with a Vite handoff UI and operational
+    CLIs. Mapped to the closest existing profiles; no separate mobile or
+    mini-program deliverable is shipped from this repository.
+lifecycle:
+  spec_required: required
+  plan_required: required
+  adr_required: conditional
+  review_required: required
+quality:
+  unit_tests: required
+  integration_tests: required
+  e2e: required
+  evals: required
+security:
+  secret_scan: required
+  review: required
+  dependency_audit: required
+operations:
+  observability: recommended
+  rollback_plan: required
+  backup: recommended
+exceptions: []

@@ -40,6 +40,8 @@ from __future__ import annotations
 import argparse
 import asyncio
 import copy
+import csv
+import hashlib
 import json
 import os
 import sys
@@ -54,6 +56,22 @@ from typing import Any
 _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
+
+#: Human-approved frozen manifest. The formal frozen regression must select
+#: exactly these ids; truncating the JSONL or relying on ``--max-cases`` is not
+#: equivalent (it can silently change the denominator).
+DEFAULT_FROZEN_MANIFEST = (
+    _PROJECT_ROOT / "docs" / "evaluation" / "agent-eval-v2-phase1-review-60.csv"
+)
+_FROZEN_GROUPS = {"frozen", "frozen_test"}
+
+#: A profile whose provider is not the repository default must not silently
+#: inherit the default host. The prior failure mode was a MiniMax model name
+#: being sent to api.siliconflow.cn, producing a 401/timeout that looked like a
+#: model failure.
+PROFILE_DEFAULT_BASE_URL: dict[str, str] = {
+    "D_minimax": "https://api.minimaxi.com/v1",
+}
 
 from evaluation.agent_eval.provider_env import load_provider_env  # noqa: E402
 from evaluation.agent_eval.v2_cases import (  # noqa: E402
@@ -70,7 +88,7 @@ from evaluation.agent_eval.v2_metrics import (  # noqa: E402
     overall_status,
     ratio_metric,
 )
-from evaluation.agent_eval.v2_oracle import BusinessOracle  # noqa: E402
+from evaluation.agent_eval.v2_oracle import BusinessOracle, OracleVerdict  # noqa: E402
 from evaluation.agent_eval.v2_trajectory import (  # noqa: E402
     ToolCallRecord,
     Trajectory,
@@ -416,12 +434,13 @@ class V2Harness:
         turn_records: list[dict[str, Any]] = []
         final_turn_agents_used: tuple[str, ...] = ()
         interrupts: list[Any] = []
+        final_turn_interrupts: list[Any] = []
         error: str | None = None
         error_traceback: str | None = None
         warnings: list[str] = []
 
         token_cb = set_stream_callback(_collector)
-        run_tokens = set_run_context(run_id, thread_id)
+        run_tokens = set_run_context(run_id, thread_id, user_id=principal)
         started = time.perf_counter()
         try:
             from evaluation.agent_eval.v2_tool_schema import validate_schema_contract
@@ -431,10 +450,11 @@ class V2Harness:
             with collect_usage() as usage:
                 for turn_index, turn in enumerate(case.conversation_turns):
                     turn_run_id = f"{run_id}-turn{turn_index}"
-                    turn_tokens = set_run_context(turn_run_id, thread_id)
+                    turn_tokens = set_run_context(turn_run_id, thread_id, user_id=principal)
                     turn_observed: dict[str, Any] = {}
                     turn_nodes: list[str] = []
                     interrupt_start = len(interrupts)
+                    turn_interrupts: list[Any] = []
                     try:
                         stream = self.container.graph_app.astream(
                             {
@@ -458,6 +478,7 @@ class V2Harness:
                             for node, value in update.items():
                                 if node == "__interrupt__":
                                     interrupts.append(value)
+                                    turn_interrupts.append(value)
                                     continue
                                 nodes.append(node)
                                 turn_nodes.append(node)
@@ -466,6 +487,7 @@ class V2Harness:
                                     _merge_update(turn_observed, value)
                     finally:
                         reset_run_context(turn_tokens)
+                    final_turn_interrupts = turn_interrupts
                     final_turn_agents_used = tuple(
                         str(agent) for agent in (turn_observed.get("agents_used") or ())
                     )
@@ -573,7 +595,11 @@ class V2Harness:
             thread_id=thread_id, keys=tuple(sorted(sql_fact_keys))
         )
 
-        terminal_state = _terminal_state(observed, pending_actions, interrupts)
+        # The trial's terminal state is the **final turn's** state. An interrupt
+        # from an earlier turn that the user later withdrew is historical
+        # evidence, not a live wait; treating it as live would mark a completed
+        # cancellation as still WAITING_APPROVAL.
+        terminal_state = _terminal_state(observed, pending_actions, final_turn_interrupts)
         state_after = snapshot_state(observed)
 
         return Trajectory(
@@ -921,13 +947,22 @@ def _aggregate(
             if not matching_calls:
                 business_argument_excluded += 1
                 continue
-            for observation in matching_calls:
-                business_argument_observed += 1
-                if all(
+            # Score the reviewed business call, not every auxiliary ERP read.
+            # A domain agent may issue additional reads for context (for
+            # example an order lookup by customer id while the reviewed call is
+            # by order id); those must not turn one correct call into a
+            # mismatch. The check is still strict: at least one observed call
+            # for the tool must contain every expected argument, otherwise this
+            # reviewed call is a mismatch.
+            business_argument_observed += 1
+            if any(
+                all(
                     observation["arguments"].get(key) == value
                     for key, value in expected_arguments.items()
-                ):
-                    business_argument_matches += 1
+                )
+                for observation in matching_calls
+            ):
+                business_argument_matches += 1
         if verdict is not None:
             business_denominator += 1
             if verdict.passed:
@@ -1104,6 +1139,95 @@ def _repeatability_metrics(
     return metrics, summary
 
 
+def _manifest_ids(path: Path) -> list[str]:
+    """Read reviewed frozen case ids from the human review manifest.
+
+    The manifest uses ``group`` = ``frozen`` for the 50 formal cases. A missing
+    manifest is a hard error: using a JSONL prefix would silently change the
+    measured denominator.
+    """
+    if not path.exists():
+        raise SystemExit(f"frozen manifest not found: {path}")
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    ids = [
+        str(row.get("case_id") or "").strip()
+        for row in rows
+        if str(row.get("group") or "").strip() in _FROZEN_GROUPS
+    ]
+    ids = [case_id for case_id in ids if case_id]
+    if not ids:
+        raise SystemExit(f"frozen manifest has no frozen cases: {path}")
+    if len(set(ids)) != len(ids):
+        raise SystemExit(f"frozen manifest contains duplicate case ids: {path}")
+    return ids
+
+
+def _batch_fingerprint(
+    *,
+    dataset_hash: str,
+    manifest_hash: str | None,
+    profile: str,
+    provider_host: str,
+    trials: int,
+) -> dict[str, Any]:
+    """Identity of one logical evaluation batch.
+
+    A checkpoint may only be resumed when code, dataset, manifest, model
+    profile, provider host and trial count are identical. Mixing incompatible
+    rows would produce an artifact that no one can defend.
+    """
+    try:
+        from core.code_provenance import collect_code_provenance
+
+        provenance = collect_code_provenance(_PROJECT_ROOT).to_dict()
+        code = {
+            "commit_sha": provenance.get("commit_sha"),
+            "dirty": provenance.get("dirty"),
+            "tracked_diff_sha256": provenance.get("tracked_diff_sha256"),
+            "untracked_source_sha256": provenance.get("untracked_source_sha256"),
+            "tool_versions": provenance.get("tool_versions"),
+        }
+    except Exception:
+        code = {"commit_sha": _git_sha(), "dirty": _git_dirty()}
+    return {
+        "schema_version": EVIDENCE_SCHEMA_VERSION,
+        "dataset_hash": dataset_hash,
+        "manifest_hash": manifest_hash,
+        "profile": profile,
+        "provider_host": provider_host,
+        "trials": int(trials),
+        "code": code,
+    }
+
+
+def _read_checkpoint(
+    path: Path, expected: dict[str, Any]
+) -> tuple[list[dict[str, Any]], set[tuple[str, int]]]:
+    if not path.exists():
+        return [], set()
+    rows: list[dict[str, Any]] = []
+    completed: set[tuple[str, int]] = set()
+    with path.open(encoding="utf-8") as handle:
+        first = handle.readline()
+        if not first.strip():
+            return [], set()
+        meta_line = json.loads(first)
+        recorded = meta_line.get("_batch")
+        if recorded != expected:
+            raise SystemExit(
+                "refusing to resume: checkpoint fingerprint does not match this "
+                f"run\n  checkpoint: {recorded}\n  current   : {expected}"
+            )
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            rows.append(row)
+            completed.add((str(row.get("case_id")), int(row.get("trial") or 1)))
+    return rows, completed
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Agent Eval V2 — real-provider evaluation lane (explicitly opt-in)."
@@ -1113,9 +1237,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--split", default="dev", choices=("dev", "validation", "frozen_test"))
     parser.add_argument("--case", action="append", default=None, help="restrict to these case ids")
+    parser.add_argument(
+        "--manifest",
+        default=str(DEFAULT_FROZEN_MANIFEST),
+        help="human-approved frozen manifest (used for --split frozen_test)",
+    )
     parser.add_argument("--profile", default="A_baseline", choices=sorted(MODEL_PROFILES))
     parser.add_argument("--base-url", default=None)
-    parser.add_argument("--max-cases", type=int, default=20)
+    parser.add_argument("--max-cases", type=int, default=None)
     parser.add_argument("--max-total-tokens", type=int, default=None)
     parser.add_argument("--max-tokens-per-request", type=int, default=1024)
     parser.add_argument("--max-seconds", type=float, default=1800.0)
@@ -1126,6 +1255,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="call Xing4.1-Preview for uncalibrated semantic diagnostics",
     )
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--resume",
+        action="store_true",
+        help="resume the same logical batch from its .partial.jsonl checkpoint",
+    )
     parser.add_argument(
         "--i-authorize-external-calls",
         action="store_true",
@@ -1147,6 +1281,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     base_url = (
         args.base_url
         or env.get("AGENT_EVAL_REAL_PROVIDER_BASE_URL")
+        or PROFILE_DEFAULT_BASE_URL.get(args.profile)
         or "https://api.siliconflow.cn/v1"
     ).strip()
     profile = MODEL_PROFILES[args.profile]
@@ -1154,15 +1289,61 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     dataset = load_v2_dataset(args.dataset)
     cases = [case for case in dataset.cases if case.split == args.split]
+    manifest_path: Path | None = None
+    manifest_hash: str | None = None
+    manifest_count = 0
     if args.case:
         wanted = set(args.case)
         cases = [case for case in cases if case.case_id in wanted]
-    cases = cases[: max(0, args.max_cases)]
+        missing = sorted(wanted - {case.case_id for case in cases})
+        if missing:
+            raise SystemExit(f"requested case(s) not found in split {args.split}: {missing}")
+        if args.max_cases is not None and args.max_cases < len(cases):
+            raise SystemExit(
+                f"--max-cases={args.max_cases} would truncate {len(cases)} explicitly "
+                "requested case(s); raise it or pass fewer --case values"
+            )
+    elif args.split == "frozen_test":
+        # Formal frozen selection comes from the human-approved manifest, never
+        # from a JSONL prefix or the old --max-cases=20 default.
+        manifest_path = Path(args.manifest)
+        ids = _manifest_ids(manifest_path)
+        manifest_count = len(ids)
+        available = {case.case_id for case in cases}
+        missing = sorted(set(ids) - available)
+        if missing:
+            raise SystemExit(
+                f"frozen manifest lists {len(missing)} case(s) absent from the dataset: {missing}"
+            )
+        wanted = set(ids)
+        cases = [case for case in cases if case.case_id in wanted]
+        if len(cases) != manifest_count:
+            raise SystemExit(
+                f"frozen manifest expects {manifest_count} case(s), selected {len(cases)}"
+            )
+        if args.max_cases is not None and args.max_cases < manifest_count:
+            raise SystemExit(
+                f"--max-cases={args.max_cases} would truncate the frozen manifest "
+                f"({manifest_count} case(s)); do not silently shrink the formal denominator"
+            )
+        manifest_hash = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    else:
+        limit = 20 if args.max_cases is None else args.max_cases
+        cases = cases[: max(0, limit)]
 
     out_path = Path(
         args.out
         or f"artifacts/eval/agent-eval-v2/{args.split}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}/report.json"
     )
+
+    fingerprint = _batch_fingerprint(
+        dataset_hash=dataset.dataset_hash,
+        manifest_hash=manifest_hash,
+        profile=args.profile,
+        provider_host=base_url.split("://")[-1].split("/")[0],
+        trials=args.trials,
+    )
+    checkpoint_path = out_path.with_suffix(".partial.jsonl")
 
     print("Agent Eval V2 — plan")
     print(
@@ -1176,7 +1357,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if loaded:
         print(f"  loaded from    : secrets/provider.env ({len(loaded)} variable(s))")
     print(f"  authorized     : {authorized}")
-    print(f"  case budget    : {args.max_cases}; trials per case: {args.trials}")
+    print(f"  case budget    : {len(cases)} selected; trials per case: {args.trials}")
+    if manifest_path is not None:
+        print(f"  manifest       : {manifest_path} ({manifest_count} frozen case(s))")
+        print(f"  manifest sha256: {manifest_hash}")
     print(f"  semantic judge : {'enabled (uncalibrated diagnostic)' if args.judge else 'disabled'}")
     print(f"  token budget   : {args.max_total_tokens or 'not enforced'}")
     print(f"  max tokens/request: {args.max_tokens_per_request}")
@@ -1228,12 +1412,37 @@ def main(argv: Sequence[str] | None = None) -> int:
         judge = XingJudge(api_key=str(api_key), base_url=base_url) if args.judge else None
         results: list[tuple[V2Case, Trajectory, Any]] = []
         rows: list[dict[str, Any]] = []
+        completed: set[tuple[str, int]] = set()
+        resumed_trials = 0
+        if args.resume:
+            resumed_rows, completed = _read_checkpoint(checkpoint_path, fingerprint)
+            by_id = {case.case_id: case for case in cases}
+            for row in resumed_rows:
+                case = by_id.get(str(row.get("case_id")))
+                if case is None:
+                    raise SystemExit(
+                        f"checkpoint contains case {row.get('case_id')!r} outside the "
+                        "selected manifest; refusing to mix batches"
+                    )
+                trajectory = Trajectory.from_dict(row["trajectory"])
+                verdict = OracleVerdict.from_dict(row["verdict"])
+                results.append((case, trajectory, verdict))
+                rows.append(row)
+            resumed_trials = len(resumed_rows)
+        checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
+        checkpoint_mode = "a" if args.resume and checkpoint_path.exists() else "w"
+        checkpoint_handle = checkpoint_path.open(checkpoint_mode, encoding="utf-8")
+        if checkpoint_mode == "w":
+            checkpoint_handle.write(json.dumps({"_batch": fingerprint}, ensure_ascii=False) + "\n")
+            checkpoint_handle.flush()
         budget_stop: str | None = None
         spent_tokens = 0
         started = time.perf_counter()
         try:
             for case in cases:
                 for trial in range(1, args.trials + 1):
+                    if (case.case_id, trial) in completed:
+                        continue
                     if time.perf_counter() - started > args.max_seconds:
                         budget_stop = "time_budget_exhausted"
                         break
@@ -1307,6 +1516,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                             "judge": judge_payload,
                         }
                     )
+                    checkpoint_handle.write(
+                        json.dumps(rows[-1], ensure_ascii=False, default=str) + "\n"
+                    )
+                    checkpoint_handle.flush()
                     print(
                         f"  {case.case_id} t{trial}: "
                         f"{'PASS' if verdict.passed else 'FAIL'} "
@@ -1323,6 +1536,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 if budget_stop:
                     break
         finally:
+            checkpoint_handle.close()
             await harness.close()
         metrics = _aggregate(
             cases,
@@ -1365,6 +1579,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             "candidate_diagnostic_metrics": [metric.to_dict() for metric in candidate_diagnostics],
             "human_confirmed_cases_selected": sum(1 for case in cases if case.is_human_confirmed),
             "budget_stop": budget_stop,
+            "checkpoint_path": str(checkpoint_path),
+            "resumed_trials": resumed_trials,
             "tokens_spent": spent_tokens,
             "token_budget_note": (
                 "per-request completion tokens capped; total usage stop is checked between trials; "
@@ -1401,6 +1617,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "git_dirty": _git_dirty(),
         "dataset_path": str(args.dataset),
         "dataset_hash": dataset.dataset_hash,
+        "manifest_path": str(manifest_path) if manifest_path is not None else None,
+        "manifest_sha256": manifest_hash,
+        "manifest_cases": manifest_count,
         "cases_selected": len(cases),
         "cases_executed": len(rows),
         "planned_trials": len(cases) * args.trials,

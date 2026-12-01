@@ -27,6 +27,7 @@ from core.hitl.approval_service import (
     STATUS_EXPIRED,
     STATUS_PENDING,
     STATUS_REJECTED,
+    STATUS_WITHDRAWN,
     ApprovalExpired,
     ApprovalNotFound,
     ApprovalService,
@@ -150,6 +151,61 @@ class TestSeparationOfDuties:
                     decision=decision,
                     **extra,
                 )
+
+
+class TestWithdrawal:
+    """发起人撤回：只失效 PENDING，绝不改写已决策或已执行的业务事实。"""
+
+    def test_withdraw_pending_for_thread(self, svc):
+        rec = _create(svc, thread_id="thread-cancel")
+        withdrawn = svc.withdraw_pending_for_thread(
+            thread_id="thread-cancel", reason="先别退了", withdrawn_by="customer-1"
+        )
+        assert [r["approval_id"] for r in withdrawn] == [rec["approval_id"]]
+        assert withdrawn[0]["status"] == STATUS_WITHDRAWN
+        assert svc.get(rec["approval_id"])["status"] == STATUS_WITHDRAWN
+
+    def test_withdrawn_approval_can_never_be_approved(self, svc):
+        rec = _create(svc, thread_id="thread-cancel-2")
+        svc.withdraw_pending_for_thread(
+            thread_id="thread-cancel-2", reason="不退了", withdrawn_by="customer-1"
+        )
+        updated, newly = svc.decide(
+            rec["approval_id"], reviewer_id="supervisor-1", decision=DECISION_APPROVE
+        )
+        assert newly is False
+        assert updated["status"] == STATUS_WITHDRAWN
+        assert svc.consume_resume("run-1") is None
+
+    def test_withdraw_only_matching_order(self, svc):
+        first = _create(svc, thread_id="thread-cancel-3", proposal={"order_id": "O-A"})
+        second = _create(
+            svc,
+            thread_id="thread-cancel-3",
+            proposal={"order_id": "O-B"},
+            action="staging_order_change",
+        )
+        withdrawn = svc.withdraw_pending_for_thread(
+            thread_id="thread-cancel-3", reason="取消退款", order_id="O-A"
+        )
+        assert [r["approval_id"] for r in withdrawn] == [first["approval_id"]]
+        assert svc.get(second["approval_id"])["status"] == STATUS_PENDING
+
+    def test_already_decided_approval_is_not_withdrawn(self, svc):
+        rec = _create(svc, thread_id="thread-cancel-4")
+        svc.decide(rec["approval_id"], reviewer_id="sup", decision=DECISION_APPROVE)
+        withdrawn = svc.withdraw_pending_for_thread(
+            thread_id="thread-cancel-4", reason="不退了", withdrawn_by="customer-1"
+        )
+        assert withdrawn == []
+        assert svc.get(rec["approval_id"])["status"] == STATUS_APPROVED
+
+    def test_withdraw_is_idempotent(self, svc):
+        _create(svc, thread_id="thread-cancel-5")
+        first = svc.withdraw_pending_for_thread(thread_id="thread-cancel-5", reason="不退了")
+        second = svc.withdraw_pending_for_thread(thread_id="thread-cancel-5", reason="不退了")
+        assert len(first) == 1
+        assert second == []
 
 
 class TestDecisions:
