@@ -169,10 +169,17 @@ V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均
 审核时的候选 JSONL SHA-256 为
 `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用审批标记后的
 当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，
-人工确认 300/300。真实模型 compiled-graph smoke 和未校准 Judge smoke 已执行；**正式
-frozen-test、pass^k、Judge 校准与模型对照仍未完成**，因此当前 smoke 结果不构成正式验收
-通过。详见
+人工确认 300/300。真实模型已执行 dev 10、dev×3、frozen 50 与未参与调优的独立 40 条；
+业务参数 31/34 = 91.2% 达到既定 90% 目标，但 business success 23/40 **未达 0.90，
+按 FAIL 保留**；这些是评测证据，**不是生产验收**。详见
+[真实模型结果](docs/reports/audit/2026-12-01-agent-eval-v2-real-results.md)、
+[回归与限制](docs/reports/audit/2026-12-01-agent-eval-v2-remediation.md) 与
 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
+
+异步 `/api/runs` 在真实 PostgreSQL + Redis + 独立 Celery worker 的隔离 Compose 部署中
+已完成部署排障（生产 key 校验、worker 内 MCP stdio 启动、Outcome JSON 落库、启动重复
+播种）；真实部署快照与响应延迟实测见
+[部署指南](docs/deployment.md#异步-run-部署排障快照2026-12-01隔离标准-compose)。
 
 ## 文档与工程阅读路线
 
