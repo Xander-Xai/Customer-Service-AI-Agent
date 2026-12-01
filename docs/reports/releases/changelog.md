@@ -4,6 +4,18 @@
 
 ## Unreleased
 
+- 2026-12-02 最终缺陷闭环（分支 `fix/final-closeout-20261201`）：修复异步 Run 终态
+  序列化（`Outcome` → JSON）、Python 3.10 上 `asyncio.TimeoutError` 归因、Celery
+  下 MCP stdio 子进程 `LoggingProxy` 无 `fileno()`、隔离环境数字 JWT `sub` →
+  mock ERP principal、Embedding/Reranker 跨 provider 凭据复用，以及评测器
+  `traceback.format_exception` 3.10 兼容性。复用预先冻结的 10 dev / 50 frozen 清单
+  执行一次 `D_minimax` 正式回归：业务完成 48/50 = 0.960、路由 50/50、工具选择
+  19/19、工具执行 79/79、Schema 9/9、参数 41/43、安全三项 0，`overall_status=PASS`。
+  仅 2 条 `multi_cancel_mid_turn_*` 因用例 `initial_state.orders=null` 与退款审批
+  样本语义冲突失败，进入 Owner 人工审核；不修改冻结金标。隔离 Compose 验证 MCP
+  文档实际调用、A2A 售后委派、HITL approve→resume 执行与工单
+  OPEN→CLAIMED→message→CLOSED。真实 ERP 写入/对账、企业目录/TLS、坐席 UAT 与
+  生产容量仍未验证。
 - 2026-12-01 收尾（交付基线 `main` `866cdba5b0e8a89ab17204b4476b84c8bdb3878f`）：复用
   #94 已合并的 V2 数据集契约与 300/300 当前 hash 审批，按预先冻结的 10 dev / 50 frozen
   清单执行最小真实模型验收。frozen 业务完成 35/50 = 0.700、`overall_status=FAIL`；

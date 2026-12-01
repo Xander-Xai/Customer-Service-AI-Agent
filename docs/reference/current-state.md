@@ -37,6 +37,30 @@
 - Issues #25/#31/#33/#46/#49/#75/#86 均保持 OPEN：外部 ERP、坐席 UAT、人工金标、
   历史会话授权与生产验证不能用本地/CI 证据替代。
 
+## 2026-12-02 最终缺陷闭环（带日期，非动态事实）
+
+- 分支 `fix/final-closeout-20261201` 关闭本轮明确缺陷：异步 Run 提交终态时
+  `Outcome` 不可 JSON 序列化（此前 API 返回 202 但 run 永远到不了 `SUCCEEDED`）、
+  Python 3.10 上 `asyncio.TimeoutError` 被误判为普通异常、Celery 下 MCP stdio
+  子进程因 `sys.stderr` 是 `LoggingProxy`（无 `fileno()`）无法拉起、隔离环境数字
+  JWT `sub` 与 mock ERP principal 不匹配、Embedding/Reranker 跨 provider 复用
+  LLM key 导致 401、评测器超时证据路径的 3.10 不兼容。
+- 复用预先冻结的 10 dev / 50 frozen 清单（[CSV](../../evaluation/agent-eval-v2-phase1-review-60.csv)）
+  执行**一次** `D_minimax` 正式回归：路由 50/50、精确 37/41、工具选择 19/19、
+  工具执行 79/79、Schema 9/9、业务参数 41/43 = 0.953、业务完成 48/50 = 0.960、
+  多轮 2/2，禁止工具/未授权/重复副作用均为 0，`overall_status=PASS`。证据
+  `artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`（gitignored）。
+  该结果属于已暴露回归集，不是独立盲测。
+- 仅 2 条 `multi_cancel_mid_turn_005/007` 失败：用例 `initial_state.orders=null`，
+  与“同首轮、期望提交退款审批”的 `hitl_refund_*` 语义冲突，列入 Owner 人工审核。
+  未修改冻结金标、未缩小分母。
+- 隔离 Compose（真实 provider + 合成 fixture）验证：异步 Run → `SUCCEEDED`、
+  幂等键、MCP 商品文档实际调用、A2A 售后委派、HITL `interrupt → approve →
+  resume`（`approval_results.status=executed`）、人工工单
+  `OPEN → CLAIMED → message → CLOSED`。
+- 真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、生产容量与多副本长期稳定性仍未验证；
+  Issues #25/#31/#33/#46/#49/#75/#86 仍作为外部/生产验收事项保留。
+
 ## Runtime facts (generated)
 
 以下值由 `python3 scripts/project_facts.py` 在当前 checkout 动态生成（以命令当前输出为准，不绑定验证日期；`.env` 本地覆盖不改变此处的 runtime fallback facts）：
