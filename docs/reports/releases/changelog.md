@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+- 2026-12-01 收尾（交付基线 `main` `866cdba5b0e8a89ab17204b4476b84c8bdb3878f`）：复用
+  #94 已合并的 V2 数据集契约与 300/300 当前 hash 审批，按预先冻结的 10 dev / 50 frozen
+  清单执行最小真实模型验收。frozen 业务完成 35/50 = 0.700、`overall_status=FAIL`；
+  路由 50/50、工具选择 19/19、工具执行 78/78、参数 41/43、安全三项为 0。
+  证据见 [最小验收快照](../audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
+  隔离 Compose（真实 provider + 合成 fixture）验证异步 Run 终态、幂等键、工单创建与
+  A2A peer 就绪；MCP 业务回答、A2A 业务委派与 live 审批未通过，见
+  [核心业务冒烟快照](../audit/2026-12-01-isolated-compose-core-business-smoke.md)。
+  PR #95 因 `test (3.12)` coverage 步骤两轮卡住未合并（分支成果保留），PR #93 仍为
+  DRAFT 且必需检查未通过；七个外部验收 Issue 保持 OPEN。本轮不发布「已验收」版本。
 - Closeout verification on main `fb52d9c0cec9679c4299a786cc44c400e047cd0c` (2026-11-27): exact-SHA CI run [45847072624 attempt 4](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45847072624) passed all required Python 3.10/3.11/3.12, lint, dev-compat, security, Runtime E2E/worker-kill, metrics-alerting, Agent Eval and handoff frontend jobs. GHCR build-and-push succeeded with digest `sha256:73bda3f08211c811f727727cbe9942d4f5d5480a53630a43ac25494293947c18`; deploy was skipped. The initial attempt's Python 3.11 coverage job stalled; attempt 4 completed it successfully. This is source/CI/build evidence, not deployment or production acceptance.
 - Standard Compose protocol rollback smoke on the same SHA used an isolated local Docker project and synthetic fixtures. The protocol-config wrapper preserved explicit `MCP_ENABLED=false` / `A2A_AFTERSALES_ENABLED=false`, and the disabled A2A peer healthcheck became healthy; all temporary containers, networks, volumes and images were removed. No authorized provider was available, so provider-backed app readiness and normal graph-to-tool routing remain unverified.
 - Closeout review recorded evidence and remaining external prerequisites on Issues #86, #75, #49, #46, #33, #31 and #25. All seven remain open for provider/ERP, independently reviewed business data, staffed UAT, industrial admission or authorized legacy-session migration evidence.

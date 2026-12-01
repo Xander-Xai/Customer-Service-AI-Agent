@@ -10,6 +10,29 @@
 > 对外核查先查 [`main` 提交](https://github.com/Xander-Xai/Customer-Service-AI-Agent/commits/main/) · [Pull Requests](https://github.com/Xander-Xai/Customer-Service-AI-Agent/pulls) · [Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) · [Actions](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions?query=branch%3Amain) · [Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)，再以同一提交读取代码和证据。
 > 下文 RAG gold-label 的 #99、#105、#119 和 #128 来自公开前的历史台账。复核请使用证据文件和提交。
 
+## 2026-12-01 收尾快照（带日期，非动态事实）
+
+- 交付基线：`main` = `866cdba5b0e8a89ab17204b4476b84c8bdb3878f`（#94 合并提交）；
+  `origin/main` 的 exact-SHA CI [46586476617](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/46586476617)
+  全部必需 lane 通过，`deploy` 因无 `DEPLOY_HOST` 按设计 skip。请用
+  `git rev-parse origin/main` 与实时 Actions 复核，下表不绑定 HEAD。
+- PR #95（`refactor/arch-convergence-20261130` @ `0e56e2b`）保留未合并：
+  `test (3.10/3.11/3.12)` 的单元/集成/e2e/stress 步骤通过，但 coverage 步骤在两轮
+  CI 中卡住（`test (3.12)` 在首轮、第二轮为 `3.10/3.12`），最终 run
+  [46590773765](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/46590773765)
+  已取消；按分支保护不得合并。其架构收敛与 worker 修复保留在分支，等待稳定 CI 后复核。
+- PR #93 仍为 DRAFT、base 过期且必需 `security` 被 skip、`test (3.11)` 曾 CANCELLED；
+  `fix/database-reliability-governance` 为无 PR 的独有成果。两者均保留，不删除、不宣称已交付。
+- 最小 Agent Eval V2（10 dev / 50 frozen，复用预先冻结清单）在交付 `main` 上实际执行：
+  frozen 业务完成 35/50 = 0.700，`overall_status=FAIL`；路由 50/50、工具选择 19/19、
+  工具执行 78/78、参数 41/43、安全三项为 0。见
+  [最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
+- 隔离 Compose 核心链路冒烟：异步 Run 终态、幂等键、工单创建与 A2A peer 就绪成立；
+  MCP 业务回答、A2A 业务委派与 live 审批未通过。见
+  [核心业务冒烟快照](../reports/audit/2026-12-01-isolated-compose-core-business-smoke.md)。
+- Issues #25/#31/#33/#46/#49/#75/#86 均保持 OPEN：外部 ERP、坐席 UAT、人工金标、
+  历史会话授权与生产验证不能用本地/CI 证据替代。
+
 ## Runtime facts (generated)
 
 以下值由 `python3 scripts/project_facts.py` 在当前 checkout 动态生成（以命令当前输出为准，不绑定验证日期；`.env` 本地覆盖不改变此处的 runtime fallback facts）：

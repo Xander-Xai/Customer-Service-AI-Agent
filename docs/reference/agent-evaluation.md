@@ -11,8 +11,10 @@
 >   `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`）；审批按每条
 >   `content_hash` 绑定。应用确认标记后的数据集 SHA-256 为
 >   `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，当前
->   `human_confirmed=300/300`。真实模型 smoke 已执行；完整正式评测、Judge 校准和冻结集
->   pass^k 尚未完成，**不得据此宣称验收通过**。
+>   `human_confirmed=300/300`。真实模型 smoke 与 10 dev / 50 frozen 最小验收已执行；
+>   冻结集业务完成率未达门禁、整体 `FAIL`，Judge 校准、pass^k 与全量评测仍未完成，
+>   **不得据此宣称验收通过**。见
+>   [最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
 
 ---
 
@@ -575,7 +577,7 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
 | L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |
 | L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
-| 正式 frozen-test / pass^1 / pass^3 / A/B/C | **NOT_MEASURED**；当前人审门禁未满足 |
+| 正式 frozen-test / pass^1 / pass^3 / A/B/C | 2026-12-01 最小 frozen 50 已执行：业务完成 35/50 = 0.700、`overall_status=FAIL`；全量 frozen 180、pass^3、A/B/C 与 Judge 校准仍 **NOT_MEASURED**；见[最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md) |
 
 ## 8.7 2026-12-01 修复与回归快照
 
