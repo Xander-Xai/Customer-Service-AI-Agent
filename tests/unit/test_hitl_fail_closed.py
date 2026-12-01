@@ -100,12 +100,12 @@ class TestStartupValidation:
 
     def test_non_positive_ttl_is_rejected(self):
         """TTL<=0 会让审批「立即过期并按拒绝处理」= 治理退化成「一律拒绝」。"""
-        assert validate_hitl_settings(enabled=True, high_risk_tools="refund", ttl_seconds=0.0), (
-            "TTL=0 未被拒绝（治理会退化成永远拒绝）"
-        )
-        assert validate_hitl_settings(enabled=True, high_risk_tools="refund", ttl_seconds=-5.0), (
-            "TTL<0 未被拒绝"
-        )
+        assert validate_hitl_settings(
+            enabled=True, high_risk_tools="refund", ttl_seconds=0.0
+        ), "TTL=0 未被拒绝（治理会退化成永远拒绝）"
+        assert validate_hitl_settings(
+            enabled=True, high_risk_tools="refund", ttl_seconds=-5.0
+        ), "TTL<0 未被拒绝"
 
     def test_contradictory_allowlists_are_rejected(self):
         errors = validate_hitl_settings(
@@ -242,12 +242,12 @@ class TestGatePassesRegistryFacts:
         config_module.HITL_ENABLED = True
         tokens = set_run_context("run-hitl-failclosed-1", "thread-1")
         try:
-            assert should_propose_approval("undeclared_write", {}, registry) is True, (
-                "有副作用但未声明风险的工具未被闸门拦下 —— 覆盖缺口仍然 fail-open"
-            )
-            assert should_propose_approval("plain_read", {}, registry) is False, (
-                "只读工具被误拦 —— 治理误伤会把普通问答拖进审批"
-            )
+            assert (
+                should_propose_approval("undeclared_write", {}, registry) is True
+            ), "有副作用但未声明风险的工具未被闸门拦下 —— 覆盖缺口仍然 fail-open"
+            assert (
+                should_propose_approval("plain_read", {}, registry) is False
+            ), "只读工具被误拦 —— 治理误伤会把普通问答拖进审批"
         finally:
             reset_run_context(tokens)
             config_module.HITL_ENABLED = original_enabled
@@ -354,8 +354,8 @@ class TestUnifiedRiskPrimitives:
 
         tokens = set_run_context("run-unknown-1", "thread-unknown-1")
         try:
-            assert should_propose_approval("mystery", {}, self._RaisingRegistry()) is True, (
-                "unclassifiable side-effect status must not slip past approval"
-            )
+            assert (
+                should_propose_approval("mystery", {}, self._RaisingRegistry()) is True
+            ), "unclassifiable side-effect status must not slip past approval"
         finally:
             reset_run_context(tokens)
