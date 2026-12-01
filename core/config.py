@@ -1198,13 +1198,13 @@ MODE_UPGRADE_ENABLED = os.getenv("MODE_UPGRADE_ENABLED", "true").lower() == "tru
 
 # ===== v4.3: 各协作模式独立 SLA 超时（秒）=====
 #
-# v6.4: sequential 默认 15s -> 25s。2026-12-01 frozen-50 实测（真实 provider）
+# v6.4: sequential 默认 15s -> 30s。2026-12-01 frozen-50 实测（真实 provider）
 # 单轮领域回答 p50=11.6s、p90=17.6s、p95=18.9s（Qwen）/24.9s（MiniMax）：15s
 # 会在**正常但较长的生成**上稳定触发超时，把完整答案误判为失败。该上限是
 # 协作模式的硬截止，不是生成预算；同时配合 (a) 超时类型归因修复，让真正
 # 超时进入 degraded/重试而不是伪装成通用错误，(b) 回答精简提示，降低生成量。
 # 仍可用 SLA_SEQUENTIAL_MAX 环境变量按部署调节。
-SLA_SEQUENTIAL_MAX = _float_env("SLA_SEQUENTIAL_MAX", 25.0)
+SLA_SEQUENTIAL_MAX = _float_env("SLA_SEQUENTIAL_MAX", 30.0)
 SLA_PARALLEL_MAX = _float_env("SLA_PARALLEL_MAX", 30.0)
 SLA_CONSULTATION_MAX = _float_env("SLA_CONSULTATION_MAX", 25.0)
 SLA_HIERARCHICAL_MAX = _float_env("SLA_HIERARCHICAL_MAX", 30.0)
