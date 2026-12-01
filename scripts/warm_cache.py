@@ -52,12 +52,23 @@ async def warm_cache_via_api(base_url: str = "http://localhost:8000", max_concur
     url = f"{base_url}/api/chat"
     warmed = 0
     semaphore = asyncio.Semaphore(max_concurrent)
+    # The supported business deployments enable API-key auth on /api/chat.
+    # Without the header every warm request is an expected HTTP 401, which
+    # looks like a provider failure but is only missing service auth.
+    import os
+
+    headers = {}
+    api_key = os.getenv("API_KEY", "").strip()
+    if os.getenv("API_KEY_ENABLED", "").strip().lower() == "true" and api_key:
+        headers["X-API-Key"] = api_key
 
     async def _warm_one(client: httpx.AsyncClient, query: str):
         nonlocal warmed
         async with semaphore:
             try:
-                resp = await client.post(url, json={"query": query}, timeout=60.0)
+                resp = await client.post(
+                    url, json={"query": query}, headers=headers or None, timeout=60.0
+                )
                 if resp.status_code == 200:
                     data = resp.json()
                     if data.get("response"):

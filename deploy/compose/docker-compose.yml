@@ -202,6 +202,20 @@ services:
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
       # Canonical default from core/config.py: Qwen/Qwen3-8B (see .env.example)
       - OPENAI_MODEL=${OPENAI_MODEL:-Qwen/Qwen3-8B}
+      # Provider isolation: Embedding and Reranker each have their own
+      # provider/base URL/model/key. They must NOT silently reuse the LLM
+      # credential when they point at a different host (a MiniMax key sent
+      # to api.siliconflow.cn is a hard 401). Default to the deterministic
+      # local implementation so a synthetic deployment stays hermetic.
+      - LLM_PROVIDER=${LLM_PROVIDER:-siliconflow}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-local}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL:-https://api.siliconflow.cn/v1}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-BAAI/bge-large-zh-v1.5}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY:-}
+      - RERANKER_PROVIDER=${RERANKER_PROVIDER:-local}
+      - RERANKER_BASE_URL=${RERANKER_BASE_URL:-https://api.siliconflow.cn/v1}
+      - RERANKER_MODEL=${RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      - RERANKER_API_KEY=${RERANKER_API_KEY:-}
       - ROUTING_COMPLEXITY_THRESHOLD=50
       - CACHE_L1_MAX=500
       - CACHE_L2_MAX=2000
@@ -381,6 +395,20 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
       - OPENAI_MODEL=${OPENAI_MODEL:-Qwen/Qwen3-8B}
+      # Provider isolation: Embedding and Reranker each have their own
+      # provider/base URL/model/key. They must NOT silently reuse the LLM
+      # credential when they point at a different host (a MiniMax key sent
+      # to api.siliconflow.cn is a hard 401). Default to the deterministic
+      # local implementation so a synthetic deployment stays hermetic.
+      - LLM_PROVIDER=${LLM_PROVIDER:-siliconflow}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-local}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL:-https://api.siliconflow.cn/v1}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-BAAI/bge-large-zh-v1.5}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY:-}
+      - RERANKER_PROVIDER=${RERANKER_PROVIDER:-local}
+      - RERANKER_BASE_URL=${RERANKER_BASE_URL:-https://api.siliconflow.cn/v1}
+      - RERANKER_MODEL=${RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      - RERANKER_API_KEY=${RERANKER_API_KEY:-}
       - LOG_LEVEL=INFO
       - LOG_DIR=/app/logs
       - LOG_FORMAT=${LOG_FORMAT:-text}

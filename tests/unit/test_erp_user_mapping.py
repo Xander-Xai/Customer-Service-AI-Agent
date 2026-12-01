@@ -272,3 +272,36 @@ class TestRealAdapterGetOrderOwnerLogSanitization:
         assert bad not in rendered, "letter-prefixed phone leaked into log verbatim"
         assert "13800000000" not in rendered
         assert "untrusted:" in rendered
+
+
+# ============================================================================
+# Mock adapter — isolated-deployment JWT sub -> fixture principal
+# ============================================================================
+
+
+class TestMockAdapterUserMapping:
+    """The mock adapter maps the numeric JWT ``sub`` to its fixture principal.
+
+    The isolated deployment issues a numeric database id in ``sub`` while the
+    mock fixtures are keyed ``user_001``/``user_002``. Without this alias the
+    real authorization path fails closed with ``unresolved_principal`` on every
+    staff-authenticated request.
+    """
+
+    def test_numeric_sub_maps_to_fixture_principal(self):
+        import asyncio
+
+        from erp.kingdee_adapter import KingdeeMockAdapter
+
+        adapter = KingdeeMockAdapter()
+        assert asyncio.run(adapter.resolve_customer_by_user("1")) == "C001"
+        assert asyncio.run(adapter.resolve_customer_by_user("2")) == "C002"
+
+    def test_unknown_numeric_sub_still_fails_closed(self):
+        import asyncio
+
+        from erp.kingdee_adapter import KingdeeMockAdapter
+
+        adapter = KingdeeMockAdapter()
+        assert asyncio.run(adapter.resolve_customer_by_user("999")) is None
+        assert asyncio.run(adapter.resolve_customer_by_user("attacker")) is None
