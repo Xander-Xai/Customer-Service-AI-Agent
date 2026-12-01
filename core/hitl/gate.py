@@ -212,7 +212,7 @@ async def run_approval_gate(state: dict[str, Any], config: Any, container: Any) 
 
     from runtime.context import get_current_run_id
 
-    from .approval_service import TERMINAL_STATUSES, get_approval_service
+    from .approval_service import STATUS_APPROVED, TERMINAL_STATUSES, get_approval_service
 
     run_id = get_current_run_id() or ""
     thread_id = state.get("session_id") or ""
@@ -239,11 +239,17 @@ async def run_approval_gate(state: dict[str, Any], config: Any, container: Any) 
                 user_id=state.get("user_id"),
                 agent=action.get("agent"),
             )
-            if record.get("status") in TERMINAL_STATUSES:
+            # APPROVED is terminal in the ledger but *resumable*: the executor
+            # resumes it with Command(resume=decision). Only withdrawn,
+            # rejected or expired records can never produce a decision.
+            if (
+                record.get("status") in TERMINAL_STATUSES
+                and record.get("status") != STATUS_APPROVED
+            ):
                 # A retry can re-enter the gate after the approval was withdrawn
-                # or expired. Interrupting on a terminal record would wait
-                # forever for a decision that can never be made; treat it as a
-                # refusal and let the normal rejected path finish the node.
+                # or expired. Interrupting on such a record would wait forever
+                # for a decision that can never be made; treat it as a refusal
+                # and let the normal rejected path finish the node.
                 logger.warning(
                     "[HITL] 审批已处于终态，不再挂起 approval=%s status=%s",
                     record.get("approval_id"),
