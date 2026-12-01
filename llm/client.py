@@ -144,7 +144,16 @@ class OpenAICompatibleClient:
         switch is **per model id**: the provider rejects it with HTTP 400 for
         Qwen3-VL-8B-Instruct and for the Thinking family, so it is sent only to
         the ids listed in ``LLM_THINKING_DISABLED_MODELS``.
+
+        MiniMax (M3.1-Flash) uses a different contract: it rejects
+        ``reasoning_effort="none"`` and ``thinking.type="disabled"`` but accepts
+        ``reasoning_effort="minimal"``, which keeps answers in ``content``
+        instead of the ``reasoning_content`` channel. Probe on 2026-12-01
+        returned content with ``minimal`` and empty ``content`` with default
+        max_tokens during the thinking phase.
         """
+        if self.model.lower().startswith("minimax"):
+            return {"reasoning_effort": "minimal"}
         if self.model in LLM_THINKING_DISABLED_MODELS:
             return {"enable_thinking": False}
         return {}

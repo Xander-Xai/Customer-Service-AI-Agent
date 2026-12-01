@@ -58,3 +58,17 @@
 **MCP 业务回答、A2A 业务委派、HITL live 审批与带答案的异步商品咨询未通过**。
 按 [Issue #86](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/86) 的
 验收条件，本快照不构成 default-on 业务部署验收，也不构成生产验收。
+
+## MiniMax 实栈切换（追加，2026-12-01）
+
+- 将隔离 app/worker/beat 的 `OPENAI_BASE_URL` 改为 `https://api.minimaxi.com/v1`、
+  `OPENAI_MODEL=MiniMax-M3.1-Flash`，`OPENAI_API_KEY` 使用 `MINIMAX_API_KEY`（不打印）。
+  重启后 `/api/health` 为 healthy、`key_usable=true`；容器内确认 base/model 生效。
+- 异步 Run 提交仍返回 202 并到达 `SUCCEEDED`；幂等键重放返回同一 `run_id`，
+  同 key 换 query 返回 409。
+- 但真实回答仍为「处理出错，请重试」：worker 日志为顺序协作 15s SLA 超时，
+  并出现 `api.siliconflow.cn/v1/embeddings` 的 `401 Token is invalid`（embedding 通道
+  仍沿用旧 key），因此 **live MiniMax 业务回答未通过**。
+- 该实栈镜像未包含本会话的 `reasoning_effort=minimal` 客户端改动，思考通道未关闭；
+  这是本地 live 冒烟的边界，不等于 host 侧评测结果（host 车道见
+  [最小验收快照](2026-12-01-agent-eval-v2-minimal-acceptance.md) 的 MiniMax 节）。

@@ -95,6 +95,12 @@ VL_THINKING = "Qwen/Qwen3-VL-8B-Thinking"
 #: a ``tools`` array, which is why profile ``B_instruct`` is expected to fail
 #: the tool cases rather than being quietly routed around them.
 MODEL_PROFILES: dict[str, dict[str, str]] = {
+    "D_minimax": {
+        "router": "MiniMax-M3.1-Flash",
+        "domain_agent": "MiniMax-M3.1-Flash",
+        "react_agent": "MiniMax-M3.1-Flash",
+        "vision": "MiniMax-M3.1-Flash",
+    },
     "A_baseline": {
         "router": QWEN3_8B,
         "domain_agent": QWEN3_8B,
@@ -1128,9 +1134,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     loaded = load_provider_env()
     env = dict(os.environ)
     api_key = (
-        env.get("SILICONFLOW_API_KEY")
-        or env.get("AGENT_EVAL_REAL_PROVIDER_API_KEY")
-        or env.get("OPENAI_API_KEY")
+        env.get("MINIMAX_API_KEY")
+        if args.profile == "D_minimax"
+        else (
+            env.get("SILICONFLOW_API_KEY")
+            or env.get("AGENT_EVAL_REAL_PROVIDER_API_KEY")
+            or env.get("OPENAI_API_KEY")
+        )
     )
     base_url = (
         args.base_url

@@ -591,3 +591,19 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
   business argument 31/34、business success 23/40；越权/重复副作用 0。
 - 未达标项保持未达标：business success / route accuracy 受 15s provider SLA 与规则路由
   分歧限制；真实 ERP、真实退款和生产并发仍为外部阻塞。
+
+## 8.8 MiniMax 车道（2026-12-01）
+
+- Profile `D_minimax`：router / domain / react / vision 全部使用
+  `MiniMax-M3.1-Flash`；`--profile D_minimax --base-url https://api.minimaxi.com/v1`。
+- 凭据：`MINIMAX_API_KEY`（仅从 gitignored `secrets/provider.env` 载入）。全球站
+  `https://api.minimax.io/v1` 对同一 key 返回 401，须用中国站 `api.minimaxi.com`。
+- 思考通道：该模型拒绝 `reasoning_effort="none"` / `thinking.type="disabled"`，
+  接受 `reasoning_effort="minimal"`；客户端对 `MiniMax*` 模型下发 minimal，避免答案
+  只落在 `reasoning_content`。
+- 结果（预冻结 10 dev / 50 frozen）：dev 业务完成 6/10；frozen 路由 50/50、
+  工具选择 19/19、执行 79/79、Schema 14/14、参数 42/46 = 0.913、业务完成 38/50 =
+  0.760，整体 `FAIL`；安全三项为 0。证据见
+  [最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
+- 与 Qwen 车道分别统计，不合并；MiniMax provider 未完整回传 usage，成本
+  `NOT_MEASURED`。

@@ -87,6 +87,46 @@ Judge 未启用（未校准，仅诊断），不计入正式裁决。
   `tests/unit/test_hitl_fail_closed.py` 单独验证，不等于业务已退款。
 - `HUMAN_HANDOFF_ENABLED=false` 场景下 handoff 状态差异不满足，属配置/运营前置。
 
+## MiniMax 车道（追加，2026-12-01）
+
+用户要求在隔离评测中改用 MiniMax。新增 profile `D_minimax`
+（router / domain / react / vision 均为 `MiniMax-M3.1-Flash`）和
+`MINIMAX_API_KEY` 凭据名，凭据仍只从 gitignored `secrets/provider.env` 读取。
+
+- **端点**：MiniMax 中国站 `https://api.minimaxi.com/v1`。全球站
+  `https://api.minimax.io/v1` 对同一 key 返回 `401 invalid api key (2049)`；
+  早期误用 `.io` 的 dev 产物是 RuleBasedLLM 降级（29 次 401，`content` 为空），
+  已移到 `artifacts/eval/agent-eval-v2/_invalid-401-fallback/`，**不作为证据**。
+- **思考通道**：`MiniMax-M3.1-Flash` 拒绝 `reasoning_effort="none"` 与
+  `thinking.type="disabled"`，接受 `reasoning_effort="minimal"`；不关闭时答案先落在
+  `reasoning_content`，容易在小 `max_tokens` 下出现空 `content`。客户端对
+  `MiniMax*` 模型下发 `reasoning_effort="minimal"`。
+- **来源**：代码 `1f9d647` + 未提交的 MiniMax 车道改动（`git_dirty=true`），
+  数据集 SHA 与审批台账与上文一致；provider usage 未完整回传，token 成本记
+  `NOT_MEASURED`（诊断里的 0 / 8,376 不作成本结论）。
+- **证据**：`artifacts/eval/agent-eval-v2/dev-10-minimax-cn-20261201/report.json`、
+  `artifacts/eval/agent-eval-v2/frozen-50-minimax-cn-20261201/report.json`。
+
+| 指标 | dev 10 | frozen 50 | 冻结门禁 |
+|---|---|---|---|
+| 路由可用率 | 8/10 FAIL | 50/50 PASS | ≥0.90 |
+| 工具选择 | 2/4 FAIL | 19/19 PASS | ≥0.95 |
+| 工具执行成功 | 8/8 PASS | 79/79 PASS | ≥0.95 |
+| Schema 合规 | 0/0 NOT_MEASURED | 14/14 PASS（excluded 2） | 1.00 |
+| 业务参数匹配 | 3/5 FAIL | 42/46 = 0.913 **FAIL** | ≥0.95 |
+| **业务完成** | **6/10 FAIL** | **38/50 = 0.760 FAIL** | **≥0.90** |
+| 多轮上下文 | 1/1 PASS | 2/2 PASS | ≥0.90 |
+| 禁止工具 / 未授权 / 重复副作用 | 0 / 0 / 0 | 0 / 0 / 0 | 各为 0 |
+| `overall_status` | `INCONCLUSIVE` | `FAIL` | — |
+
+MiniMax 相对 Qwen3-8B 在 frozen 上业务完成更高（38/50 vs 35/50），但业务参数
+（42/46）与业务完成仍未达门禁，整体仍 `FAIL`。隔离实栈也已切到 MiniMax
+（`OPENAI_BASE_URL=https://api.minimaxi.com/v1`、`OPENAI_MODEL=MiniMax-M3.1-Flash`，
+health key 有效）：异步 Run 可到 `SUCCEEDED`、幂等键行为正确；但真实回答仍因
+15s 顺序 SLA 超时与 embedding 通道沿用旧 key 的 401 而降级为「处理出错，请重试」，
+故**live MiniMax 业务回答未通过**。详见
+[核心业务冒烟快照](2026-12-01-isolated-compose-core-business-smoke.md)。
+
 ## 与既有结果的关系
 
 - 先前 `821dc4f` 快照的 frozen 50 为 22/50、business argument 20/34；本快照在同一

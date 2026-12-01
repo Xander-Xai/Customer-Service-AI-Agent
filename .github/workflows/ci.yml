@@ -256,6 +256,13 @@ jobs:
             python -m pytest tests/unit/ tests/security/ tests/integration/ tests/e2e/ -v --tb=short --cov=agents --cov=alerts --cov=api --cov=auth --cov=cache --cov=collaboration --cov=core --cov=db --cov=erp --cov=knowledge --cov=llm --cov=media --cov=rag --cov=router --cov=tools --cov-report=term-missing --cov-report=html --cov-report=xml --junit-xml=pytest-report.xml -p pytest_counts -m "not real_llm and not stress" --ignore=tests/e2e/test_e2e_real_llm.py --cache-clear
         run: |
           set -o pipefail
+          # coverage 7.4.4 on CPython 3.12 can stall for tens of minutes while
+          # generating reports (CPython tokenize memory bug, fixed in coverage
+          # 7.5.3). The sysmon core is available in coverage>=7.4 and is valid
+          # here because this project does not enable branch coverage.
+          if [ "${{ matrix.python-version }}" = "3.12" ]; then
+            export COVERAGE_CORE=sysmon
+          fi
           python -m pytest tests/unit/ tests/security/ tests/integration/ tests/e2e/ -v --tb=short --cov=agents --cov=alerts --cov=api --cov=auth --cov=cache --cov=collaboration --cov=core --cov=db --cov=erp --cov=knowledge --cov=llm --cov=media --cov=rag --cov=router --cov=tools --cov-report=term-missing --cov-report=html --cov-report=xml --junit-xml=pytest-report.xml -p pytest_counts -m "not real_llm and not stress" --ignore=tests/e2e/test_e2e_real_llm.py --cache-clear 2>&1 | tail -30
 
       - name: Upload coverage artifact
