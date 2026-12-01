@@ -182,19 +182,18 @@ def _step_env_value(name: str, env_key: str) -> str | None:
 
 
 def _pytest_command_from_run(run_script: str) -> str:
-    """Extract the ``python -m pytest …`` command from a ``run:`` script,
-    stripping ``set -o pipefail`` (shell preamble) and ``2>&1 | tail …`` /
-    ``2>&1 | head …`` (display-layer suffixes)."""
+    """Extract the pytest invocation (direct or under ``coverage run``) from a
+    ``run:`` script, stripping ``set -o pipefail`` (shell preamble) and
+    ``2>&1 | tail …`` / ``2>&1 | head …`` (display-layer suffixes)."""
     lines = run_script.strip().splitlines()
     for line in lines:
         stripped = line.strip()
-        if stripped.startswith("python -m pytest"):
-            # Strip any trailing  2>&1 | tail/head …
+        if "-m pytest" in stripped:
             import re as _re
 
             cmd = _re.sub(r"\s*2>&1\s*\|\s*(?:tail|head)\s+-?\d+\s*$", "", stripped)
             return cmd
-    raise ValueError(f"No python -m pytest line found in run script:\n{run_script}")
+    raise ValueError(f"No pytest invocation found in run script:\n{run_script}")
 
 
 def _step_block_exact(name: str) -> str:
@@ -223,12 +222,12 @@ class TestExitCodePropagation:
     def test_coverage_step_preserves_pytest_exit_code(self):
         """The blocking coverage step must not pipe pytest through tail/head
         unless ``set -o pipefail`` propagates the non-zero exit code."""
-        run = _step_run_exact("Run coverage report")
+        run = _step_run_exact("Collect coverage data")
         if TRUNCATION_PIPE_RE.search(run):
             assert "set -o pipefail" in run, (
-                "Coverage step pipes pytest output through tail/head without "
-                "`set -o pipefail`; a failing test or sub-threshold coverage "
-                "would be reported as success (false green)."
+                "Coverage collection pipes pytest output through tail/head "
+                "without `set -o pipefail`; a failing test would be reported "
+                "as success (false green)."
             )
 
     def test_no_step_pipes_tail_without_pipefail(self):
@@ -307,10 +306,12 @@ class TestCoverageGate:
         )
 
     def test_coverage_step_emits_machine_readable_xml(self):
-        """The coverage step must emit ``coverage.xml`` for machine-readable
-        coverage data (P0-01 Required Change #5)."""
+        """The report step must emit ``coverage.xml`` for machine-readable
+        coverage data (P0-01 Required Change #5). Collection and reporting are
+        split so a report-generation stall cannot block the functional lanes."""
         run = _step_run_exact("Run coverage report")
-        assert "--cov-report=xml" in run
+        assert "coverage xml" in run
+        assert "coverage.xml" in run
 
 
 class TestMachineReadableReports:
@@ -324,9 +325,9 @@ class TestMachineReadableReports:
         """The coverage step must emit a JUnit XML test report
         (``--junit-xml``) so passed/failed/skipped/executed are queryable
         artifacts, not buried in truncated terminal output."""
-        run = _step_run_exact("Run coverage report")
+        run = _step_run_exact("Collect coverage data")
         assert "--junit-xml" in run, (
-            "Coverage step does not emit --junit-xml; test counts "
+            "Coverage collection does not emit --junit-xml; test counts "
             "(passed/failed/skipped/executed) are only in the tail-truncated "
             "log, not a machine-readable report (AC4)."
         )
@@ -338,7 +339,7 @@ class TestMachineReadableReports:
         (AC4: report must distinguish ``collected``). The ``PYTEST_COUNTS_FILE``
         env var is checked against the full step block (env: lives outside the
         run: script)."""
-        block = _step_block_exact("Run coverage report")
+        block = _step_block_exact("Collect coverage data")
         assert "-p pytest_counts" in block, (
             "Coverage step does not load -p pytest_counts; collected/deselected "
             "counts are not captured in a machine-readable sidecar (AC4)."
@@ -365,7 +366,7 @@ class TestMachineReadableReports:
         command that produced it is recorded. Mirrors the existing
         ``PYTEST_COUNTS_FILE`` assertion (env lives outside the ``run:`` script,
         so we check the full step block)."""
-        block = _step_block_exact("Run coverage report")
+        block = _step_block_exact("Collect coverage data")
         assert "PYTEST_INVOCATION" in block, (
             "Coverage step does not set PYTEST_INVOCATION; the pytest command "
             "that produced the coverage figure is not recorded in provenance "
@@ -377,7 +378,7 @@ class TestLaneClassification:
     def test_real_llm_lane_excluded_from_blocking_gate(self):
         """``real_llm`` tests require a real API key and must be informational
         — excluded from the blocking coverage gate."""
-        run = _step_run_exact("Run coverage report")
+        run = _step_run_exact("Collect coverage data")
         assert "not real_llm" in run
 
 
@@ -578,8 +579,8 @@ class TestToolchainReproducibility:
     def test_install_step_pins_full_coverage_toolchain(self):
         """The ``Install dependencies`` step must pin all four packages that
         produce the coverage number, not just two of them."""
-        run = _step_run_exact("Install dependencies")
-        assert run is not None, "Install dependencies step has no run: block"
+        run = _step_run_exact("Install pinned coverage toolchain")
+        assert run is not None, "Install pinned coverage toolchain step has no run: block"
         pins = {
             "pytest": "pytest==" in run,
             "pytest-asyncio": "pytest-asyncio==" in run,
@@ -601,8 +602,8 @@ class TestToolchainReproducibility:
         part of the pytest invocation). Drift between the two is a provenance
         consistency failure — the recorded invocation would not match the actual
         command, making the coverage figure unverifiable (AC8)."""
-        run = _step_run_exact("Run coverage report")
-        env_val = _step_env_value("Run coverage report", "PYTEST_INVOCATION")
+        run = _step_run_exact("Collect coverage data")
+        env_val = _step_env_value("Collect coverage data", "PYTEST_INVOCATION")
         assert env_val is not None, "PYTEST_INVOCATION env var is not set"
         cmd = _pytest_command_from_run(run)
         assert env_val == cmd, (
@@ -611,47 +612,85 @@ class TestToolchainReproducibility:
             "These must stay in sync (AC8 reproducibility)."
         )
 
+    @staticmethod
+    def _coverage_source_dirs_from_run(run: str) -> list[str]:
+        match = re.search(r"--source=([^\s]+)", run)
+        if not match:
+            return []
+        return [part for part in match.group(1).split(",") if part]
+
     def test_cov_command_lists_every_source_dir(self):
-        """The coverage step must pass ``--cov=<dir>`` for EVERY directory in
-        ``pyproject.toml``'s ``[tool.coverage.run] source`` list. This is the
-        ONLY form proven to scope coverage to business modules: ``--cov`` (no
-        path) and ``--cov=.`` both cause coverage 7.4.4 to measure every
-        imported file (sitecustomize.py, chardet/*, _pytest/*, scripts/*),
-        polluting the coverage number. The source list is the single source of
-        truth — if a new module dir is added to ``source`` but not to the CI
-        command (or vice versa), this test fails (AC8 scope correctness)."""
-        run = _step_run_exact("Run coverage report")
+        """The collection step must pass ``--source=<dir>`` for EVERY directory
+        in ``pyproject.toml``'s ``[tool.coverage.run] source`` list. The source
+        list is the single source of truth — if a new module dir is added to
+        ``source`` but not to the CI command (or vice versa), this test fails
+        (AC8 scope correctness)."""
+        run = _step_run_exact("Collect coverage data")
         source_dirs = _source_dirs_from_pyproject()
         assert source_dirs, (
             "No source dirs found in [tool.coverage.run] source — the coverage "
             "scope contract cannot be verified without a source list."
         )
-        missing = [d for d in source_dirs if f"--cov={d}" not in run]
-        assert not missing, (
-            "These source directories from pyproject.toml's "
-            f"[tool.coverage.run] source are not passed as --cov=<dir> in the "
-            f"coverage step: {missing}. Without explicit --cov=<dir> for every "
-            "source dir, coverage 7.4.4 measures third-party files (AC8 scope)."
+        actual = self._coverage_source_dirs_from_run(run)
+        assert set(actual) == set(source_dirs), (
+            "Coverage --source= scope does not match [tool.coverage.run] source.\n"
+            f"Expected: {sorted(source_dirs)}\nActual: {sorted(actual)}"
         )
 
-    def test_cov_command_has_no_pathless_or_dot_cov(self):
-        """The coverage step must NOT use ``--cov`` (pathless) or ``--cov=.``,
-        both of which cause coverage 7.4.4 to measure every imported file
-        (system/third-party), polluting the coverage number. Only explicit
-        ``--cov=<dir>`` reliably scopes to business modules (AC8)."""
-        run = _step_run_exact("Run coverage report")
-        # Pathless --cov appears as a standalone token (not --cov=...).
-        # Match `--cov` followed by whitespace or end, NOT `--cov=`.
-        pathless = re.search(r"(?:^|\s)--cov(?=\s|$)", run)
-        assert not pathless, (
-            "Coverage step uses pathless `--cov`; coverage 7.4.4 then measures "
-            "every imported file (sitecustomize, chardet, _pytest, scripts/*). "
-            "Use explicit --cov=<dir> for each source directory."
+    def test_cov_command_has_no_dot_source(self):
+        """The collection step must NOT use ``--source=.`` or a pathless
+        ``coverage run``, both of which measure every imported file
+        (system/third-party) and pollute the coverage number (AC8)."""
+        run = _step_run_exact("Collect coverage data")
+        assert "--source=." not in run, (
+            "Coverage collection uses --source=. which measures the whole tree "
+            "incl. tests/. Use the explicit [tool.coverage.run] source list."
         )
-        assert "--cov=." not in run, (
-            "Coverage step uses --cov=. which measures the whole tree incl. "
-            "tests/. Use explicit --cov=<dir> for each source directory."
-        )
+        assert re.search(
+            r"(?:^|\s)coverage run\s", run
+        ), "Coverage collection must invoke `coverage run` explicitly."
+        assert "--source=" in run, "Coverage collection has no bounded --source list."
+
+
+class TestCoverageDecoupling:
+    """Regression guards for the coverage-stall remediation.
+
+    The old workflow regenerated the full coverage report inside every matrix
+    job. A coverage/CPython stall on one interpreter then blocked the whole CI
+    (including lanes that had already passed). Collection and reporting must
+    stay in a separate, single-interpreter job with bounded time.
+    """
+
+    def test_coverage_is_not_collected_in_the_version_matrix(self):
+        matrix_blocks = [block for name, _run, block in _steps() if name == "Run unit tests"]
+        assert matrix_blocks, "No 'Run unit tests' step found"
+        # The separate functional lanes must not invoke coverage.
+        for name, run, _block in _steps():
+            if name in {
+                "Run unit tests",
+                "Run adversarial security tests",
+                "Run integration tests",
+                "Run e2e tests (mock LLM)",
+                "Run stress tests",
+            }:
+                assert run is not None
+                assert "coverage run" not in run, f"{name} must not collect coverage"
+                assert "--cov=" not in run, f"{name} must not collect coverage"
+
+    def test_report_step_is_bounded(self):
+        block = _step_block_exact("Run coverage report")
+        m = re.search(r"timeout-minutes\s*:\s*(\d+)", block)
+        assert m, "Run coverage report has no timeout-minutes bound"
+        assert int(m.group(1)) <= 3, "Coverage report timeout must stay <= 3 minutes"
+        assert "timeout 170s" in block, "Coverage report commands need an explicit shell timeout"
+
+    def test_coverage_job_has_a_job_timeout(self):
+        text = CI_YAML.read_text(encoding="utf-8")
+        section = re.search(r"\n  coverage:\n(.*?)(?=\n  [a-z-]+:\n)", text, re.S)
+        assert section, "No coverage job found"
+        assert re.search(
+            r"timeout-minutes\s*:\s*\d+", section.group(1)
+        ), "coverage job must declare timeout-minutes"
 
 
 class TestRuffGate:
@@ -890,7 +929,7 @@ class TestMcpContractWiring:
         reported green with the MCP suite silently skipped."""
         names = [n for n, _run, _b in _steps()]
         pre_idx = names.index(self.PREFLIGHT_STEP)
-        for earlier_step in ("Run integration tests", "Run coverage report"):
+        for earlier_step in ("Run integration tests", "Collect coverage data"):
             assert earlier_step in names, (
                 f"Expected a '{earlier_step}' step in the blocking lane; the MCP "
                 "wiring contract cannot be verified against a workflow that does "
@@ -913,6 +952,7 @@ def test_image_publication_requires_all_blocking_lanes():
     assert set(needs.group(1).split(", ")) == {
         "lint",
         "test",
+        "coverage",
         "dev-compat",
         "runtime-e2e",
         "metrics-alerting",
@@ -1061,7 +1101,7 @@ class TestAdversarialSecurityLane:
 
     def test_security_suite_is_included_in_the_coverage_invocation(self):
         """The suite must be part of the measured test run, not a side lane."""
-        block = _step_block_exact("Run coverage report")
+        block = _step_block_exact("Collect coverage data")
         assert "tests/security" in block, (
             "tests/security/ is missing from the coverage invocation:\n"
             f"{block}\nA suite outside the measured run is easy to forget "
