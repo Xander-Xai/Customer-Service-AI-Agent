@@ -1,6 +1,6 @@
 """高风险操作的人工审批服务（durable，PostgreSQL/SQLite 为真相源）。
 
-状态机：``PENDING -> APPROVED | REJECTED | EXPIRED``（三者皆终态）。
+状态机：``PENDING -> APPROVED | REJECTED | EXPIRED | WITHDRAWN``（四者皆终态）。
 
 职责边界
 --------
@@ -49,7 +49,12 @@ STATUS_PENDING = "PENDING"
 STATUS_APPROVED = "APPROVED"
 STATUS_REJECTED = "REJECTED"
 STATUS_EXPIRED = "EXPIRED"
-TERMINAL_STATUSES = frozenset({STATUS_APPROVED, STATUS_REJECTED, STATUS_EXPIRED})
+#: 用户在审批落地前收回请求（例如「先别退了」）。它是终态，**永不**可批准或恢复。
+#:
+#: 与 REJECTED 的区别：REJECTED 是审批人对提案的业务否决；WITHDRAWN 是发起人
+#: 在动作发生前撤回提案。两者都禁止执行，但审计语义不同，不能合并。
+STATUS_WITHDRAWN = "WITHDRAWN"
+TERMINAL_STATUSES = frozenset({STATUS_APPROVED, STATUS_REJECTED, STATUS_EXPIRED, STATUS_WITHDRAWN})
 
 DECISION_APPROVE = "approve"
 DECISION_REJECT = "reject"
@@ -122,6 +127,12 @@ def _record_expired() -> None:
     m = _metrics()
     if m is not None:
         m.record_approval_expired()
+
+
+def _record_withdrawn() -> None:
+    m = _metrics()
+    if m is not None:
+        m.record_approval_withdrawn()
 
 
 def proposal_fingerprint(proposal: dict[str, Any] | None) -> str:
@@ -579,6 +590,92 @@ class ApprovalService:
                 run_id,
             )
         return expired_run_ids
+
+    def withdraw_pending_for_thread(
+        self,
+        *,
+        thread_id: str,
+        reason: str,
+        withdrawn_by: str = "customer",
+        order_id: str | None = None,
+        now: datetime | None = None,
+    ) -> list[dict[str, Any]]:
+        """撤回某会话中仍 ``PENDING`` 的审批，返回**实际**被撤回的记录。
+
+        业务语义
+        --------
+        用户在审批人决策前说「先别退了 / 不退了」时，原提案必须失效：否则一笔
+        早已被客户收回的退款仍可能被迟到的人工批准执行。撤回是发起人动作，不是
+        审批人否决，因此落 ``WITHDRAWN`` 而不是 ``REJECTED``，并保留完整审计行。
+
+        安全边界
+        --------
+        - 只动 ``PENDING``；``APPROVED`` / ``REJECTED`` / ``EXPIRED`` / 已执行的
+          副作用**一律不改写**——已经真实发生的退款不能被一句「不退了」伪装成
+          未执行。
+        - 每条都是 ``WHERE approval_id=? AND status='PENDING'`` 的 CAS，与
+          ``decide()`` 竞争时恰好一方成功：审批人先提交则撤回返回空，迟到批准
+          仍然合法；撤回先提交则 ``decide()`` 读到终态并返回 ``newly_decided=False``，
+          副作用永远不会被触发。
+        - ``order_id`` 给了就只撤回同一订单的提案；没给则撤回该会话全部待审批。
+          用 Python 过滤（提案已脱敏且量小），避免依赖不同数据库的 JSON 查询差异。
+        """
+        now = now or _utcnow()
+        session = self._session()
+        withdrawn: list[dict[str, Any]] = []
+        try:
+            rows = (
+                session.execute(
+                    select(HumanApproval).where(
+                        HumanApproval.thread_id == thread_id,
+                        HumanApproval.status == STATUS_PENDING,
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            for row in rows:
+                proposal = row.proposal if isinstance(row.proposal, dict) else {}
+                if order_id and str(proposal.get("order_id") or "") != str(order_id):
+                    continue
+                result = session.execute(
+                    update(HumanApproval)
+                    .where(
+                        HumanApproval.approval_id == row.approval_id,
+                        HumanApproval.status == STATUS_PENDING,
+                    )
+                    .values(
+                        status=STATUS_WITHDRAWN,
+                        reviewed_at=now,
+                        reviewer_id=withdrawn_by,
+                        decision={
+                            "decision": "withdrawn",
+                            "reason": sanitize_text(reason) or "requester withdrew the request",
+                        },
+                        reason=sanitize_text(reason),
+                        updated_at=now,
+                    )
+                )
+                if result.rowcount:
+                    session.commit()
+                    session.refresh(row)
+                    withdrawn.append(_to_dict(row))
+                    logger.info(
+                        "[HITL] 发起人撤回待审批 approval=%s thread=%s action=%s",
+                        row.approval_id,
+                        thread_id,
+                        row.action,
+                    )
+            if not withdrawn:
+                session.rollback()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+        for _ in withdrawn:
+            _record_withdrawn()
+        return withdrawn
 
     # -- resume 消费（幂等） -------------------------------------------------
 

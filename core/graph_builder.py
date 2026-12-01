@@ -203,6 +203,22 @@ def build_graph(container: ServiceContainer, checkpointer=None):
         """缓存检查节点（v6.0: SSE 状态流式 + 缓存伪流式）"""
         query = state["customer_query"]
 
+        # 新回合入口：用户若明确说「不退了」，先撤回本会话仍未决策的审批。
+        # 合法审批恢复从 human_approval_gate 重放，不经过本节点，因此不会误撤回。
+        from core.hitl.gate import withdraw_pending_on_cancellation
+
+        withdrawn = await withdraw_pending_on_cancellation(state)
+        if withdrawn:
+            state["withdrawn_approvals"] = [
+                {
+                    "approval_id": record.get("approval_id"),
+                    "run_id": record.get("run_id"),
+                    "action": record.get("action"),
+                    "status": record.get("status"),
+                }
+                for record in withdrawn
+            ]
+
         # A new turn must not inherit evidence or approval proposals from the
         # previous checkpointed turn. An interrupt resume restarts at the gate,
         # not at this entry node, so pending approvals remain durable on resume.

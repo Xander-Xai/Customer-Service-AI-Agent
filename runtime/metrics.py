@@ -231,5 +231,10 @@ def record_approval_expired() -> None:
     _change("agent_approval_pending", -1)
 
 
+def record_approval_withdrawn() -> None:
+    _inc("agent_approval_withdrawn_total")
+    _change("agent_approval_pending", -1)
+
+
 def record_approval_execution(outcome: str) -> None:
     _inc("agent_approval_execution_total", outcome=outcome)

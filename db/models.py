@@ -262,7 +262,7 @@ class HumanApproval(Base):
     只真正触发一次），两者缺一不可：审批防「不该做的被做了」，ledger 防
     「做了一次被重做」。
 
-    状态机：``PENDING -> APPROVED | REJECTED | EXPIRED``（三者皆终态）。
+    状态机：``PENDING -> APPROVED | REJECTED | EXPIRED | WITHDRAWN``（四者皆终态）。
       - ``APPROVED`` 允许执行一次（执行仍走 ledger）；
       - ``REJECTED`` 永不执行；
       - ``EXPIRED`` 超时未决策，等同拒绝但可区分（``HITL_APPROVAL_TTL_SECONDS``）。

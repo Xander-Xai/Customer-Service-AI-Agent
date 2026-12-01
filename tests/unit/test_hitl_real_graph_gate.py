@@ -88,7 +88,9 @@ class _RouterLLM:
         yield '{"query_type":"billing","confidence":0.95}'
 
 
-async def _drain_graph(container, *, thread_id: str) -> dict[str, Any]:
+async def _drain_graph(
+    container, *, thread_id: str, query: str = "我要退款，订单号 HITL-E2E-1，金额 99 元"
+) -> dict[str, Any]:
     """跑完真实图一次，返回合并后的关键图状态 + 是否发生 interrupt。"""
     observed: dict[str, Any] = {}
 
@@ -102,7 +104,7 @@ async def _drain_graph(container, *, thread_id: str) -> dict[str, Any]:
         stream = container.graph_app.astream(
             {
                 "session_id": thread_id,
-                "customer_query": "我要退款，订单号 HITL-E2E-1，金额 99 元",
+                "customer_query": query,
                 "user_id": "hitl-e2e-user",
                 "trace_id": "hitl-e2e",
             },
@@ -176,6 +178,8 @@ class TestHitlGateOnRealGraph:
         这是本轮修复的核心断言。修复前 ``pending_actions`` 停在 Agent 内部，
         闸门节点从未被触达。
         """
+        import uuid
+
         from core.container import ServiceContainer
         from runtime.context import reset_run_context, set_run_context
         from tools.hitl_staging_tools import reset_staging_ledger, staging_call_count
@@ -186,8 +190,9 @@ class TestHitlGateOnRealGraph:
             _prepare(container, "staging_refund", {"order_id": "HITL-E2E-1", "amount": 99})
             reset_staging_ledger()
 
-            thread_id = "hitl-e2e-thread"
-            tokens = set_run_context("hitl-e2e-run", thread_id)
+            suffix = uuid.uuid4().hex[:10]
+            thread_id = f"hitl-e2e-thread-{suffix}"
+            tokens = set_run_context(f"hitl-e2e-run-{suffix}", thread_id)
             try:
                 observed = await _drain_graph(container, thread_id=thread_id)
             finally:
@@ -203,6 +208,76 @@ class TestHitlGateOnRealGraph:
             assert (
                 staging_call_count("HITL-E2E-1") == 0
             ), "审批挂起期间副作用已经发生 —— 这正是审批要防的事"
+        finally:
+            await container.close()
+
+    async def test_customer_cancellation_withdraws_pending_approval(self, hitl_env):
+        """两回合：先挂起退款审批，再说「不退了」——原审批必须失效且不可执行。
+
+        这是 multi_cancel_mid_turn 的真实图回归：撤回发生在 ``check_cache``（新回合
+        入口），不会走 ``human_approval_gate`` 的合法 resume 路径。
+        """
+        import uuid
+
+        from core.container import ServiceContainer
+        from core.hitl.approval_service import (
+            STATUS_WITHDRAWN,
+            get_approval_service,
+            reset_approval_service_for_tests,
+        )
+        from runtime.context import reset_run_context, set_run_context
+        from tools.hitl_staging_tools import reset_staging_ledger, staging_call_count
+
+        reset_approval_service_for_tests()
+        suffix = uuid.uuid4().hex[:10]
+        thread_id = f"hitl-cancel-thread-{suffix}"
+        run0 = f"hitl-cancel-run0-{suffix}"
+        run1 = f"hitl-cancel-run1-{suffix}"
+        container = ServiceContainer()
+        await container.initialize()
+        try:
+            _prepare(container, "staging_refund", {"order_id": "HITL-CANCEL-1", "amount": 99})
+            reset_staging_ledger()
+
+            tokens = set_run_context(run0, thread_id)
+            try:
+                first = await _drain_graph(
+                    container,
+                    thread_id=thread_id,
+                    query="我要退款，订单号 HITL-CANCEL-1，金额 99 元",
+                )
+            finally:
+                reset_run_context(tokens)
+            assert "__interrupt__" in first
+
+            svc = get_approval_service()
+            pending = svc.pending_for_run(run0)
+            assert len(pending) == 1
+
+            tokens = set_run_context(run1, thread_id)
+            try:
+                second = await _drain_graph(
+                    container,
+                    thread_id=thread_id,
+                    query="先别退了，我不退了，订单 HITL-CANCEL-1",
+                )
+            finally:
+                reset_run_context(tokens)
+
+            assert second.get("pending_actions") in (None, [])
+            assert svc.get(pending[0]["approval_id"])["status"] == STATUS_WITHDRAWN
+            assert svc.pending_for_run(run0) == []
+            assert staging_call_count("HITL-CANCEL-1") == 0
+
+            # 迟到批准必须被拒绝，且不会触发副作用。
+            updated, newly = svc.decide(
+                pending[0]["approval_id"],
+                reviewer_id="supervisor-late",
+                decision="approve",
+            )
+            assert newly is False
+            assert updated["status"] == STATUS_WITHDRAWN
+            assert staging_call_count("HITL-CANCEL-1") == 0
         finally:
             await container.close()
 

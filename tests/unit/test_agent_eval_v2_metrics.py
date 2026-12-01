@@ -231,7 +231,8 @@ def test_tool_metrics_count_invalid_calls_and_exclude_missing_schema_and_deferre
     schema = by_name["tool_schema_pass_rate"]
     assert (schema.numerator, schema.denominator, schema.excluded) == (1, 2, 2)
     arguments = by_name["business_argument_match_rate"]
-    assert (arguments.numerator, arguments.denominator, arguments.excluded) == (1, 2, 0)
+    # One reviewed call, one matching observation among (correct, wrong).
+    assert (arguments.numerator, arguments.denominator, arguments.excluded) == (1, 1, 0)
 
 
 def test_missing_expected_call_is_excluded_from_argument_match_metric():
@@ -274,3 +275,34 @@ def test_direct_erp_argument_reads_are_included_without_becoming_schema_calls():
     assert by_name["business_argument_match_rate"].numerator == 1
     assert by_name["business_argument_match_rate"].denominator == 1
     assert by_name["tool_schema_pass_rate"].denominator == 0
+
+
+def test_auxiliary_erp_read_does_not_turn_a_correct_business_call_into_a_mismatch():
+    """One reviewed call + an unrelated context read must still score as a match.
+
+    The multi-turn cancel case legitimately reads orders by customer id while
+    the reviewed business call is by order id. Counting every observation
+    separately made a correct call look like a 50% argument failure.
+    """
+    case = next(
+        item for item in load_v2_dataset(_DATASET).cases if item.case_id == "tool_order_status_000"
+    )
+    expected = case.expected_tool_arguments["query_order"]
+    trajectory = _metric_trajectory(
+        case.case_id,
+        argument_observations=(
+            {"tool": "query_order", "arguments": expected, "source": "agent"},
+            {
+                "tool": "query_order",
+                "arguments": {"order_id": "", "customer_id": "C003"},
+                "source": "erp_direct",
+            },
+        ),
+    )
+    verdict = BusinessOracle().score(case, trajectory)
+
+    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    arguments = next(m for m in metrics if m.name == "business_argument_match_rate")
+
+    assert (arguments.numerator, arguments.denominator) == (1, 1)
+    assert arguments.status == PASS
