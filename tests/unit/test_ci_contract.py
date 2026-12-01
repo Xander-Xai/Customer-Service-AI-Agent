@@ -684,6 +684,23 @@ class TestCoverageDecoupling:
         assert int(m.group(1)) <= 3, "Coverage report timeout must stay <= 3 minutes"
         assert "timeout 170s" in block, "Coverage report commands need an explicit shell timeout"
 
+    def test_coverage_collection_is_bounded_and_excludes_e2e(self):
+        """The coverage lane must not re-run e2e and must have a per-test bound.
+
+        e2e already runs on 3.10/3.11/3.12. Re-running it under coverage was the
+        observed hang surface; a 180s pytest-timeout turns any future hang into
+        a named failure instead of a 20-minute silent stall.
+        """
+        run = _step_run_exact("Collect coverage data")
+        assert "tests/e2e/" not in run, "e2e must stay in the functional lanes, not coverage"
+        assert "--timeout=" in run, "coverage collection has no per-test timeout"
+        block = _step_block_exact("Collect coverage data")
+        m = re.search(r"timeout-minutes\s*:\s*(\d+)", block)
+        assert m, "Collect coverage data has no timeout-minutes bound"
+        assert int(m.group(1)) <= 12, "coverage collection timeout must stay <= 12 minutes"
+        install = _step_run_exact("Install pinned coverage toolchain")
+        assert "pytest-timeout==" in install, "pytest-timeout is not pinned in the coverage lane"
+
     def test_coverage_job_has_a_job_timeout(self):
         text = CI_YAML.read_text(encoding="utf-8")
         section = re.search(r"\n  coverage:\n(.*?)(?=\n  [a-z-]+:\n)", text, re.S)
