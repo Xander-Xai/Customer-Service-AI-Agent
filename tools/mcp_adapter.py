@@ -52,7 +52,9 @@ import contextlib
 import hashlib
 import json
 import math
+import os
 import re
+import sys
 import time
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -1180,6 +1182,24 @@ async def register_mcp_tools(
     return registered
 
 
+def _stdio_errlog() -> Any:
+    """Return a real file object for a stdio child's stderr.
+
+    Prefer the interpreter's original stderr. If even that has no usable file
+    descriptor (e.g. a replaced stream in a forked worker), fall back to a
+    real ``os.devnull`` handle so the child can still be spawned. Never return
+    the Celery ``LoggingProxy``, which has no ``fileno()``.
+    """
+    candidate = getattr(sys, "__stderr__", None)
+    if candidate is not None and hasattr(candidate, "fileno"):
+        try:
+            candidate.fileno()
+            return candidate
+        except Exception:
+            pass
+    return open(os.devnull, "w")  # noqa: SIM115 - closed with the client
+
+
 class McpSdkClient:
     """官方 ``mcp`` SDK 的最小 client 实现（stdio / sse）。
 
@@ -1196,6 +1216,7 @@ class McpSdkClient:
         self._transport_cm: Any = None
         self._session_cm: Any = None
         self._session: Any = None
+        self._errlog_fallback: Any = None
 
     def _sdk_read_timeout(self) -> Any:
         """SDK 层的 read timeout 参数（**第二道**防线，第一道是外层 await 超时）。
@@ -1236,8 +1257,17 @@ class McpSdkClient:
                 raise MCPConfigurationError("stdio MCP server 缺少 command")
             from mcp.client.stdio import StdioServerParameters, stdio_client
 
+            # Celery replaces ``sys.stderr`` with a ``LoggingProxy`` that has no
+            # ``fileno()``. The SDK forwards ``errlog`` to ``subprocess.Popen``,
+            # which calls ``fileno()`` -> AttributeError, so every stdio MCP
+            # server is unspawnable inside a worker. Hand the child a real file
+            # object instead of the logging proxy.
+            errlog = _stdio_errlog()
+            if errlog is not getattr(sys, "__stderr__", None):
+                self._errlog_fallback = errlog
             self._transport_cm = stdio_client(
-                StdioServerParameters(command=self.config.command, args=list(self.config.args))
+                StdioServerParameters(command=self.config.command, args=list(self.config.args)),
+                errlog=errlog,
             )
         elif transport == "sse":
             if not self.config.url:
@@ -1313,6 +1343,10 @@ class McpSdkClient:
         self._session_cm = None
         self._transport_cm = None
         self._session = None
+        if self._errlog_fallback is not None:
+            with contextlib.suppress(Exception):
+                self._errlog_fallback.close()
+            self._errlog_fallback = None
 
 
 def build_mcp_adapters(configs: list[MCPServerConfig]) -> list[MCPToolAdapter]:

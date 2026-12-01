@@ -487,7 +487,9 @@ class V2Harness:
         except Exception as exc:  # noqa: BLE001 - a trial failure is evidence
             error = f"{type(exc).__name__}: {exc}"
             error_traceback = "".join(
-                traceback.format_exception(type=exc, value=exc, tb=exc.__traceback__)[-6:]
+                # Positional form is the only one supported on Python 3.10;
+                # keyword ``type=/value=/tb=`` only exists on newer releases.
+                traceback.format_exception(type(exc), exc, exc.__traceback__)[-6:]
             )
             usage_snapshot_value = {
                 "chat_http_attempts": 0,

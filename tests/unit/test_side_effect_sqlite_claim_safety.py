@@ -144,14 +144,23 @@ class TestAppDatabaseDsnGuard:
         assert any("PostgreSQL" in p for p in problems)
         assert any("Issue #13" in p for p in problems)
 
-    def test_production_sqlalchemy_driver_dsn_is_rejected(self):
-        """``postgresql+psycopg2://`` 会被 db 层误判为 SQLite 回退，必须拒绝。"""
+    def test_production_supported_sqlalchemy_driver_dsn_is_accepted(self):
+        """Supported PostgreSQL SQLAlchemy drivers remain PostgreSQL DSNs."""
         from core.config import validate_app_database_dsn
 
-        problems = validate_app_database_dsn(
-            dev_mode=False, database_url="postgresql+psycopg2://u:p@h/db"
+        assert (
+            validate_app_database_dsn(
+                dev_mode=False, database_url="postgresql+psycopg2://u:p@h:5432/db"
+            )
+            == []
         )
-        assert problems
+
+    def test_production_malformed_postgresql_dsn_is_rejected(self):
+        from core.config import validate_app_database_dsn
+
+        assert validate_app_database_dsn(
+            dev_mode=False, database_url="postgresql://u:p@h:not-a-port/db"
+        )
 
     def test_production_postgres_dsn_passes(self):
         from core.config import validate_app_database_dsn

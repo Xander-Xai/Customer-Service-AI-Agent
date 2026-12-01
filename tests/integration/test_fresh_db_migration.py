@@ -1,7 +1,6 @@
 """Fresh-DB Alembic migration gate（Gate: empty PostgreSQL → upgrade head → schema）。
 
-在**空白** PostgreSQL database 上运行完整 migration chain，验证：
-  base → 001 → 002 → 003 → 8ea0ec90ba74 → 004_distributed_agent_runtime
+在**空白** PostgreSQL database 上运行仓库当前完整 migration chain，验证 schema head。
 
 不使用 `alembic stamp`，不使用 `Base.metadata.create_all()`。
 
@@ -56,6 +55,12 @@ def test_fresh_database_upgrade_head_creates_full_schema():
     # runner 的最后一行是 JSON summary
     summary = json.loads(proc.stdout.strip().splitlines()[-1])
     assert summary["ok"] is True, summary
-    assert summary["alembic_head"] == "004_distributed_agent_runtime"
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+
+    scripts = ScriptDirectory.from_config(Config(str(_REPO_ROOT / "alembic.ini")))
+    heads = scripts.get_heads()
+    assert len(heads) == 1, f"expected one migration head, got {heads!r}"
+    assert summary["alembic_head"] == heads[0]
     assert summary["missing_core"] == []
     assert summary["missing_runtime"] == []

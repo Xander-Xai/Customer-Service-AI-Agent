@@ -300,6 +300,20 @@ def snapshot_state(state: dict[str, Any]) -> dict[str, Any]:
         snapshot[field_name] = (
             value if isinstance(value, str | int | float | bool | type(None)) else value
         )
+    # ``SUCCEEDED`` means the run ended and delivered text, **not** that the
+    # business problem was solved. Surface the separate outcome contract so a
+    # reader cannot mistake a delivered-but-unverified answer for business
+    # success.
+    outcome = state.get("outcome")
+    to_dict = getattr(outcome, "to_dict", None)
+    if callable(to_dict):
+        try:
+            contract = to_dict()
+        except Exception:
+            contract = None
+        if isinstance(contract, dict):
+            snapshot["business_outcome"] = contract.get("business_outcome")
+            snapshot["outcome_verified"] = contract.get("outcome_verified")
     return snapshot
 
 

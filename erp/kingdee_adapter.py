@@ -209,7 +209,19 @@ class KingdeeMockAdapter(KingdeeAdapterBase):
         return order.get("customer_id") if order else None
 
     async def resolve_customer_by_user(self, user_id: str | int | None) -> str | None:
-        """P0-03: 权威 user_id → customer_id 解析（mock 测试环境映射）。"""
+        """P0-03: 权威 user_id → customer_id 解析（mock 测试环境映射）。
+
+        The service JWT stores the numeric database ``sub`` (``"1"``/``"2"``)
+        while the mock fixture keys principals as ``user_001``/``user_002``.
+        In this **mock** adapter only, normalise a numeric principal to that
+        fixture key so the isolated deployment can exercise the real
+        authorization path instead of failing with ``unresolved_principal``.
+        Unknown principals still resolve to ``None`` (fail closed); the real
+        adapter keeps using the server-side ``ERP_USER_CUSTOMER_MAP``.
+        """
         if user_id is None or user_id == "":
             return None
-        return self._user_customer_map.get(str(user_id))
+        key = str(user_id)
+        if key not in self._user_customer_map and key.isdigit():
+            key = f"user_{int(key):03d}"
+        return self._user_customer_map.get(key)

@@ -33,6 +33,13 @@ from tools.tool_registry import SideEffectExecutionError
 
 logger = get_logger("graph")
 
+#: Timeout raised by ``asyncio.wait_for`` on Python 3.10 is **not** the builtin
+#: ``TimeoutError`` (they were unified only in 3.11). Checking only the builtin
+#: silently swallowed durable-mode SLA deadlines into the generic
+#: "处理出错，请重试" fallback, so a run that should have been retried/DLQ'd was
+#: recorded as a normal (but failed) answer. Match both on every interpreter.
+_TIMEOUT_ERRORS: tuple[type[BaseException], ...] = (TimeoutError, asyncio.TimeoutError)
+
 
 def _format_duration(seconds: float) -> str:
     """格式化耗时显示"""
@@ -322,7 +329,7 @@ def build_graph(container: ServiceContainer, checkpointer=None):
         except Exception as e:
             logger.error(f"[{mode_name}] error: {e}", exc_info=True)
             if isinstance(e, SideEffectExecutionError) or (
-                isinstance(e, TimeoutError) and get_current_run_id()
+                isinstance(e, _TIMEOUT_ERRORS) and get_current_run_id()
             ):
                 # Durable mode deadlines and failed writes belong to AgentRun,
                 # not a successful customer-response fallback. The ledger guards

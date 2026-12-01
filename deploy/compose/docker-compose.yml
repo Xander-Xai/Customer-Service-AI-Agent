@@ -202,6 +202,20 @@ services:
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
       # Canonical default from core/config.py: Qwen/Qwen3-8B (see .env.example)
       - OPENAI_MODEL=${OPENAI_MODEL:-Qwen/Qwen3-8B}
+      # Provider isolation: Embedding and Reranker each have their own
+      # provider/base URL/model/key. They must NOT silently reuse the LLM
+      # credential when they point at a different host (a MiniMax key sent
+      # to api.siliconflow.cn is a hard 401). Default to the deterministic
+      # local implementation so a synthetic deployment stays hermetic.
+      - LLM_PROVIDER=${LLM_PROVIDER:-siliconflow}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-local}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL:-https://api.siliconflow.cn/v1}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-BAAI/bge-large-zh-v1.5}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY:-}
+      - RERANKER_PROVIDER=${RERANKER_PROVIDER:-local}
+      - RERANKER_BASE_URL=${RERANKER_BASE_URL:-https://api.siliconflow.cn/v1}
+      - RERANKER_MODEL=${RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      - RERANKER_API_KEY=${RERANKER_API_KEY:-}
       - ROUTING_COMPLEXITY_THRESHOLD=50
       - CACHE_L1_MAX=500
       - CACHE_L2_MAX=2000
@@ -271,6 +285,11 @@ services:
       - GUNICORN_BIND=0.0.0.0:8000
       # P0-5: PostgreSQL 数据库连接（生产启用）
       - DATABASE_URL=${DATABASE_URL:-}
+      - DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE:-4}
+      - DATABASE_MAX_OVERFLOW=${DATABASE_MAX_OVERFLOW:-2}
+      - DATABASE_POOL_TIMEOUT=${DATABASE_POOL_TIMEOUT:-5}
+      - DATABASE_POOL_RECYCLE=${DATABASE_POOL_RECYCLE:-1800}
+      - DATABASE_CONNECT_TIMEOUT=${DATABASE_CONNECT_TIMEOUT:-5}
       - JWT_SECRET=${JWT_SECRET:-}
       # 引导 admin 账号口令。auth/service.py::init_default_admin 只在 users 表中
       # **尚无** admin 行时创建该账号，密码仅从本变量读取，缺失即 raise ValueError。
@@ -288,6 +307,9 @@ services:
       # LangGraph checkpoint（生产必须 postgres，跨 worker/副本共享）
       - LANGGRAPH_CHECKPOINT_BACKEND=${LANGGRAPH_CHECKPOINT_BACKEND:-postgres}
       - LANGGRAPH_CHECKPOINT_DATABASE_URL=${LANGGRAPH_CHECKPOINT_DATABASE_URL:-}
+      - LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE=${LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE:-1}
+      - LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE=${LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE:-3}
+      - LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT=${LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT:-15}
       # 异步 Agent Run（API 只创建+入队，执行在 worker）
       - AGENT_RUN_DISPATCH=${AGENT_RUN_DISPATCH:-celery}
       # app 默认运行 2 个 Gunicorn worker；与 worker 一样必须启用跨进程 Redis 锁。
@@ -373,11 +395,30 @@ services:
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - OPENAI_BASE_URL=${OPENAI_BASE_URL:-https://api.siliconflow.cn/v1}
       - OPENAI_MODEL=${OPENAI_MODEL:-Qwen/Qwen3-8B}
+      # Provider isolation: Embedding and Reranker each have their own
+      # provider/base URL/model/key. They must NOT silently reuse the LLM
+      # credential when they point at a different host (a MiniMax key sent
+      # to api.siliconflow.cn is a hard 401). Default to the deterministic
+      # local implementation so a synthetic deployment stays hermetic.
+      - LLM_PROVIDER=${LLM_PROVIDER:-siliconflow}
+      - EMBEDDING_PROVIDER=${EMBEDDING_PROVIDER:-local}
+      - EMBEDDING_BASE_URL=${EMBEDDING_BASE_URL:-https://api.siliconflow.cn/v1}
+      - EMBEDDING_MODEL=${EMBEDDING_MODEL:-BAAI/bge-large-zh-v1.5}
+      - EMBEDDING_API_KEY=${EMBEDDING_API_KEY:-}
+      - RERANKER_PROVIDER=${RERANKER_PROVIDER:-local}
+      - RERANKER_BASE_URL=${RERANKER_BASE_URL:-https://api.siliconflow.cn/v1}
+      - RERANKER_MODEL=${RERANKER_MODEL:-BAAI/bge-reranker-v2-m3}
+      - RERANKER_API_KEY=${RERANKER_API_KEY:-}
       - LOG_LEVEL=INFO
       - LOG_DIR=/app/logs
       - LOG_FORMAT=${LOG_FORMAT:-text}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-changeme}@redis:6379
       - DATABASE_URL=${DATABASE_URL:-}
+      - DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE:-4}
+      - DATABASE_MAX_OVERFLOW=${DATABASE_MAX_OVERFLOW:-2}
+      - DATABASE_POOL_TIMEOUT=${DATABASE_POOL_TIMEOUT:-5}
+      - DATABASE_POOL_RECYCLE=${DATABASE_POOL_RECYCLE:-1800}
+      - DATABASE_CONNECT_TIMEOUT=${DATABASE_CONNECT_TIMEOUT:-5}
       - SESSION_STORAGE_BACKEND=${SESSION_STORAGE_BACKEND:-redis}
       # 会话数据加密：worker 同样读写会话记录（工具执行与响应后处理都会落会话），
       # 因此**必须**与 app 使用**同一把**密钥，否则 worker 写出的密文 app 解不开。
@@ -415,7 +456,7 @@ services:
       - AGENT_RUN_MAX_ATTEMPTS=${AGENT_RUN_MAX_ATTEMPTS:-3}
       - AGENT_RUN_VISIBILITY_TIMEOUT=${AGENT_RUN_VISIBILITY_TIMEOUT:-3600}
       - LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE=${LANGGRAPH_CHECKPOINT_POOL_MIN_SIZE:-1}
-      - LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE=${LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE:-10}
+      - LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE=${LANGGRAPH_CHECKPOINT_POOL_MAX_SIZE:-3}
       - LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT=${LANGGRAPH_CHECKPOINT_SETUP_TIMEOUT:-15}
       - CELERY_BROKER_URL=${CELERY_BROKER_URL:-}
       - CHECKPOINT_RETENTION_MIN_AGE_SECONDS=${CHECKPOINT_RETENTION_MIN_AGE_SECONDS:-86400}
@@ -508,6 +549,11 @@ services:
       - LOG_FORMAT=${LOG_FORMAT:-text}
       - REDIS_URL=redis://:${REDIS_PASSWORD:-changeme}@redis:6379
       - DATABASE_URL=${DATABASE_URL:-}
+      - DATABASE_POOL_SIZE=${DATABASE_POOL_SIZE:-4}
+      - DATABASE_MAX_OVERFLOW=${DATABASE_MAX_OVERFLOW:-2}
+      - DATABASE_POOL_TIMEOUT=${DATABASE_POOL_TIMEOUT:-5}
+      - DATABASE_POOL_RECYCLE=${DATABASE_POOL_RECYCLE:-1800}
+      - DATABASE_CONNECT_TIMEOUT=${DATABASE_CONNECT_TIMEOUT:-5}
       - SESSION_STORAGE_BACKEND=${SESSION_STORAGE_BACKEND:-redis}
       - LANGGRAPH_CHECKPOINT_BACKEND=${LANGGRAPH_CHECKPOINT_BACKEND:-postgres}
       - AGENT_EXECUTION_MODE=queued
