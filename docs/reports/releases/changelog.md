@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- 2026-12-02 GitHub Engineering Reference Release `v1.2.0`（见 [release notes](v1.2.0.md)）。
 - 2026-12-02 最终治理与交付：审批增加 `WITHDRAWN` 终态。用户在新回合说
   “先别退了/不退了”时撤回本会话仍为 `PENDING` 的退款审批；迟到批准返回
   `newly_decided=False` 且永不执行，已批准/已执行的退款不被改写；耐久 run 在无其它

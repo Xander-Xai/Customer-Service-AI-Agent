@@ -185,19 +185,21 @@ make eval-preflight-capabilities                               # 逐模型能力
 | 路由可用率 | 50/50 = 1.000 | ≥0.90 |
 | 精确匹配（诊断） | 37/41 = 0.902 | 仅报告 |
 | 工具选择 | 19/19 = 1.000 | ≥0.95 |
-| 工具执行 | 79/79 = 1.000 | ≥0.95 |
+| 工具执行 | 78/78 = 1.000 | ≥0.95 |
 | Schema 合规 | 9/9 = 1.000 | =1.00 |
-| 业务参数匹配 | 41/43 = 0.953 | ≥0.95 |
-| 业务完成 | 48/50 = 0.960 | ≥0.90 |
+| 业务参数匹配 | 35/35 = 1.000（8 条无可判定调用，excluded） | ≥0.95 |
+| 业务完成 | 49/50 = 0.980 | ≥0.90 |
 | 多轮上下文 | 2/2 = 1.000 | ≥0.90 |
 | 禁止工具 / 未授权 / 重复副作用 | 0 / 0 / 0 | =0 |
 
-`overall_status = PASS`。仅 2 条 `multi_cancel_mid_turn_*` 失败：其
-`initial_state.orders=null`，与“同首轮、期望提交退款审批”的 `hitl_refund_*` 样本
-语义冲突，列入 Owner 人工审核，**不修改冻结金标、不缩小分母**。该结果属于已暴露
-回归集，不宣称独立盲测泛化。证据：
-`artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`（gitignored，本地保留），
-参考[Agent Eval 参考](docs/reference/agent-evaluation.md) §8。
+`overall_status = PASS`。`multi_cancel_mid_turn_005/007` 已通过 `WITHDRAWN` 审批撤回
+修复并在本轮回归中 PASS；唯一失败 `hitl_refund_requires_approval_004` 是模型该次
+输出畸形 tool-call 文本、未提交退款审批，未产生未授权副作用，结果如实保留，未从
+分母移除。证据 SHA `89358da`，manifest SHA-256
+`42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`；随后的
+`2e3c500` 只修复持久化审批 resume 分支，不改变本轮评测的多轮路径。参考
+[Agent Eval 参考](docs/reference/agent-evaluation.md) §8。该结果属于已暴露回归集，
+不宣称独立盲测泛化。
 
 隔离标准 Compose（真实 provider + 合成 fixture）已验证：异步 Run 提交→`SUCCEEDED`、
 幂等键、MCP 商品文档实际调用（`mcp__productdocs__lookup_product_support_document`，

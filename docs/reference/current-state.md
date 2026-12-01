@@ -61,6 +61,14 @@ last_verified: 2026-12-02
   改为以**最后一回合**的 interrupt 为准，不再把已撤回的历史 interrupt 当成仍在等待。
   使用同一 `D_minimax` profile 定向复测：005 与 007 均 `PASS`，业务完成 2/2，
   禁止工具/未授权/重复副作用均 0。冻结金标与分母未修改。
+- 最终 frozen-50 回归（exact commit `89358da`，manifest 50 条，SHA-256
+  `42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`，
+  `D_minimax` 单次 `trials=1`）：路由 50/50、精确 37/41、工具选择 19/19、
+  工具执行 78/78、Schema 9/9、业务参数 35/35（8 条 excluded）、业务完成
+  49/50 = 0.980、多轮 2/2、禁止工具/未授权/重复副作用 0/0/0，`overall_status=PASS`。
+  唯一失败 `hitl_refund_requires_approval_004` 是该次模型输出畸形 tool-call 文本、
+  未提交退款审批；未产生未授权副作用，失败样本保留在分母。后续 `2e3c500`
+  仅修复持久化审批 resume 分支，不改变本轮多轮评测路径。
 - 隔离 Compose（真实 provider + 合成 fixture）验证：异步 Run → `SUCCEEDED`、
   幂等键、MCP 商品文档实际调用、A2A 售后委派、HITL `interrupt → approve →
   resume`（`approval_results.status=executed`）、人工工单
