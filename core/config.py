@@ -588,9 +588,7 @@ EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", "")
 # embedding 属于**不同** provider 时会拿 A 家的 key 打 B 家的端点，稳定得到
 # HTTP 401（隔离 Compose 实测：MiniMax key + api.siliconflow.cn）。因此只允许
 # 同 host 复用，跨 host 一律 fail closed 并明确告警。
-EMBEDDING_REUSE_LLM_KEY = (
-    os.getenv("EMBEDDING_REUSE_LLM_KEY", "").strip().lower() == "true"
-)
+EMBEDDING_REUSE_LLM_KEY = os.getenv("EMBEDDING_REUSE_LLM_KEY", "").strip().lower() == "true"
 if not EMBEDDING_API_KEY and _normalize_provider(os.getenv("EMBEDDING_PROVIDER")) == (
     PROVIDER_REMOTE
 ):

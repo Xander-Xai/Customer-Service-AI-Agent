@@ -45,7 +45,7 @@
   子进程因 `sys.stderr` 是 `LoggingProxy`（无 `fileno()`）无法拉起、隔离环境数字
   JWT `sub` 与 mock ERP principal 不匹配、Embedding/Reranker 跨 provider 复用
   LLM key 导致 401、评测器超时证据路径的 3.10 不兼容。
-- 复用预先冻结的 10 dev / 50 frozen 清单（[CSV](../../evaluation/agent-eval-v2-phase1-review-60.csv)）
+- 复用预先冻结的 10 dev / 50 frozen 清单（[CSV](../evaluation/agent-eval-v2-phase1-review-60.csv)）
   执行**一次** `D_minimax` 正式回归：路由 50/50、精确 37/41、工具选择 19/19、
   工具执行 79/79、Schema 9/9、业务参数 41/43 = 0.953、业务完成 48/50 = 0.960、
   多轮 2/2，禁止工具/未授权/重复副作用均为 0，`overall_status=PASS`。证据
