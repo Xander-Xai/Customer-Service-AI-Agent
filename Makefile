@@ -1,4 +1,4 @@
-.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
+.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-preflight-capabilities eval-smoke eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
 .PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
 
 # reviewed-gold 人工标注数据集（人工生产，默认路径；可用 GOLD_LABELS=... 覆盖）
@@ -376,11 +376,24 @@ agent-eval-cases: ## 重新生成候选数据集（全部标为 llm_candidate，
 # V1（agent-eval）用脚本化 LLM 跑真实图，衡量编排/治理层行为；
 # V2 用**真实 provider** 跑真实图，衡量模型行为。两者分开存储、分开统计。
 #
-# eval-preflight：逐模型实测能力矩阵（鉴权/chat/stream/function calling/
-# tool message/structured output/图片/reasoning_content/embedding/reranker/
-# usage/错误语义）。缺凭据或缺显式授权 -> NOT_MEASURED，零外网请求。
-eval-preflight: ## 模型 API 能力预检（默认 NOT_MEASURED；需凭据 + 显式授权）
+# eval-preflight：正式评测前的轻量环境预检（Python/依赖/SHA/provider/模型/
+# base URL/凭据隔离/代理/一次真实 chat + function call/数据集与 manifest 数量）。
+# 缺凭据或未授权 -> 阻断，不启动正式评测。使用 --offline 只做结构检查。
+eval-preflight: ## 正式评测前轻量环境预检（需凭据 + 显式授权）
+	@python3 scripts/eval_preflight.py $(ARGS)
+
+# eval-preflight-capabilities：逐模型实测能力矩阵（鉴权/chat/stream/function
+# calling/tool message/structured output/图片/reasoning_content/embedding/
+# reranker/usage/错误语义）。缺凭据或缺显式授权 -> NOT_MEASURED，零外网请求。
+eval-preflight-capabilities: ## 逐模型能力矩阵预检（重；需凭据 + 显式授权）
 	@python3 scripts/probe_model_capabilities.py $(ARGS)
+
+# eval-smoke：正式 50 条之前的最小真实模型冒烟（5 条，覆盖普通问答、工具、
+# 多轮取消、HITL、RAG）。正常业务失败仍会记录；它只用于尽早发现 401/超时/
+# harness 崩溃，不能替代正式回归。
+EVAL_SMOKE_CASES ?= --case basic_catalog_overview_002 --case tool_order_status_002 --case multi_cancel_mid_turn_005 --case hitl_refund_requires_approval_003 --case rag_knowledge_qa_001
+eval-smoke: ## Agent Eval V2 真实模型冒烟（5 条，需显式授权）
+	@python3 scripts/evaluate_agent_v2.py --split frozen_test --trials 1 $(EVAL_SMOKE_CASES) --i-authorize-external-calls $(ARGS)
 
 # eval-provider-check：报告本地 provider 凭据的**可用性**。
 # 只打印变量名与 present/ABSENT，绝不打印凭据本身。真实凭据放在

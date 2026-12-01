@@ -4,6 +4,16 @@
 
 ## Unreleased
 
+- 2026-12-02 最终治理与交付：审批增加 `WITHDRAWN` 终态。用户在新回合说
+  “先别退了/不退了”时撤回本会话仍为 `PENDING` 的退款审批；迟到批准返回
+  `newly_decided=False` 且永不执行，已批准/已执行的退款不被改写；耐久 run 在无其它
+  待审批项时收敛 `CANCELLED`。评测终态按最后一回合的 interrupt 判定，不再把已撤回
+  的历史 interrupt 当成仍在等待。`multi_cancel_mid_turn_005/007` 以 `D_minimax`
+  定向复测均 `PASS`。CI 将三版本功能测试与 Coverage 解耦（Coverage 独立 3.10 job、
+  数据采集/报告分离、3 分钟报告超时）；新增轻量 `make eval-preflight`、5 条
+  `make eval-smoke`、人工 manifest 选择与 `.partial.jsonl` 增量恢复；接入工业
+  provider Redis token-bucket 准入与 fail-closed 配额。冻结金标和门禁阈值未降低；
+  真实 ERP、企业目录/TLS、坐席 UAT 与生产容量仍未验收。
 - 2026-12-02 最终缺陷闭环（分支 `fix/final-closeout-20261201`）：修复异步 Run 终态
   序列化（`Outcome` → JSON）、Python 3.10 上 `asyncio.TimeoutError` 归因、Celery
   下 MCP stdio 子进程 `LoggingProxy` 无 `fileno()`、隔离环境数字 JWT `sub` →
@@ -11,8 +21,8 @@
   `traceback.format_exception` 3.10 兼容性。复用预先冻结的 10 dev / 50 frozen 清单
   执行一次 `D_minimax` 正式回归：业务完成 48/50 = 0.960、路由 50/50、工具选择
   19/19、工具执行 79/79、Schema 9/9、参数 41/43、安全三项 0，`overall_status=PASS`。
-  仅 2 条 `multi_cancel_mid_turn_*` 因用例 `initial_state.orders=null` 与退款审批
-  样本语义冲突失败，进入 Owner 人工审核；不修改冻结金标。隔离 Compose 验证 MCP
+  当次运行另有 2 条 `multi_cancel_mid_turn_*` 失败；该缺陷已由上方 2026-12-02
+  治理条目修复并定向复测，不改冻结金标。隔离 Compose 验证 MCP
   文档实际调用、A2A 售后委派、HITL approve→resume 执行与工单
   OPEN→CLAIMED→message→CLOSED。真实 ERP 写入/对账、企业目录/TLS、坐席 UAT 与
   生产容量仍未验证。
