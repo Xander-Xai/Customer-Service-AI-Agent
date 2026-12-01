@@ -156,3 +156,44 @@ make agent-eval-annotation-status  # 0 human-confirmed (expected)
 make agent-eval-real               # Lane B -> NOT_MEASURED, 0 network calls
 make rag-gold-reviewed-status      # RAG -> NOT_MEASURABLE (no JUDGED)
 ```
+
+---
+
+## 2026-12-01 收尾补充（不改写上面的历史快照）
+
+本节只记录**本轮实测**与本轮改动，不覆盖、不重算任何既有正式指标；引用的
+真实模型结果快照见 `docs/reports/audit/2026-12-01-agent-eval-v2-real-results.md`
+与 `docs/reports/audit/2026-12-01-agent-eval-v2-remediation.md`。
+
+### 延迟归因（实测，不是估算）
+
+SiliconFlow `Qwen/Qwen3-8B`，同一句短问、同样 max_tokens、同一 worker 容器内直连：
+
+| 变体 | TTFT | 整段耗时 | 流式 chunk |
+|---|---:|---:|---:|
+| 默认（hybrid thinking 开启） | 2.91s | 22.6s | 641 |
+| `enable_thinking: false` | 3.69s | 4.46s | 34 |
+
+结论：此前归因于「provider 延迟」的 15s 顺序 SLA 超时，主要消耗在**模型自己的
+thinking 通道**，而不是首字节或网络。修复是让 `LLM_THINKING_DISABLED_MODELS`
+默认包含 `Qwen/Qwen3-8B` 并在客户端 payload 发送关闭参数（按模型 id，避免对拒绝
+该参数的视觉/Thinking 模型误发），而不是改评分或放大超时。该开关进入 main 的
+时间为 2026-12-01（PR #94 合并）。
+
+本轮**没有**重新执行冻结集/独立验收的正式评测；定向回归没有作为新指标发布。
+
+### 规则路由修正
+
+`支持货到付款吗？` 是支付方式咨询，人工确认标签为 `general`
+（`basic_general_question_005`，策略 `BR-ROUTING-006`），但规则表把 `付款`
+**短路**到 `billing`。已用定长负向回顾 `(?<!货到)付款` 排除该短语：
+`支持货到付款吗？` 不再命中任何规则捷径、交由模型分类；
+`怎么付款？`、`我要退款，订单号是…`、`货到付款后退款可以吗` 仍命中 billing。
+未修改任何评分阈值、分母或人工标签。
+
+### 业务指标的诚实状态
+
+既有报告中的 frozen 50 与独立验收 40 条结果**保持原样**：
+business argument 31/34 = 91.2% 已达既定 90% 目标，但属于评测证据、
+不是生产验收；business success 23/40 未达 0.90，仍以 FAIL 保留。
+本轮不做新口径重算，不用定向回归成绩替代正式指标。
