@@ -12,23 +12,31 @@ from contextvars import ContextVar, Token
 _current_run_id: ContextVar[str | None] = ContextVar("agent_run_id", default=None)
 _current_thread_id: ContextVar[str | None] = ContextVar("agent_thread_id", default=None)
 _current_task_id: ContextVar[str | None] = ContextVar("agent_task_id", default=None)
+#: Authenticated principal for this execution. Set by the server boundary (API
+#: or durable executor), never by request-body message metadata.
+_current_user_id: ContextVar[str | None] = ContextVar("agent_user_id", default=None)
 
 
 def set_run_context(
-    run_id: str | None, thread_id: str | None = None, task_id: str | None = None
-) -> tuple[Token, Token, Token]:
+    run_id: str | None,
+    thread_id: str | None = None,
+    task_id: str | None = None,
+    user_id: str | None = None,
+) -> tuple[Token, Token, Token, Token]:
     return (
         _current_run_id.set(run_id),
         _current_thread_id.set(thread_id),
         _current_task_id.set(task_id),
+        _current_user_id.set(user_id),
     )
 
 
-def reset_run_context(tokens: tuple[Token, Token, Token]) -> None:
-    run_token, thread_token, task_token = tokens
-    _current_run_id.reset(run_token)
-    _current_thread_id.reset(thread_token)
-    _current_task_id.reset(task_token)
+def reset_run_context(tokens: tuple[Token, ...]) -> None:
+    _current_run_id.reset(tokens[0])
+    _current_thread_id.reset(tokens[1])
+    _current_task_id.reset(tokens[2])
+    if len(tokens) > 3:
+        _current_user_id.reset(tokens[3])
 
 
 def get_current_run_id() -> str | None:
@@ -41,3 +49,8 @@ def get_current_thread_id() -> str | None:
 
 def get_current_task_id() -> str | None:
     return _current_task_id.get()
+
+
+def get_current_user_id() -> str | None:
+    """Authenticated principal for quota/admission, or ``None`` outside a run."""
+    return _current_user_id.get()

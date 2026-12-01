@@ -120,3 +120,7 @@ HITL_ENABLED=true
 > **HISTORICAL AUDIT SNAPSHOT — 2026-11-25.** The details below preserve the observed failure and same-day fix history; current Gate11 evidence is in [Current State](../reference/current-state.md).
 
 #84 已合并，但 main `04455afc` CI 45572038791 的 Gate11 worker kill 恢复出现 FAILED（205 pass / 1 fail），此前 #84 候选通过不能覆盖这一失败。#85 初始 head `d767ba3f` CI 45572249107 的真实 Redis 容量用例通过，但源码契约未随 `_run_graph` 包装器更新，单测两项与集成 checkpoint 源码检查失败，另有 Ruff E721/SIM105。修正检查同时覆盖包装器与实际执行函数，保留原断言；补充内存 ThreadLock 到期不可续租回归（防止过期 owner 复活，仅与 Redis 原语语义对齐，不是生产 fencing）。Gate11 失败时保留 error_code/error_type，不降低 SUCCEEDED 或副作用计数断言。主线 Gate11 根因仍未确证，须以最新完整 CI 和失败诊断为准；不将偶发通过等同于修复。
+
+### Provider/model token-bucket admission（2026-12-02）
+
+工业 profile 的真实 HTTP provider 尝试在每次重试前经过共享 Redis token bucket（`llm/admission.py`）：全局 RPM/TPM 与用户 RPM/TPM 在同一个 Lua 决策内原子扣减，用户键经 HMAC 匿名化，provider+model 决定桶作用域。默认本地值为 60 RPM / 120000 TPM / 用户 6 RPM / 12000 TPM，配置项 `CSAI_LLM_RPM`、`CSAI_LLM_TPM`、`CSAI_LLM_USER_RPM`、`CSAI_LLM_USER_TPM`、`CSAI_LLM_BUCKET_TTL_SECONDS`；工业启动时必须显式配置且所有副本一致。未认证身份、配额 Redis 不可用或准入 Redis 不可用时 fail closed，请求不会发往 provider；超限映射为带 `Retry-After` 的 `LLMServiceError`。快速路径与耐久 worker 都从服务端执行上下文取得 principal，不接受消息 metadata 自报身份。该边界约束 provider 尝试次数与估算 token，不证明真实 provider 容量、费用上限或端到端限流；标准/非工业 profile 不启用。
