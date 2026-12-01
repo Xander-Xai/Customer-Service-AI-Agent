@@ -232,6 +232,22 @@ def _normalize_provider(raw: str | None, *, default: str = PROVIDER_REMOTE) -> s
     return value if value in (PROVIDER_REMOTE, PROVIDER_LOCAL) else default
 
 
+def provider_host(url: str) -> str:
+    """Return the lower-cased hostname of a provider URL (``""`` if invalid).
+
+    Used to keep credentials **per provider**: an embedding key must never be
+    silently borrowed from an LLM key that belongs to a different host (that is
+    how a MiniMax key ends up being sent to ``api.siliconflow.cn`` and gets a
+    401).
+    """
+    from urllib.parse import urlparse
+
+    try:
+        return (urlparse(url).hostname or "").strip().lower()
+    except Exception:
+        return ""
+
+
 # ===== 系统配置（放在 HTTP 配置之前，因为 HTTP_HEADERS 引用 VERSION）=====
 VERSION = os.getenv("APP_VERSION", "6.3")  # 可从环境变量覆盖，便于 CI/CD
 APP_NAME = os.getenv("APP_NAME", "Customer Service AI Agent")
@@ -534,13 +550,36 @@ RAG_QUERY_REWRITING = (
 EMBEDDING_BASE_URL = os.getenv("EMBEDDING_BASE_URL", "https://api.siliconflow.cn/v1")
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-large-zh-v1.5")
 EMBEDDING_API_KEY = os.getenv("EMBEDDING_API_KEY", "")
-# v6.3: 当 EMBEDDING_API_KEY 未单独配置时，回退到 LLM 的 OPENAI_API_KEY
-if not EMBEDDING_API_KEY:
-    EMBEDDING_API_KEY = OPENAI_API_KEY
-    logging.getLogger("config").info(
-        "EMBEDDING_API_KEY 未配置，将复用 OPENAI_API_KEY。"
-        "生产环境建议配置独立的 Embedding 服务 API Key"
-    )
+# v6.4: LLM / Embedding / Reranker 各自持有 provider、base URL、model 与 key。
+#
+# 旧行为在 EMBEDDING_API_KEY 缺失时无条件复用 OPENAI_API_KEY。这在 LLM 与
+# embedding 属于**不同** provider 时会拿 A 家的 key 打 B 家的端点，稳定得到
+# HTTP 401（隔离 Compose 实测：MiniMax key + api.siliconflow.cn）。因此只允许
+# 同 host 复用，跨 host 一律 fail closed 并明确告警。
+EMBEDDING_REUSE_LLM_KEY = (
+    os.getenv("EMBEDDING_REUSE_LLM_KEY", "").strip().lower() == "true"
+)
+if not EMBEDDING_API_KEY and _normalize_provider(os.getenv("EMBEDDING_PROVIDER")) == (
+    PROVIDER_REMOTE
+):
+    _llm_host = provider_host(OPENAI_BASE_URL)
+    _embedding_host = provider_host(EMBEDDING_BASE_URL)
+    _same_provider = bool(_embedding_host) and _embedding_host == _llm_host
+    if OPENAI_API_KEY and (EMBEDDING_REUSE_LLM_KEY or _same_provider):
+        EMBEDDING_API_KEY = OPENAI_API_KEY
+        logging.getLogger("config").info(
+            "EMBEDDING_API_KEY 未配置，按同 provider(%s) 复用 OPENAI_API_KEY。"
+            "生产环境建议配置独立的 Embedding 服务 API Key",
+            _embedding_host or "explicit",
+        )
+    elif OPENAI_API_KEY and not _same_provider:
+        logging.getLogger("config").warning(
+            "EMBEDDING_API_KEY 未配置，且 embedding host(%s) 与 LLM host(%s) 不同："
+            "拒绝跨 provider 复用 OPENAI_API_KEY。请配置独立的 EMBEDDING_API_KEY，"
+            "或设置 EMBEDDING_PROVIDER=local。",
+            _embedding_host or "<unset>",
+            _llm_host or "<unset>",
+        )
 EMBEDDING_DIM = _int_env("EMBEDDING_DIM", 1024)  # bge-large-zh-v1.5 输出维度
 
 RERANKER_BASE_URL = os.getenv("RERANKER_BASE_URL", "https://api.siliconflow.cn/v1")
@@ -1071,8 +1110,15 @@ EVAL_RETRY_ENABLED = os.getenv("EVAL_RETRY_ENABLED", "true").lower() == "true"
 MODE_UPGRADE_ENABLED = os.getenv("MODE_UPGRADE_ENABLED", "true").lower() == "true"
 
 # ===== v4.3: 各协作模式独立 SLA 超时（秒）=====
-SLA_SEQUENTIAL_MAX = _float_env("SLA_SEQUENTIAL_MAX", 15.0)
-SLA_PARALLEL_MAX = _float_env("SLA_PARALLEL_MAX", 20.0)
+#
+# v6.4: sequential 默认 15s -> 25s。2026-12-01 frozen-50 实测（真实 provider）
+# 单轮领域回答 p50=11.6s、p90=17.6s、p95=18.9s（Qwen）/24.9s（MiniMax）：15s
+# 会在**正常但较长的生成**上稳定触发超时，把完整答案误判为失败。该上限是
+# 协作模式的硬截止，不是生成预算；同时配合 (a) 超时类型归因修复，让真正
+# 超时进入 degraded/重试而不是伪装成通用错误，(b) 回答精简提示，降低生成量。
+# 仍可用 SLA_SEQUENTIAL_MAX 环境变量按部署调节。
+SLA_SEQUENTIAL_MAX = _float_env("SLA_SEQUENTIAL_MAX", 25.0)
+SLA_PARALLEL_MAX = _float_env("SLA_PARALLEL_MAX", 30.0)
 SLA_CONSULTATION_MAX = _float_env("SLA_CONSULTATION_MAX", 25.0)
 SLA_HIERARCHICAL_MAX = _float_env("SLA_HIERARCHICAL_MAX", 30.0)
 SLA_REACT_MAX = _float_env("SLA_REACT_MAX", 30.0)

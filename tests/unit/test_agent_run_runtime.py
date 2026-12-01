@@ -565,3 +565,37 @@ class TestRepositoryOwnershipPrimitives:
                 f"executor calls svc.{name}(...) without expected_worker_id — the owner "
                 f"CAS would not be enforced on the worker path"
             )
+
+
+@pytest.mark.unit
+def test_mark_succeeded_serializes_outcome_contract(service):
+    """A graph result carrying an ``Outcome`` object must still reach SUCCEEDED.
+
+    The JSON ``agent_runs.result`` column cannot store the dataclass. Without
+    the representation-layer conversion every async run fails at the terminal
+    write (202 but never SUCCEEDED).
+    """
+    from core.outcome import Outcome
+
+    outcome = Outcome(
+        workflow_finished=True,
+        response_delivered=True,
+        degraded=False,
+        business_resolved=None,
+        outcome_verified=False,
+        requires_human_action=False,
+        business_outcome="assessed",
+        evidence=("tool:query_order",),
+    )
+    run = service.create_run(query="q", session_id="s-1")
+    service.mark_running(run["id"], worker_id="w1", lease_seconds=60)
+    done = service.mark_succeeded(
+        run["id"],
+        {"response": "ok", "outcome": outcome, "tags": {"a", "b"}, "nested": (1, 2)},
+    )
+    assert done["status"] == RunStatus.SUCCEEDED.value
+    result = done["result"]
+    assert result["outcome"]["business_outcome"] == "assessed"
+    assert result["outcome"]["evidence"] == ["tool:query_order"]
+    assert sorted(result["tags"]) == ["a", "b"]
+    assert result["nested"] == [1, 2]

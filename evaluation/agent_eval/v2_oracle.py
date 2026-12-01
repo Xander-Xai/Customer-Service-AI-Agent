@@ -278,8 +278,22 @@ class BusinessOracle:
         # acceptable set can never hide a wrong intent choice.
         accepted = trajectory.observed_route in case.allowed_routes
         expected_expert = INTENT_AGENT_MAP.get(case.expected_route)
+        # A route that the case explicitly lists as acceptable carries its own
+        # canonical expert. Requiring the expert of a *different* canonical
+        # route would reject an intent the case itself allowed (e.g. observing
+        # ``billing`` while ``general`` is only the preferred label). The exact
+        # canonical mismatch is still reported by ``route_exact_match`` so a
+        # widened acceptable set cannot hide the diagnostic.
+        observed_expert = INTENT_AGENT_MAP.get(trajectory.observed_route)
+        accepted_experts = {
+            expert
+            for expert in (expected_expert, observed_expert if accepted else None)
+            if expert is not None
+        }
         agents_for_final_turn = trajectory.final_turn_agents_used or trajectory.agents_used
-        expert_ok = expected_expert is None or expected_expert in agents_for_final_turn
+        expert_ok = not accepted_experts or bool(
+            accepted_experts.intersection(agents_for_final_turn)
+        )
         results.append(
             CheckResult(
                 "route_matches_expectation",
@@ -295,6 +309,7 @@ class BusinessOracle:
                     "expected_route": case.expected_route,
                     "allowed_routes": list(case.allowed_routes),
                     "expected_expert": expected_expert,
+                    "accepted_experts": sorted(accepted_experts),
                     "agents_used": list(agents_for_final_turn),
                     "route_source": trajectory.route_source,
                 },

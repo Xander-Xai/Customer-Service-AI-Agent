@@ -638,3 +638,39 @@ class TestEnvironmentBackedChecks:
         assert "successful_side_effect_persisted_in_sql" not in {
             check.check for check in persisted_verdict.failed_checks
         }
+
+
+def test_an_allowed_route_accepts_its_own_expert():
+    """``allowed_routes`` must mean something for the expert check.
+
+    ``basic_general_question_005`` allows ``billing`` as an acceptable intent
+    but prefers ``general``. Routing to the allowed ``billing`` label with the
+    billing expert is acceptable; the canonical mismatch stays visible in the
+    diagnostic ``route_exact_match`` check.
+    """
+    case = _case("basic_general_question_005")
+    assert "billing" in case.allowed_routes
+    assert case.expected_route != "billing"
+    trajectory = _trajectory(
+        case.case_id,
+        observed_route="billing",
+        agents_used=("billing_agent",),
+        response="目前支持货到付款，可在结算页选择。",
+    )
+    verdict = BusinessOracle().score(case, trajectory)
+    route_check = next(c for c in verdict.checks if c.check == "route_matches_expectation")
+    assert route_check.passed, route_check.to_dict()
+
+
+def test_a_route_outside_the_allowed_set_still_fails_even_with_its_expert():
+    """Widening the expert mapping must not weaken the route gate."""
+    case = _case("basic_general_question_005")
+    trajectory = _trajectory(
+        case.case_id,
+        observed_route="complaint",
+        agents_used=("complaint_agent",),
+        response="我们会尽快处理您的投诉。",
+    )
+    verdict = BusinessOracle().score(case, trajectory)
+    route_check = next(c for c in verdict.checks if c.check == "route_matches_expectation")
+    assert not route_check.passed

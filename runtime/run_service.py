@@ -36,6 +36,37 @@ from .statuses import (
 logger = get_logger("runtime.service")
 
 
+def json_safe_payload(value: Any) -> Any:
+    """Convert a graph result into a JSON-serializable payload.
+
+    The graph's final state carries a ``core.outcome.Outcome`` **object**
+    (``agents/response_agent.py`` writes ``state["outcome"]``). Persisting it
+    directly into the JSON ``agent_runs.result`` column raises
+    ``TypeError: Object of type Outcome is not JSON serializable``, so every
+    async run fails when it tries to commit its terminal state: the API still
+    returns 202, but the run can never reach ``SUCCEEDED``.
+
+    This is a representation-layer conversion only. ``Outcome`` becomes its
+    ``to_dict()`` (all contract fields), containers are converted recursively,
+    and unknown objects become ``str()`` with a warning rather than dropping
+    the whole run.
+    """
+    from core.outcome import Outcome
+
+    if isinstance(value, Outcome):
+        return value.to_dict()
+    if isinstance(value, dict):
+        return {str(key): json_safe_payload(item) for key, item in value.items()}
+    if isinstance(value, list | tuple):
+        return [json_safe_payload(item) for item in value]
+    if isinstance(value, set | frozenset):
+        return [json_safe_payload(item) for item in value]
+    if value is None or isinstance(value, str | int | float | bool):
+        return value
+    logger.warning("run result 含不可序列化对象，按字符串落库: %s", type(value).__name__)
+    return str(value)
+
+
 class RunNotFound(LookupError):
     """指定 run_id 不存在。"""
 
@@ -566,7 +597,11 @@ class RunService:
 
         传 ``None`` 表示「非 worker 提交的外部/管理写入」，保持原有只判 status
         的语义（测试与后台路径使用）。
+
+        ``result`` 经 :func:`json_safe_payload` 规范化后再落库：图的最终状态
+        含 ``Outcome`` 对象，不转换会让 run 在提交终态时失败。
         """
+        safe_result = json_safe_payload(result or {})
         if expected_worker_id is None:
             run = self.require_run(run_id)
             ensure_transition(parse_status(run["status"]), RunStatus.SUCCEEDED, run_id)
@@ -574,7 +609,7 @@ class RunService:
                 run_id,
                 RunStatus.SUCCEEDED,
                 from_statuses={RunStatus.RUNNING},
-                result=result or {},
+                result=safe_result,
                 error_code=None,
                 error_message=None,
                 error_type=None,
@@ -588,7 +623,7 @@ class RunService:
             RunStatus.SUCCEEDED,
             from_statuses={RunStatus.RUNNING},
             expected_worker_id=expected_worker_id,
-            result=result or {},
+            result=safe_result,
             error_code=None,
             error_message=None,
             error_type=None,
