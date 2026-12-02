@@ -36,8 +36,8 @@ last_verified: 2026-12-02
 - 隔离 Compose 核心链路冒烟：异步 Run 终态、幂等键、工单创建与 A2A peer 就绪成立；
   MCP 业务回答、A2A 业务委派与 live 审批未通过。见
   [核心业务冒烟快照](../reports/audit/2026-12-01-isolated-compose-core-business-smoke.md)。
-- Issues #25/#31/#33/#46/#49/#75/#86 均保持 OPEN：外部 ERP、坐席 UAT、人工金标、
-  历史会话授权与生产验证不能用本地/CI 证据替代。
+- Issues #25/#31/#33/#46/#49/#75/#86 当时保持 OPEN（历史快照）；其工程范围现已关闭或并入
+  #100，外部 ERP、坐席 UAT、人工金标、历史会话授权与生产验证不能用本地/CI 证据替代。
 
 ## 2026-12-02 最终缺陷闭环（带日期，非动态事实）
 
@@ -98,6 +98,33 @@ last_verified: 2026-12-02
    外部验收统一由 [#100](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/100)
    跟踪；截至本次核查该仓库只有 #100 一个开放 Issue，旧编号已关闭或并入。
 
+## 2026-12-02 治理刷新（带日期，非动态事实）
+
+- **数据/证据口径**：`tests/eval/agent_cases_v2.jsonl` 现为 **301 条**（41 场景族；
+  dev 61 / validation 60 / frozen_test 180），SHA-256
+  `42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`；审批 ledger
+  301/301 `accept` 且逐条 `content_hash` 一致。冻结 50 条 manifest 未改（SHA-256
+  `42ca551a…`），changed-order 用例不在冻结清单内。
+- **真实模型回归**：干净 `main` `a18fe3c…` 上重跑 frozen-50，`overall_status=PASS`，
+  Oracle 用例 49/50；唯一失败 `multi_complaint_plus_product_002`（hierarchical
+  degraded，无未授权/重复副作用）。原始报告已脱敏入库
+  `artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json`。此前
+  `89358da` 的 49/50 失败样本不同（`hitl_refund_requires_approval_004`）且原始文件
+  未保留；单次 `trials=1` 不宣称稳定通过，也不算独立盲测。
+- **Gate11**：`CheckpointEpisodeMismatch` 根因定位为 `step=-1` 输入 seeding
+  checkpoint 误判，最小修复后 40 次隔离 PG/Redis 运行 0 次该错误；见下方
+  「Runtime Gate11」小节与 `artifacts/runtime/gate11-repeat-20261202.json`。
+- **RAG**：reviewed-gold 小集冻结 26 条（21 JUDGED / 5 EXCLUDED，16 条可测），
+  Top-K=8 诊断 BM25 MRR 0.5074 领先混合；`publication_eligible=false`、
+  `live_index_identity_verified=false`、dirty-worktree provenance。649 正式指标
+  **仍 `NOT_VERIFIED`**。
+- **性能/成本**：`make perf-evidence` 在当前 `.env` 占位凭据下为 `BLOCKED`；
+  frozen-50 单并发真实 provider 端到端样本 P50 7.98s / P95 30.43s（n=50，
+  含 fixture 工具延迟），TTFT / QPS / P99 / 429 / token 成本仍 `NOT_MEASURED`。
+- **外部验收**：[#100](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/100)
+  仍是唯一开放 Issue，按五个外部项（真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、
+  授权历史会话迁移、生产多副本容量）保持 `EXTERNAL_BLOCKED`；关闭 #46/#86 等不代表生产验收已完成（PRODUCTION NOT_VERIFIED）。
+
 ## Runtime facts (generated)
 
 以下值由 `python3 scripts/project_facts.py` 在当前 checkout 动态生成（以命令当前输出为准，不绑定验证日期；`.env` 本地覆盖不改变此处的 runtime fallback facts）：
@@ -130,7 +157,9 @@ last_verified: 2026-12-02
 
 - Main SHA `1f29fa2fa2699ac3be46822e96de402b0ce5adad` 的 CI run [45601463377](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45601463377) attempt 1 在 `test_gate11_side_effect_tool_executes_exactly_once_across_worker_kill` 失败：run 最终为 `FAILED`, `attempt=2`, `error_code=CheckpointEpisodeMismatch`, `error_type=permanent`；attempt 2 在同一 SHA 通过。CI 日志没有保留触发 mismatch 的内部身份字段或 worker traceback，不能从该日志确认是 checkpoint run identity、query/session/user identity 还是执行时序导致。
 - 2026-11-26 在当前 main SHA `31a11f91d9a09ba6d5e8763db84151be930f9a27` 使用 Python 3.10.12、本机隔离 PostgreSQL 15 与 Redis 7、确定性 fake side effect，单独运行该测试通过（1 passed / 16.62s）；临时容器已停止并删除。这未复现先前异常，也不能证明竞态已修复。
-- 当前代码在恢复前会对照 checkpoint `episode_run_id`、thread、session、query、user 身份；不匹配时 fail closed 并要求 reconciliation。保留原断言、不增加重试、不降级为 skip。根因仍未定位，继续跟踪 [Issue #46](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/46) 中的真实 PG/Redis 故障复现与恢复验收。
+- **2026-12-02 根因定位并修复**：真实 PG15 + Redis7 + 确定性 fake side effect 的有界复测（修复前 17 次中 2 次失败）复现了同一 `CheckpointEpisodeMismatch`。结构化诊断显示失败快照是 LangGraph 的 **`step=-1` 输入 seeding checkpoint**，有两种形态：`next=('__start__',)` 且 `episode_run_id` 尚未进入 `values`；或 `next=()`、`tasks` 仍含 `__start__`、无终态标记。二者都没有任何已提交 super-step，却被误判为 foreign/terminal。
+- **最小修复**：`runtime/bootstrap.py::invoke_graph_with_resume` 在无审批 resume 时把 `step=-1` 输入 checkpoint 视为未执行 seed，用本次 run 的权威 state 从 START 执行；本地 side-effect ledger 防止本仓对同一 `operation_key` 重复发起，但不提供外部 ERP 端到端 exactly-once（下游须遵守同一幂等键）。对 `step≥0` 的 foreign/legacy/terminal checkpoint 仍保留严格拒绝，不增加盲目重试、不降级 skip。
+- **回归**：修复后隔离环境 40 次有界运行中 **0 次** `CheckpointEpisodeMismatch`（39 次通过；1 次为 worker-A 未在 90s 内执行副作用的 harness 时序 flake，不是重复副作用）；`tests/integration/runtime` 全套 211 passed。证据 [gate11-repeat-20261202.json](../../artifacts/runtime/gate11-repeat-20261202.json)，单测 `tests/test_episode_checkpoint_ownership.py`。残余的 harness 启动 flake 单独记录，不外推为资金侧重复写入风险。
 
 ## 同任务终态 checkpoint 恢复
 
@@ -179,7 +208,7 @@ last_verified: 2026-12-02
   `VECTOR_INDEX_EMPTY` 为 downstream symptom，reranker auth 只阻塞
   `hybrid_rerank`。这些语义对**该次 artifact**仍然成立，但不能自动外推到当前
   `main`。
-- **gold 替换路径：两条已完成的审计/契约 + 一条待完成的人工标注**
+- **gold 替换路径：审计 + 契约 + 小集 reviewed-gold 已完成；正式 649 仍待人工相关集**
   - **Issue #99（已完成）**：静态 provenance / root-cause 审计已在当前 `main`
     完成（`scripts/rag_gold_label_provenance.py`，
     [rag-gold-label-provenance.md](rag-gold-label-provenance.md)），结论即上面的
@@ -188,13 +217,16 @@ last_verified: 2026-12-02
     契约 `rag-gold-label/v1` 与确定性离线校验器已落地
     （`scripts/gold_label_contract.py`、`scripts/validate_gold_labels.py`，
     [rag-gold-label-contract.md](rag-gold-label-contract.md)）。它**不修改**现有
-    649 benchmark、也不产生任何检索指标。
-  - **仍待完成**：按该契约产出一份 relevance-judged gold 集（人工标注，或
-    LLM-judge + 人工抽检），并保留 40 条全 gold 缺失的 query 作为显式
+    649 benchmark。
+  - **reviewed-gold 小集（2026-12-02，PR #104）**：按契约冻结 26 条人工标注
+    （21 JUDGED / 5 EXCLUDED），16 条进入 4 配置诊断；见下方 RAG 小节。
+  - **仍待完成**：为 649 benchmark 产出**完整 relevance-judged gold**（或明确
+    closed 的判断集），并保留 40 条全 gold 缺失的 query 作为显式
     excluded/undeterminable population。真实 provider / 全量运行属环境依赖证据
     （Issue #7）。
   在替换完成之前，`rag_formal_metrics_status` 保持 `NOT_VERIFIED`，不得生成或
-  引用正式指标。
+  引用正式 649 指标；reviewed-gold 小集只能作为诊断并保留其
+  `publication_eligible=false` 边界。
 - 更早的 `preflight-20260929T191128Z`（v1 schema，
   `status: BLOCKED_VECTOR_INDEX`）继续作为历史记录原样保留，不回填。
 - 详细流程（import → preflight → smoke → formal）、artifact schema、
@@ -343,21 +375,22 @@ last_verified: 2026-12-02
 - 数据集缺陷已量化：**40 条 query 全部 gold 缺失**、**160 个 gold 引用不在
   5000 条语料中**。`make rag-gold-review` 产出 `DRAFT_UNVERIFIED` +
    `UNDETERMINABLE` 工作清单（`rag-gold-label/v1` 校验通过），供人工判定。
-- **2026-12-02 小集仍无人工 gold**：26 条候选
-  (`candidate_review_20261202.jsonl`) 全部保留为 `DRAFT_UNVERIFIED` +
-  `llm_suggested`；仓库/PR/Issue 未找到 Xander 判定，此前伪造人工字段的
-  `reviewed_gold.jsonl` 已撤销。自动评分回退为
-  `auto_scored_candidates_20261202.jsonl`（建议只记在 `review_context`，
-  `relevance_grade=null`），23 条只有提问、无答案正文，不能当答案证据；
-  全部 26 条合并到 `xander_batch_confirm_20261202.md` 待 Xander 批量确认。
-  入口：`scripts/build_rag_review_candidates.py` /
-  `scripts/prepare_rag_xander_batch.py`。
-- **小集 BM25 vs 混合检索诊断**：本地 Qdrant 启动后导入 5000 条语料并重建 BM25，
-  用同一候选集/语料/Top-K=8 跑 `scripts/compare_rag_small_set.py`，artifact
-  `artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json`
-  报 `MEASURED`：命中 11/26（BM25）、8/26（混合无重排）、9/26（混合重排），
-  有原文答案支撑均 1/26，25/26 应拒答；无人工相关集且未 closed，
-  Recall/NDCG 不报，649 正式指标仍 `NOT_VERIFIED`。
+- **2026-12-02 reviewed-gold 小集已冻结**：`tests/eval/gold_labels/reviewed_gold.jsonl`
+  26 条，`label_status` 为 **21 `JUDGED` + 5 `EXCLUDED`**，`annotation_method=human`、
+  `annotator=Xander`、`reviewed_at=2026-12-02T05:55:46Z`，语料 hash `a81ea7f3…`。
+  5 条 near-distractor 因无确认相关文档被显式排除；21 条 JUDGED 中 16 条可进入
+  实际测量，`recall_eligible_query_count=0`（判断集未声明 closed），因此
+  Recall/NDCG 仍为 `null`。
+- **reviewed-gold 小集诊断**（artifact
+  `artifacts/evaluation/rag-reviewed-gold/20261202T105057Z/report.json`，
+  schema `rag-reviewed-gold-eval/v1`）：Top-K=8、16 条 judged query。
+  MRR@8：BM25 **0.5074**、Hybrid+rerank **0.4688**、Hybrid **0.3406**、
+  Vector **0.1875**；Hit@8：11/16、8/16、8/16、3/16。报告自身标记
+  `publication_eligible=false`、`live_index_identity_verified=false`，且
+  `code.publication_status=DIRTY_WORKTREE_NOT_REPRODUCIBLE`（commit `772fc8e`、
+  dirty worktree）。因此这是**小集诊断**，不是正式检索质量证据；BM25 领先的
+  最可能原因是查询与 FAQ 证据高度词汇重叠、RRF 稀释精确命中且向量通道仅 3/16，
+  样本仅 16 条，不能外推。649 正式指标仍 `NOT_VERIFIED`。
 - **known-item（CONSTRUCTED）gold**：`make rag-gold-known-item` ——
   query := 文档标题（逐字），相关度**由构造保证**，可机械核验。
   度量**索引词法可检索性**，**不是**搜索质量；与 `JUDGED` 分属不同 population，
@@ -876,7 +909,7 @@ Grafana 面板引用的**每个** metric name 都出现在暴露面里；两个 
 - #88 Agent Eval 已合并；scripted 图回归不是真实模型质量或业务 KPI。exact-SHA main CI、协议互操作和部署状态见本文顶部链接及实时 GitHub 元数据。
 
 - #76 已合入；#77 重叠方案已由同一工具拒绝重放、错误分类和 PostgreSQL 回归覆盖，关闭不独立合并。
-- #79 [会话格式盘点](../operations/session-record-inventory.md) 已合入，仅离线聚合、无原文、无解密、无自动迁移；实际 store 覆盖及来源证明仍 OPEN。
+- #79 [会话格式盘点](../operations/session-record-inventory.md) 已合入，仅离线聚合、无原文、无解密、无自动迁移；实际 store 覆盖及来源证明仍属外部授权项，统一见 #100。
 - #81 真实轨迹诊断及 planned denominator 已合入；路由/参数/终态标签不等于独立业务 gold。#80 评测完整性加固已合并。
 
 - 生成式响应缓存的生产读写禁用门禁由 #80 合并；开发模式保留评测，不影响 RAG 或工具结果治理。

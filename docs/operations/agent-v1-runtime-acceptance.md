@@ -38,7 +38,7 @@ make agent-eval
 make metrics-exposure-verify
 ```
 
-Each report must identify the code commit, dataset revision, environment, denominator, failures and exceptions. Success on a scripted model or local staging ledger is not evidence of real payments, enterprise uptime, provider bills or complete production security. See `docs/limitations.md`, `docs/production-readiness.md`, and tracked issue #46.
+Each report must identify the code commit, dataset revision, environment, denominator, failures and exceptions. Success on a scripted model or local staging ledger is not evidence of real payments, enterprise uptime, provider bills or complete production security. See `docs/limitations.md`, `docs/production-readiness.md`, and the consolidated external tracker #100.
 
 
 ## Parallel collaboration — partial failure contract (2026-11-24)
@@ -49,7 +49,7 @@ children as degraded, redacts exception details and cancels/drains unfinished
 children. Durable-run deadlines still raise for Runtime classification; this
 does not establish external write reconciliation or a hard deadline for a
 non-cooperative child. Regression entry: `pytest -q tests/unit/test_collaboration_modes.py`.
-Refs #46, #33. Real-model/ERP outcome measurement remains open.
+Refs #100 (consolidated external acceptance; #46/#33 engineering scope is closed). Real-model/ERP outcome measurement remains external.
 
 ## Reviewed retrieval gold evidence integrity (#33)
 

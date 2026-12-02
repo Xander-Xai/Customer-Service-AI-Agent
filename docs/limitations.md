@@ -43,7 +43,13 @@
 不是"能不能找到正确答案"——**发这种数字比不发更糟**。
 
 流水线本身是完整的（4-config 消融、multi-K、三种统计口径、失败分类、
-preflight gate），**缺的是人工相关度标注**。
+preflight gate），**缺的是 649 的完整人工相关度标注**。
+
+2026-12-02 已冻结 **26 条 reviewed-gold 小集**（21 JUDGED / 5 EXCLUDED，16 条可测）
+并跑 4 配置诊断：Top-K=8 的 MRR 为 BM25 0.5074 / Hybrid+rerank 0.4688 /
+Hybrid 0.3406 / Vector 0.1875。该报告 `publication_eligible=false`、
+`live_index_identity_verified=false` 且来自 dirty worktree，**只能作诊断**；
+16 条样本不能替代 649 的正式 relevant set。649 正式指标仍 `NOT_VERIFIED`。
 
 → 详见 [evaluation.md](evaluation.md) §3、[reference/rag-evaluation.md](reference/rag-evaluation.md)
 
@@ -155,6 +161,7 @@ Alembic 007、带 JWT 与会话令牌校验的 API、坐席原子认领、消息
 | DLQ 重放 | **需人工** | 复用原 `run_id`（避免绕过工具幂等键），无自动重放策略 |
 | checkpoint 恢复用例曾卡在 `RUNNING`/attempt=2 | **已按根因修复** | 此前被记成「对 150s liveness 预算敏感」并靠调大 timeout 缓解——**那是错误诊断**，只掩盖症状。真正原因：worker lease 在图执行途中过期 → 完成提交被 owner CAS **正确**拒绝 → 任务被 ACK → `list_recoverable_runs` 只扫 `RETRYING`/`QUEUED` → run 永久停在 `RUNNING`（无终态、无 DLQ、无告警）。已修复：续租不再因一次瞬时异常永久中断；reconciler 复用既有原子 `takeover_running` 谓词回收过期 lease 的 `RUNNING`，attempt 耗尽落 DLQ；**决策已落定的** `WAITING_APPROVAL` run 现由 `list_resumable_waiting_approval_runs` 收敛（Issue #14），仍在等待人工决策的 `WAITING_APPROVAL` 不自动重发。回归：`tests/unit/test_stale_run_reconciliation.py` + `tests/integration/runtime/test_stale_run_reconciliation_pg.py`（真实 PostgreSQL）。`RUNTIME_RECOVERY_WAIT_SECONDS` 的可配置化保留，但**不再**被当作该问题的修复 |
 | 结构化故障注入报告 | **Implemented** | `make runtime-report`（`scripts/report_distributed_runtime.py`）聚合 e2e/chaos/verify，输出 git SHA + 环境 + 7 个故障场景 + 副作用计数 + 剩余风险。artifact：`artifacts/distributed-runtime-summary/<ts>.json` |
+| Gate11 `CheckpointEpisodeMismatch` 间歇失败 | **根因已定位并最小修复；有界回归** | LangGraph `step=-1` 输入 seeding checkpoint 有两种形态（`next=('__start__',)` 无 `episode_run_id`；或 `next=()` 但 `tasks` 含 `__start__` 且无终态标记），此前被误判为 foreign/terminal。修复后从 START 以本次 run 的权威 state 执行；step≥0 的严格拒绝不变。隔离 PG15+Redis7：修复前 2/17 次 mismatch，修复后 0/40（39 通过；1 次 worker-A 未执行副作用的 harness 时序 flake）；`tests/integration/runtime` 211 passed。证据 `artifacts/runtime/gate11-repeat-20261202.json`。残余：harness 启动时序 flake 仍需在 worker/lease/queue 变更时复跑 |
 
 ---
 
@@ -233,7 +240,8 @@ Alembic 007、带 JWT 与会话令牌校验的 API、坐席原子认领、消息
 | **Agent 路由准确率（正式）** | **NOT_MEASURED** | 数据集 115 条全部是 `llm_candidate`，**人工确认数为 0**。门禁因此刻意报 `NOT_AVAILABLE`，整体为 `INCONCLUSIVE` —— 没测出来不等于达标。用 LLM 起草的标签验证 LLM 驱动的系统 = 自我验证 |
 | **工具选择准确率的语义** | **治理层保真度，非模型能力** | 工具计划来自数据集；指标回答的是"编排层有没有把计划执行对" |
 | 真实用户满意度 / NPS | **NOT_MEASURED** | 无真实流量 |
-| **端到端 P50/P95/P99 / TTFT / QPS / Token 成本** | **NOT_VERIFIED（BLOCKED）** | LLM provider 不可用（凭据为占位符）。**不产生任何估算**。见 `make perf-evidence` |
+| **端到端 P50/P95/P99 / TTFT / QPS / Token 成本** | **NOT_VERIFIED / NOT_MEASURED** | `make perf-evidence` 在当前 `.env` 占位凭据下为 `BLOCKED`，**不产生估算**。真实 provider 的 frozen-50 单并发样本给出端到端 P50 7.98s / P95 30.43s（n=50，含 fixture 工具延迟），但这是单次评测轨迹，不是 TTFT、QPS、P99 或生产容量基线；provider usage 未完整回传，token/成本 `NOT_MEASURED` |
+| **Agent Eval V2（真实模型）** | **frozen-50 PASS；泛化 NOT_MEASURED** | 2026-12-02 干净 `a18fe3c` 的 50 条真实 MiniMax 回归 Oracle 49/50；报告已入库。属于已暴露回归集，pass^3、全量 frozen 180、Judge 校准、模型对照与独立盲测仍 `NOT_MEASURED` |
 | 离线工程逻辑（token 计数确定性 / 缓存作用域隔离） | **Implemented** | 不依赖 provider，随 `make perf-evidence` 一起验证 |
 | **生产 SLA** | **不声明** | 无生产环境、无证据。任何百分比都是编的 |
 

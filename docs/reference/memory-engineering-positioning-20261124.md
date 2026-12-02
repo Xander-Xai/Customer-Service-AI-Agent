@@ -80,7 +80,7 @@ and a real in-memory LangGraph checkpointer; CI and real PostgreSQL recovery
 must be verified independently). Tool execution, approval decisions and
 side-effect truth remain in the existing durable ledgers. Full TaskEpisode
 receipt projection, approval/side-effect crash injection, completed-result
-reconciliation and production verification remain open in #49.
+reconciliation and production verification remain external acceptance items (engineering Issue #49 is closed; consolidated tracking is #100).
 
 ## Pending-checkpoint identity negative controls
 

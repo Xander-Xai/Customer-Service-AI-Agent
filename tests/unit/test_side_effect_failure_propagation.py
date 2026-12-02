@@ -7,6 +7,8 @@ Tests use a scripted LLM and no real ERP writes.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -18,6 +20,24 @@ from tools.tool_registry import (
 )
 
 pytestmark = pytest.mark.unit
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture(autouse=True)
+def _repo_cwd():
+    """Resolve ``.env`` / ``data/`` from the repo root regardless of test order.
+
+    Several unrelated modules change the process CWD at import time. This file
+    builds a real ``ServiceContainer`` whose config and SQLite paths are
+    CWD-relative, so it must not inherit another module's directory.
+    """
+    previous = os.getcwd()
+    os.chdir(_REPO_ROOT)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
 
 
 @pytest.mark.parametrize("as_exception", [True, False])

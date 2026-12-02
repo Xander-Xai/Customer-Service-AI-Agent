@@ -310,6 +310,26 @@ Worker B: acquire Thread Lease → claim ownership lease（attempt+1）
 - 接管 worker_id 与被杀 worker 不同；
 - 副作用计数器恰好 == 1，ledger 命中路径被走到。
 
+### 9.1 `step=-1` 输入 checkpoint 不是可恢复 episode
+
+LangGraph 的输入 checkpoint（`metadata.step = -1`）发生在任何 super-step 提交之前。
+在真实 PG checkpointer 上它可能表现为两种形态：
+
+1. `next=('__start__',)`，且 `episode_run_id` 尚未进入 `values`；
+2. `next=()`，`tasks` 仍含 `__start__`，但没有 `episode_completed_run_id`。
+
+这两种形态都没有已完成节点，不能当作「另一个 run 的 checkpoint」或「同 run 终态」。
+`runtime/bootstrap.py::invoke_graph_with_resume` 在无审批 resume 时把 `step=-1`
+视为未执行 seed，用本次 run 的权威 state 从 START 执行；工具副作用仍由
+`SideEffectStore` 的 `(tool_name, operation_key)` ledger 保证不重复执行。
+
+`step ≥ 0` 的 checkpoint 继续走严格路径：`episode_run_id`、thread、session、
+customer_query、user 身份必须一致；同 run 终态必须带 `episode_completed_run_id`
+且无未完成 task/interrupt/pending action，否则 fail closed 要求对账。
+
+该修复针对 Gate11 `CheckpointEpisodeMismatch`；隔离复测与残余 harness flake 见
+[`artifacts/runtime/gate11-repeat-20261202.json`](../../artifacts/runtime/gate11-repeat-20261202.json)。
+
 **不承诺**恢复原 TCP/SSE 连接。客户端通过 `run_id` 重新获取状态/结果/事件。
 
 ---

@@ -1,6 +1,6 @@
 # Agent Eval V2 — Phase 1 人工评审清单（60 条）
 
-> 由 `scripts/build_agent_eval_v2_phase1_review_sample.py` 从现有 300 条 V2 用例中确定性抽样。
+> 由 `scripts/build_agent_eval_v2_phase1_review_sample.py` 从当时的 300 条 V2 用例中确定性抽样（当前数据集为 301 条；冻结 50 条清单未变）。
 > 源用例审批/hash 已验证；本清单是人工评审工作表，不修改数据集，不代替人工确认。所有 `human_review_status` 初始为 `pending`。
 > 期望工具参数、业务状态与断言仅来自源用例及其合成 fixture，不来自 LLM 输出。
 
