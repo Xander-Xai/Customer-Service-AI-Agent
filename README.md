@@ -11,6 +11,10 @@
 ![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)
 [![Latest Release](https://img.shields.io/github/v/release/Xander-Xai/Customer-Service-AI-Agent)](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)
 
+> **一键 demo**：`make demo-offline`（Mock LLM、无 API Key、输出可审计证据卡）。
+>
+> **带 SHA 的证据**：Agent Eval 冻结 50 历史 Oracle 用例通过 49/50（原始报告未随仓库保留，**当前不可复查**，不称为业务办结）；可复查 artifact 代码基线 `fa0a94f1…`、数据集 `65d0792f…`，用 `scripts/replay_agent_eval_v2.py` 离线重放。RAG 26 条小集诊断共用语料 `a81ea7f3…` / Top-K=8，报告见[BM25 vs 混合](artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json)；无人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
+
 ## 项目特点
 
 - **Multi-Agent orchestration**：LangGraph 以领域路由为主，仅在多领域任务需要时执行并行或固定主从协作；[架构与编排边界](docs/architecture.md) · [`core/graph_builder.py`](core/graph_builder.py)
@@ -188,7 +192,7 @@ make eval-preflight-capabilities                               # 逐模型能力
 | 工具执行 | 78/78 = 1.000 | ≥0.95 |
 | Schema 合规 | 9/9 = 1.000 | =1.00 |
 | 业务参数匹配 | 35/35 = 1.000（8 条无可判定调用，excluded） | ≥0.95 |
-| 业务完成 | 49/50 = 0.980 | ≥0.90 |
+| Oracle 用例通过 | 49/50 = 0.980 | ≥0.90 |
 | 多轮上下文 | 2/2 = 1.000 | ≥0.90 |
 | 禁止工具 / 未授权 / 重复副作用 | 0 / 0 / 0 | =0 |
 
@@ -200,6 +204,27 @@ make eval-preflight-capabilities                               # 逐模型能力
 `2e3c500` 只修复持久化审批 resume 分支，不改变本轮评测的多轮路径。参考
 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。该结果属于已暴露回归集，
 不宣称独立盲测泛化。
+
+**口径边界**：`business_success_rate` 是 Oracle 全部检查的**用例通过率**，不等于
+“业务办结”；`business_completed` 已修复为排除 `requires_human`、降级和未落地
+副作用，新增 `business_completion_rate` / `approval_reached_rate` 作为非门禁诊断。
+可复查的原始 artifact 是本地（gitignored）
+`artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`
+（48/50，`fa0a94f`，取消修复前；上述 49/50 运行的原始文件未保留在仓库）。用
+`python3 scripts/replay_agent_eval_v2.py <report.json>` 可离线按当前评分器重放，
+不产生新的 provider 调用。
+
+RAG 侧 [26 条候选审核包](tests/eval/gold_labels/candidate_review_20261202.jsonl)
+（政策/商品/改写/近似干扰/无答案）仍为 `DRAFT_UNVERIFIED` + `llm_suggested`；
+仓库、PR、Issue 中均未找到 Xander 的实际判定，此前自动写入的「人工金标」已撤销，
+自动评分只保留为[模型候选建议](tests/eval/gold_labels/auto_scored_candidates_20261202.jsonl)。
+其中 **23 条的语料正文只有提问、没有答案，不能当答案证据**；待确认项合并为
+[一份 Xander 批量确认清单](tests/eval/gold_labels/xander_batch_confirm_20261202.md)，
+不是正式金标。用同一份候选集、语料（sha256 `a81ea7f3…`）和 Top-K=8 跑了一次
+BM25 vs 混合检索[小集诊断](artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json)：
+检索命中 BM25 11/26、混合无重排 8/26、混合重排 9/26；有原文答案支撑均仅 1/26，
+其余 25/26 应拒答。相关集未 closed，**不报 Recall/NDCG**；649-query 正式指标仍为
+`NOT_VERIFIED`。
 
 隔离标准 Compose（真实 provider + 合成 fixture）已验证：异步 Run 提交→`SUCCEEDED`、
 幂等键、MCP 商品文档实际调用（`mcp__productdocs__lookup_product_support_document`，
@@ -216,7 +241,7 @@ HITL 退款 `interrupt → approve → resume`（`approval_results.status=execut
 | 15 分钟 | `make demo-offline`、[offline demo guide](docs/guides/offline-demo.md)、[配置参考](docs/reference/configuration.md) |
 | 30 分钟 | [Architecture](docs/architecture.md) → [`api/`](api/) → [`core/graph_builder.py`](core/graph_builder.py) → [`runtime/`](runtime/) → [`core/session/`](core/session/) → [`tools/tool_registry.py`](tools/tool_registry.py) → [`evaluation/agent_eval/`](evaluation/agent_eval/) |
 
-完整导航：[入门与部署](docs/deployment.md) · [Architecture](docs/architecture.md) · [Runtime](docs/design/agent-runtime.md) · [Memory](docs/reference/memory-engineering-positioning-20261124.md) · [Tool governance](docs/design/tool-execution-boundaries.md) · [Security](docs/design/security.md) · [Evaluation](docs/evaluation.md) · [Operations](docs/operations/distributed-runtime-runbook.md) · [Troubleshooting](docs/operations/) · [Limitations](docs/limitations.md) · [Contributing](CONTRIBUTING.md)。
+完整导航：[入门与部署](docs/deployment.md) · [Architecture](docs/architecture.md) · [Runtime](docs/design/agent-runtime.md) · [Memory](docs/reference/memory-engineering-positioning-20261124.md) · [Tool governance](docs/design/tool-execution-boundaries.md) · [Security](docs/design/security.md) · [评测单一导航（入口/数据/历史报告）](docs/evaluation.md#15-单一导航入口--数据归属--当前口径--历史报告) · [Operations](docs/operations/distributed-runtime-runbook.md) · [Troubleshooting](docs/operations/) · [Limitations](docs/limitations.md) · [Contributing](CONTRIBUTING.md)。
 
 ## 项目结构
 
@@ -258,7 +283,7 @@ customer-service-ai-agent/
 - 实际 ERP 写操作、生产多副本与容量、真实 provider 质量、独立人工金标、坐席通知/SLA 和历史会话 provenance 尚未全部验收；分项状态见 [Production Readiness](docs/production-readiness.md)。
 - Run delivery 是 at-least-once；本地 CAS/ledger 不代表外部系统 exactly-once。MCP/A2A 不是安全边界；工业集成须使用批准目录、TLS 信任与凭证。
 
-持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.1.0`（Engineering Reference Software Release，非生产验收）；
+持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.2.0`（Engineering Reference Software Release，非生产验收）；
 Runtime version 与 Release/API version 独立管理。
 
 ## License

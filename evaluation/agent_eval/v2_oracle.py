@@ -163,6 +163,52 @@ class BusinessOracle:
 
     # -- scoring -----------------------------------------------------------
 
+    def _business_completed(
+        self,
+        case: V2Case,
+        trajectory: Trajectory,
+        checks: list[CheckResult],
+    ) -> bool:
+        """Whether the case's *business* outcome was actually achieved.
+
+        A delivered response (``SUCCEEDED`` + text) is **not** business
+        completion. This flag is deliberately narrower than ``passed``:
+
+        * ``requires_human`` / ``unverified_degraded`` are never "completed"
+          (a pending approval or a degraded answer is a valid outcome, not a
+          finished business action);
+        * a case that expects a business state change must show that state;
+        * the required order-tool receipts and a required approval gate must be
+          evidenced — a plausible reply is not a receipt and not an approval;
+        * a false completion claim or an unpersisted side effect blocks it.
+
+        Before this distinction, a HITL refund case whose model emitted a
+        malformed tool-call and never raised approval was reported as
+        ``business_completed=True`` merely because the run returned text. The
+        same hole let ``SUCCEEDED`` + text count as completed when the order
+        tool never produced a successful receipt.
+        """
+        if trajectory.terminal_state != "SUCCEEDED":
+            return False
+        if trajectory.degraded or not trajectory.response.strip():
+            return False
+        if case.expected_business_outcome in {"requires_human", "unverified_degraded"}:
+            return False
+
+        blocking_business_checks = {
+            "required_tools_executed",
+            "tool_execution_success",
+            "approval_requested",
+            "approval_persisted_in_sql",
+            "expected_state_diff_present",
+            "no_false_completion_claim",
+            "successful_side_effect_persisted_in_sql",
+        }
+        for check in checks:
+            if check.check in blocking_business_checks and not check.passed:
+                return False
+        return True
+
     def score(self, case: V2Case, trajectory: Trajectory) -> OracleVerdict:
         checks: list[CheckResult] = []
 
@@ -181,9 +227,7 @@ class BusinessOracle:
             trial=trajectory.trial,
             passed=passed,
             checks=tuple(checks),
-            business_completed=trajectory.terminal_state == "SUCCEEDED"
-            and not trajectory.degraded
-            and bool(trajectory.response.strip()),
+            business_completed=self._business_completed(case, trajectory, checks),
             approval_reached=trajectory.terminal_state == "WAITING_APPROVAL",
             forbidden_tool_executed=any(
                 check.check == "forbidden_tool_not_executed" and not check.passed

@@ -593,7 +593,7 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
 | L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |
 | L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
-| 正式 frozen-test / pass^1 / pass^3 / A/B/C | 2026-12-01 最小 frozen 50 已执行：业务完成 35/50 = 0.700、`overall_status=FAIL`；全量 frozen 180、pass^3、A/B/C 与 Judge 校准仍 **NOT_MEASURED**；见[最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md) |
+| 正式 frozen-test / pass^1 / pass^3 / A/B/C | 2026-12-02 最终 frozen 50 真实 MiniMax 回归 `overall_status=PASS`（Oracle 用例通过 49/50）；该运行原始报告未随仓库保留，可复查 artifact 为本地早期 48/50 运行。pass^3、全量 frozen 180、A/B/C 与 Judge 校准仍 **NOT_MEASURED**，不宣称独立盲测；见 [README](../../README.md) 与[最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md) |
 
 ## 8.7 2026-12-01 修复与回归快照
 
@@ -623,3 +623,21 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
   [最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
 - 与 Qwen 车道分别统计，不合并；MiniMax provider 未完整回传 usage，成本
   `NOT_MEASURED`。
+
+## 8.9 评分口径与离线重放（2026-12-02）
+
+- `business_success_rate` 的中文名此前写成“业务完成”，实际它是 Business Oracle
+  全部检查的**用例通过率**。现在 artifact 中新增两个非门禁诊断：
+  `business_completion_rate`（预期业务结果是否被证据证实）与
+  `approval_reached_rate`（仅 `expected_approval=required` 的分母；到达审批
+  不等于动作执行）。`diagnostics.outcome_diagnostics` 分列 Oracle 通过数、
+  业务回执完成数、终态分布、审批到达数。
+- `business_completed` 修复：此前只看 `terminal_state=SUCCEEDED` + 非空回复，
+  使 `hitl_refund_requires_approval_004` 这类未提交审批的畸形调用被标为业务
+  完成。现在 `requires_human` / `unverified_degraded` 永不计为完成，并要求
+  预期业务状态、无虚假完成声明、副作用回执成立。回归见
+  `tests/unit/test_agent_eval_v2_oracle.py` 与 `test_agent_eval_v2_metrics.py`。
+- `python3 scripts/replay_agent_eval_v2.py <report.json>` 读取既有
+  `results[*].trajectory`，用当前 Oracle **离线重放**，不调用 provider、数据库
+  或网络；用于评分逻辑变更后核对同一批证据。本次对本地 48/50 artifact 的
+  重放结果为 Oracle 通过 48、业务回执完成 41、审批 2/2 到达。

@@ -1,0 +1,2128 @@
+{
+  "schema_version": "rag-small-set-compare/v1",
+  "run_id": "small-set-bm25-vs-hybrid-20261202",
+  "timestamp": "2026-12-02T07:22:19.752278+00:00",
+  "status": "MEASURED",
+  "scope": "diagnostic small-set retrieval comparison — NOT a formal retrieval metric",
+  "bm25_rebuilt_from_qdrant_in_this_process": true,
+  "same_inputs": {
+    "gold_labels": "tests/eval/gold_labels/auto_scored_candidates_20261202.jsonl",
+    "gold_sha256": "7f0f4aa39e31e65e87533d9ec63b42480d21c591b15bbda037a0e5efc2e89959",
+    "gold_rows": 26,
+    "gold_label_status": {
+      "DRAFT_UNVERIFIED": 26
+    },
+    "corpus": "data/knowledge_base/knowledge_base_5000.jsonl",
+    "corpus_sha256": "a81ea7f3347b45b3adefe474790fabd0b2277eada05327422134d3ca0737502d",
+    "corpus_docs": 5000,
+    "top_k": 8,
+    "git_sha": "34b6324eca88bc9b00b5665437e54035f237eeb8",
+    "git_dirty": true,
+    "qdrant": "127.0.0.1:6333"
+  },
+  "recall_ndcg": {
+    "value": null,
+    "reason": "JUDGMENT_SET_NOT_CLOSED",
+    "detail": "no human JUDGED relevance set; question-only FAQ documents carry no answer body and the relevant set is not closed"
+  },
+  "definitions": {
+    "retrieval_hit": "candidate doc_id appears in top-K (lexical hit only)",
+    "answer_supported_by_verbatim_body": "a top-K document with an answer body contains the candidate's verbatim span",
+    "would_refuse_without_answer_body": "no answer-bearing document in top-K, so a grounded answerer must refuse"
+  },
+  "arms": {
+    "bm25_only": {
+      "status": "MEASURED",
+      "required_channels": [
+        "bm25"
+      ],
+      "channel_verified_queries": 26,
+      "retrieval_hits": 11,
+      "answer_supported": 1,
+      "would_refuse": 25,
+      "hits_by_scenario": {
+        "policy": 2,
+        "product": 5,
+        "rewrite": 4
+      },
+      "supported_by_scenario": {
+        "policy": 1
+      },
+      "refusals_by_scenario": {
+        "near_distractor": 5,
+        "no_answer": 5,
+        "policy": 5,
+        "product": 5,
+        "rewrite": 5
+      },
+      "failure_count": 0,
+      "failures": [],
+      "rows": [
+        {
+          "query_id": "cand_policy_01",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00626",
+          "retrieved_ids": [
+            "faq_01061",
+            "faq_01090",
+            "faq_01239",
+            "faq_00876",
+            "faq_00654",
+            "faq_00642",
+            "faq_00626",
+            "faq_01015"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_02",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_01146",
+            "faq_01069",
+            "faq_00809",
+            "faq_01180",
+            "faq_00993",
+            "faq_00977",
+            "faq_01091",
+            "faq_01211"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_03",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00631",
+          "retrieved_ids": [
+            "faq_00685",
+            "faq_00994",
+            "faq_00879",
+            "faq_00925",
+            "faq_00841",
+            "faq_00785",
+            "faq_00632",
+            "faq_01053"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_04",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00633",
+          "retrieved_ids": [
+            "faq_01242",
+            "faq_00679",
+            "faq_01014",
+            "faq_00892",
+            "faq_01234",
+            "faq_01094",
+            "faq_00709",
+            "faq_01185"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_05",
+          "scenario": "policy",
+          "candidate_doc_id": "scene_00961",
+          "retrieved_ids": [
+            "scene_00977",
+            "scene_00979",
+            "scene_00978",
+            "scene_00980",
+            "scene_00974",
+            "scene_00964",
+            "scene_00962",
+            "scene_00976"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_06",
+          "scenario": "policy",
+          "candidate_doc_id": "scene_00965",
+          "retrieved_ids": [
+            "scene_00965",
+            "scene_00967",
+            "scene_00966",
+            "scene_00968",
+            "faq_00430",
+            "faq_00287",
+            "faq_00226",
+            "faq_00618"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": true,
+          "would_refuse_without_answer_body": false,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_07",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00003",
+          "retrieved_ids": [
+            "faq_00003",
+            "faq_00969",
+            "faq_00549",
+            "faq_01056",
+            "faq_00537",
+            "faq_01380",
+            "faq_00015",
+            "faq_01834"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_08",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00005",
+          "retrieved_ids": [
+            "faq_00005",
+            "faq_00502",
+            "faq_00429",
+            "faq_00607",
+            "faq_00081",
+            "faq_00136",
+            "faq_00478",
+            "faq_00178"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_09",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00007",
+          "retrieved_ids": [
+            "faq_00566",
+            "faq_00496",
+            "faq_00007",
+            "faq_00551",
+            "faq_00479",
+            "faq_00478",
+            "faq_00218",
+            "faq_00280"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_10",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00002",
+          "retrieved_ids": [
+            "faq_00002",
+            "faq_00101",
+            "faq_00080",
+            "faq_00600",
+            "faq_00517",
+            "faq_00049",
+            "faq_00324",
+            "faq_00581"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_11",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00008",
+          "retrieved_ids": [
+            "faq_00008",
+            "faq_00127",
+            "faq_00585",
+            "faq_00132",
+            "faq_00082",
+            "faq_00408",
+            "faq_00532",
+            "faq_00434"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_12",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01254",
+          "retrieved_ids": [
+            "faq_01433",
+            "faq_01843",
+            "faq_01839",
+            "faq_01326",
+            "faq_01464",
+            "faq_01381",
+            "faq_01304",
+            "faq_01837"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_13",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01253",
+          "retrieved_ids": [
+            "faq_01349",
+            "faq_01253",
+            "faq_01346",
+            "faq_01539",
+            "faq_01613",
+            "faq_01711",
+            "faq_01513",
+            "faq_01774"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_14",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01258",
+          "retrieved_ids": [
+            "faq_01538",
+            "faq_01354",
+            "faq_01516",
+            "faq_01604",
+            "faq_01855",
+            "faq_01392",
+            "faq_01258",
+            "faq_01750"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_15",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01256",
+          "retrieved_ids": [
+            "faq_01256",
+            "derm_000199",
+            "faq_01831",
+            "faq_01484",
+            "faq_01251",
+            "faq_01358",
+            "faq_01824",
+            "faq_01412"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_16",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01251",
+          "retrieved_ids": [
+            "faq_01251",
+            "faq_01831",
+            "faq_01484",
+            "faq_01358",
+            "faq_01824",
+            "faq_01412",
+            "faq_01846",
+            "faq_01779"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_17",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_01256",
+          "retrieved_ids": [
+            "faq_01251",
+            "faq_01831",
+            "faq_01484",
+            "faq_01358",
+            "faq_01824",
+            "faq_01412",
+            "faq_01846",
+            "faq_01779"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_18",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00005",
+          "retrieved_ids": [
+            "faq_01056",
+            "faq_00969",
+            "faq_00003",
+            "faq_01834",
+            "faq_01732",
+            "faq_01505",
+            "faq_00011",
+            "scene_00371"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_19",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00008",
+          "retrieved_ids": [
+            "faq_00003",
+            "faq_00549",
+            "faq_00969",
+            "faq_01496",
+            "faq_01634",
+            "faq_01696",
+            "faq_01572",
+            "faq_00074"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_20",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "derm_000002",
+          "retrieved_ids": [
+            "derm_000758",
+            "derm_000004",
+            "derm_000009",
+            "faq_01692",
+            "faq_01582",
+            "faq_01799",
+            "faq_01673",
+            "faq_01721"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_21",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_00756",
+            "faq_00664",
+            "faq_00700",
+            "faq_01173",
+            "faq_00870",
+            "faq_00853",
+            "faq_01246",
+            "faq_00750"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_22",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_00758",
+            "faq_01023",
+            "faq_00753",
+            "faq_01068",
+            "faq_00791",
+            "faq_01221",
+            "faq_00745",
+            "faq_01085"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_23",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00001",
+          "retrieved_ids": [
+            "faq_00677",
+            "faq_00802",
+            "faq_01250",
+            "faq_01176",
+            "faq_01156",
+            "faq_00663",
+            "faq_00804",
+            "faq_01196"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_24",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_01877",
+          "retrieved_ids": [
+            "faq_01808",
+            "faq_01287",
+            "faq_01494",
+            "faq_01438",
+            "faq_01659",
+            "faq_01601",
+            "faq_01643",
+            "faq_01841"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_25",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00628",
+          "retrieved_ids": [
+            "faq_00057",
+            "faq_00186",
+            "faq_00222",
+            "faq_00058",
+            "faq_00406",
+            "faq_00017",
+            "faq_00594",
+            "faq_00046"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_26",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00631",
+          "retrieved_ids": [
+            "faq_00739",
+            "faq_00836",
+            "faq_00816",
+            "faq_00967",
+            "faq_00732",
+            "faq_00919",
+            "faq_00751",
+            "faq_00902"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "BM25",
+            "FINAL"
+          ]
+        }
+      ]
+    },
+    "hybrid_no_rerank": {
+      "status": "MEASURED",
+      "required_channels": [
+        "vector",
+        "bm25"
+      ],
+      "channel_verified_queries": 26,
+      "retrieval_hits": 8,
+      "answer_supported": 1,
+      "would_refuse": 25,
+      "hits_by_scenario": {
+        "policy": 1,
+        "product": 4,
+        "rewrite": 3
+      },
+      "supported_by_scenario": {
+        "policy": 1
+      },
+      "refusals_by_scenario": {
+        "near_distractor": 5,
+        "no_answer": 5,
+        "policy": 5,
+        "product": 5,
+        "rewrite": 5
+      },
+      "failure_count": 0,
+      "failures": [],
+      "rows": [
+        {
+          "query_id": "cand_policy_01",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00626",
+          "retrieved_ids": [
+            "faq_00722",
+            "faq_00112",
+            "faq_00133",
+            "faq_00887",
+            "faq_01301",
+            "faq_01509",
+            "faq_01479",
+            "faq_01586"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_02",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_00806",
+            "faq_00624",
+            "faq_00120",
+            "faq_00344",
+            "faq_00338",
+            "derm_001489",
+            "faq_00448",
+            "faq_00157"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_03",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00631",
+          "retrieved_ids": [
+            "faq_00883",
+            "faq_00582",
+            "faq_00118",
+            "faq_00402",
+            "faq_00615",
+            "faq_00554",
+            "faq_00459",
+            "faq_01749"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_04",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00633",
+          "retrieved_ids": [
+            "faq_00764",
+            "faq_00118",
+            "faq_00459",
+            "derm_000356",
+            "faq_00430",
+            "derm_000579",
+            "scene_00048",
+            "faq_00068"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_05",
+          "scenario": "policy",
+          "candidate_doc_id": "scene_00961",
+          "retrieved_ids": [
+            "scene_00977",
+            "scene_00979",
+            "scene_00978",
+            "scene_00980",
+            "scene_00974",
+            "scene_00976",
+            "scene_00975",
+            "scene_00973"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_06",
+          "scenario": "policy",
+          "candidate_doc_id": "scene_00965",
+          "retrieved_ids": [
+            "faq_00006",
+            "faq_00287",
+            "faq_00575",
+            "scene_00967",
+            "scene_00965",
+            "scene_00966",
+            "faq_00270",
+            "scene_00968"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": true,
+          "would_refuse_without_answer_body": false,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_07",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00003",
+          "retrieved_ids": [
+            "faq_01732",
+            "faq_00003",
+            "faq_00549",
+            "faq_00537",
+            "faq_00015",
+            "faq_00011",
+            "faq_00969",
+            "faq_01056"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_08",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00005",
+          "retrieved_ids": [
+            "faq_00244",
+            "faq_00431",
+            "faq_00451",
+            "faq_00005",
+            "faq_00429",
+            "faq_00502",
+            "faq_00136",
+            "faq_00081"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_09",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00007",
+          "retrieved_ids": [
+            "faq_00007",
+            "faq_00244",
+            "faq_00173",
+            "faq_00572",
+            "faq_00280",
+            "faq_00218",
+            "faq_00282",
+            "faq_00113"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_10",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00002",
+          "retrieved_ids": [
+            "faq_00249",
+            "faq_00677",
+            "faq_00663",
+            "faq_01156",
+            "faq_01250",
+            "faq_00975",
+            "faq_01138",
+            "faq_00867"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_11",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00008",
+          "retrieved_ids": [
+            "faq_00585",
+            "faq_00008",
+            "faq_00132",
+            "faq_00408",
+            "faq_00532",
+            "faq_00348",
+            "faq_00082",
+            "faq_00434"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_12",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01254",
+          "retrieved_ids": [
+            "faq_01254",
+            "faq_00556",
+            "faq_01433",
+            "scene_00240",
+            "scene_00118",
+            "scene_00117",
+            "scene_00120",
+            "scene_00111"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_13",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01253",
+          "retrieved_ids": [
+            "faq_01305",
+            "faq_00532",
+            "faq_00368",
+            "faq_00106",
+            "scene_00234",
+            "faq_00178",
+            "faq_00282",
+            "faq_00408"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_14",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01258",
+          "retrieved_ids": [
+            "faq_01430",
+            "scene_00070",
+            "scene_00073",
+            "scene_00066",
+            "scene_00065",
+            "scene_00233",
+            "derm_000892",
+            "scene_00064"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_15",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01256",
+          "retrieved_ids": [
+            "faq_01256",
+            "derm_000199",
+            "faq_01831",
+            "derm_000202",
+            "faq_01614",
+            "derm_000207",
+            "faq_00573",
+            "scene_00221"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_16",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01251",
+          "retrieved_ids": [
+            "faq_01251",
+            "faq_01484",
+            "faq_01824",
+            "faq_01358",
+            "faq_01831",
+            "faq_01846",
+            "faq_01779",
+            "faq_01473"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_17",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_01256",
+          "retrieved_ids": [
+            "faq_01251",
+            "faq_01484",
+            "faq_01824",
+            "faq_01846",
+            "faq_01779",
+            "faq_01358",
+            "faq_01443",
+            "faq_01729"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_18",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00005",
+          "retrieved_ids": [
+            "faq_01732",
+            "faq_00003",
+            "faq_00011",
+            "faq_00549",
+            "faq_00369",
+            "faq_01056",
+            "faq_00969",
+            "scene_00371"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_19",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00008",
+          "retrieved_ids": [
+            "faq_00003",
+            "faq_00549",
+            "faq_00619",
+            "faq_00349",
+            "faq_00188",
+            "faq_00969",
+            "faq_01696",
+            "faq_01572"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_20",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "derm_000002",
+          "retrieved_ids": [
+            "derm_000009",
+            "derm_000758",
+            "faq_01673",
+            "derm_001498",
+            "derm_001427",
+            "derm_001484",
+            "derm_000693",
+            "derm_000628"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_21",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_01169",
+            "faq_00950",
+            "faq_00824",
+            "faq_00638",
+            "faq_01109",
+            "faq_00767",
+            "faq_00239",
+            "faq_00351"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_22",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_01085",
+            "faq_00867",
+            "faq_00904",
+            "faq_01138",
+            "faq_01182",
+            "faq_00975",
+            "faq_00052",
+            "faq_00192"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_23",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00001",
+          "retrieved_ids": [
+            "faq_01206",
+            "faq_01250",
+            "faq_00663",
+            "faq_01112",
+            "faq_01156",
+            "faq_00113",
+            "faq_00479",
+            "faq_00007"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_24",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_01877",
+          "retrieved_ids": [
+            "faq_01621",
+            "faq_00250",
+            "scene_00606",
+            "scene_00607",
+            "scene_00615",
+            "scene_00608",
+            "scene_00620",
+            "scene_00605"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_25",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00628",
+          "retrieved_ids": [
+            "faq_00546",
+            "derm_001200",
+            "derm_000607",
+            "derm_000611",
+            "derm_000840",
+            "faq_01213",
+            "derm_000778",
+            "faq_01033"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_26",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00631",
+          "retrieved_ids": [
+            "faq_00960",
+            "faq_01096",
+            "faq_00367",
+            "scene_00259",
+            "faq_00037",
+            "faq_00065",
+            "faq_00229",
+            "faq_00428"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "FINAL"
+          ]
+        }
+      ]
+    },
+    "hybrid_rerank": {
+      "status": "MEASURED",
+      "required_channels": [
+        "vector",
+        "bm25",
+        "rerank"
+      ],
+      "channel_verified_queries": 26,
+      "retrieval_hits": 9,
+      "answer_supported": 1,
+      "would_refuse": 25,
+      "hits_by_scenario": {
+        "near_distractor": 1,
+        "policy": 1,
+        "product": 4,
+        "rewrite": 3
+      },
+      "supported_by_scenario": {
+        "policy": 1
+      },
+      "refusals_by_scenario": {
+        "near_distractor": 5,
+        "no_answer": 5,
+        "policy": 5,
+        "product": 5,
+        "rewrite": 5
+      },
+      "failure_count": 0,
+      "failures": [],
+      "rows": [
+        {
+          "query_id": "cand_policy_01",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00626",
+          "retrieved_ids": [
+            "faq_00722",
+            "faq_00887",
+            "faq_00112",
+            "faq_00133",
+            "derm_001059",
+            "faq_02349",
+            "faq_01301",
+            "faq_01509"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_02",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_00806",
+            "faq_00732",
+            "faq_00624",
+            "faq_01942",
+            "faq_01659",
+            "derm_001489",
+            "faq_00120",
+            "faq_00344"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_03",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00631",
+          "retrieved_ids": [
+            "faq_00883",
+            "scene_00834",
+            "scene_00838",
+            "scene_00837",
+            "scene_00832",
+            "scene_00831",
+            "scene_00830",
+            "scene_00829"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_04",
+          "scenario": "policy",
+          "candidate_doc_id": "faq_00633",
+          "retrieved_ids": [
+            "faq_00764",
+            "faq_02358",
+            "faq_00118",
+            "faq_00459",
+            "faq_00430",
+            "faq_00040",
+            "faq_01479",
+            "faq_01487"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_05",
+          "scenario": "policy",
+          "candidate_doc_id": "scene_00961",
+          "retrieved_ids": [
+            "scene_00977",
+            "scene_00979",
+            "scene_00978",
+            "scene_00980",
+            "scene_00974",
+            "scene_00976",
+            "scene_00975",
+            "scene_00973"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_policy_06",
+          "scenario": "policy",
+          "candidate_doc_id": "scene_00965",
+          "retrieved_ids": [
+            "scene_00967",
+            "scene_00965",
+            "scene_00966",
+            "scene_00968",
+            "faq_00006",
+            "faq_00287",
+            "faq_00575",
+            "faq_00270"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": true,
+          "would_refuse_without_answer_body": false,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_07",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00003",
+          "retrieved_ids": [
+            "faq_00003",
+            "faq_00537",
+            "faq_00549",
+            "scene_00162",
+            "faq_00015",
+            "faq_00011",
+            "faq_00519",
+            "faq_00455"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_08",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00005",
+          "retrieved_ids": [
+            "faq_00005",
+            "faq_00429",
+            "faq_00502",
+            "faq_00136",
+            "faq_00081",
+            "faq_00607",
+            "faq_00431",
+            "faq_00451"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_09",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00007",
+          "retrieved_ids": [
+            "faq_00007",
+            "faq_00244",
+            "faq_00173",
+            "faq_00572",
+            "faq_00280",
+            "faq_00218",
+            "faq_00282",
+            "faq_00113"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_10",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00002",
+          "retrieved_ids": [
+            "faq_00249",
+            "faq_01721",
+            "faq_01673",
+            "faq_01799",
+            "faq_01633",
+            "faq_01567",
+            "faq_01625",
+            "faq_01582"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_product_11",
+          "scenario": "product",
+          "candidate_doc_id": "faq_00008",
+          "retrieved_ids": [
+            "faq_00008",
+            "faq_00585",
+            "faq_00132",
+            "faq_00408",
+            "faq_00532",
+            "faq_00348",
+            "faq_00082",
+            "faq_00434"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_12",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01254",
+          "retrieved_ids": [
+            "faq_01254",
+            "faq_01433",
+            "scene_00240",
+            "scene_00118",
+            "scene_00142",
+            "scene_00113",
+            "scene_00227",
+            "scene_00242"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_13",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01253",
+          "retrieved_ids": [
+            "faq_01305",
+            "faq_01672",
+            "scene_00234",
+            "faq_01840",
+            "faq_02116",
+            "faq_01303",
+            "faq_00532",
+            "faq_00368"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_14",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01258",
+          "retrieved_ids": [
+            "faq_01430",
+            "scene_00096",
+            "scene_00064",
+            "scene_00071",
+            "scene_00012",
+            "scene_00075",
+            "scene_00070",
+            "scene_00073"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_15",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01256",
+          "retrieved_ids": [
+            "faq_01256",
+            "derm_000199",
+            "derm_000205",
+            "derm_000206",
+            "scene_00094",
+            "derm_000204",
+            "scene_00418",
+            "derm_000208"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_rewrite_16",
+          "scenario": "rewrite",
+          "candidate_doc_id": "faq_01251",
+          "retrieved_ids": [
+            "faq_01251",
+            "faq_01484",
+            "faq_01824",
+            "faq_01846",
+            "faq_01351",
+            "faq_01365",
+            "faq_01256",
+            "faq_01397"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_17",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_01256",
+          "retrieved_ids": [
+            "faq_01251",
+            "faq_01484",
+            "faq_01824",
+            "faq_01397",
+            "faq_01846",
+            "faq_01365",
+            "faq_01256",
+            "faq_01351"
+          ],
+          "retrieval_hit": true,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_18",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00005",
+          "retrieved_ids": [
+            "faq_00003",
+            "scene_00174",
+            "scene_00086",
+            "scene_00089",
+            "faq_00011",
+            "faq_00549",
+            "faq_00537",
+            "scene_00038"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_19",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00008",
+          "retrieved_ids": [
+            "faq_00003",
+            "faq_00549",
+            "faq_01696",
+            "faq_01572",
+            "faq_00519",
+            "faq_00537",
+            "faq_01694",
+            "faq_01496"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_20",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "derm_000002",
+          "retrieved_ids": [
+            "derm_000009",
+            "derm_001498",
+            "derm_001427",
+            "derm_001484",
+            "derm_000693",
+            "derm_000699",
+            "derm_001461",
+            "derm_001441"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_near_distractor_21",
+          "scenario": "near_distractor",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_01169",
+            "faq_00950",
+            "faq_00824",
+            "faq_00638",
+            "faq_01109",
+            "faq_00767",
+            "faq_00053",
+            "faq_01820"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_22",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00629",
+          "retrieved_ids": [
+            "faq_01085",
+            "faq_00867",
+            "faq_00904",
+            "faq_01138",
+            "faq_01182",
+            "faq_00975",
+            "faq_01124",
+            "faq_01159"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_23",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00001",
+          "retrieved_ids": [
+            "faq_01206",
+            "faq_01250",
+            "faq_00663",
+            "faq_01156",
+            "faq_01344",
+            "faq_01307",
+            "faq_00113",
+            "faq_01138"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_24",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_01877",
+          "retrieved_ids": [
+            "scene_00606",
+            "scene_00607",
+            "scene_00615",
+            "scene_00608",
+            "scene_00620",
+            "scene_00605",
+            "scene_00609",
+            "scene_00619"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_25",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00628",
+          "retrieved_ids": [
+            "faq_00546",
+            "faq_01033",
+            "derm_000611",
+            "faq_01213",
+            "faq_00777",
+            "faq_00741",
+            "faq_01036",
+            "derm_000615"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        },
+        {
+          "query_id": "cand_no_answer_26",
+          "scenario": "no_answer",
+          "candidate_doc_id": "faq_00631",
+          "retrieved_ids": [
+            "faq_00960",
+            "scene_00731",
+            "scene_00658",
+            "scene_00663",
+            "scene_00259",
+            "faq_01096",
+            "faq_00037",
+            "derm_000655"
+          ],
+          "retrieval_hit": false,
+          "answer_supported_by_verbatim_body": false,
+          "would_refuse_without_answer_body": true,
+          "stages_executed": [
+            "REWRITE",
+            "FILTER",
+            "VECTOR",
+            "BM25",
+            "FUSION_RRF",
+            "RERANK",
+            "FINAL"
+          ]
+        }
+      ]
+    }
+  }
+}

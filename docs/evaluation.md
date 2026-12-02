@@ -34,6 +34,26 @@
 
 ---
 
+## 1.5 单一导航：入口 → 数据归属 → 当前口径 → 历史报告
+
+评测相关的入口、数据与报告只从这里进；`docs/reference/` 存当前口径，
+`docs/reports/` 存带日期的历史快照，二者不得互换。
+
+| 目的 | 唯一入口 | 数据归属（只读输入） | 当前口径 | 历史报告 / 证据 |
+|---|---|---|---|---|
+| 离线演示（无 Key） | `make demo-offline` | `deploy/fixtures/` 合成 fixture | [current-state](reference/current-state.md) | 运行输出 `artifacts/demo/` |
+| Agent 行为回归 V1 | `make agent-eval` | `tests/eval/agent_cases.jsonl` + `gold_labels/`（人工确认才算分母） | [reference/agent-evaluation.md](reference/agent-evaluation.md) | `docs/reports/audit/` 带日期快照 |
+| Agent Eval V2（真实模型） | `make eval-preflight` → `eval-smoke` → `eval-agent-v2`（需显式授权） | `tests/eval/agent_cases_v2.jsonl` + `docs/evaluation/agent-eval-v2-phase1-review-60.csv`（冻结 50 条） | [reference/agent-evaluation.md](reference/agent-evaluation.md) §8–8.9 | [最小验收快照](reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)、[v1.2.0](reports/releases/v1.2.0.md)；离线重放 `scripts/replay_agent_eval_v2.py` |
+| RAG 649 正式评测 | `make rag-eval-import` → `rag-eval-649-preflight` → `rag-eval-649` | `data/knowledge_base/knowledge_base_5000.jsonl` + `tests/eval/rag_benchmark.json`（shipped gold **有缺陷**，正式指标 NOT_VERIFIED） | [reference/rag-evaluation.md](reference/rag-evaluation.md) | `artifacts/evaluation/rag-649/`（含 import manifest） |
+| RAG 小集候选诊断 | `make rag-small-set-compare` | `tests/eval/gold_labels/auto_scored_candidates_20261202.jsonl`（全部 DRAFT，模型建议；23 条只有提问、无答案正文） | [reference/rag-evaluation.md](reference/rag-evaluation.md) §3.4；待 Xander [批量确认](../tests/eval/gold_labels/xander_batch_confirm_20261202.md) | [BM25 vs 混合小集报告](../artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json)（诊断，不报 Recall/NDCG） |
+
+产出物归属：`tests/eval/` 是数据集与标签，`data/knowledge_base/` 是语料，
+`artifacts/evaluation/` 是机器生成证据，`docs/reports/audit/` 是带日期的人工快照。
+49/50 只称历史 Oracle 用例通过率，原始报告未随仓库保留；
+`docs/reference/current-state.md` 是可复查口径的唯一当前入口。
+
+---
+
 ## 2. 测了什么：四类评测
 
 | 类别 | 测什么 | 状态 | 入口 |

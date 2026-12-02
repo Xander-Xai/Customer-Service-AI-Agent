@@ -77,7 +77,7 @@
 | 项 | 状态 | 原因 |
 |---|---|---|
 | 生产集群 / 多副本长期稳定性 / 真实用户流量 | `NOT_VERIFIED` | 无生产环境 |
-| 正式 649-query RAG 指标（Hit@K / MRR / NDCG …） | `NOT_VERIFIED`，且**当前不可测** | shipped gold 无 relevance 标注（`DATASET_DEFECT`） |
+| 正式 649-query RAG 指标（Hit@K / MRR / NDCG …） | `NOT_VERIFIED`，且**当前不可测** | shipped gold 无 relevance 标注（`DATASET_DEFECT`）。26 条候选仍全部为 `DRAFT_UNVERIFIED` + `llm_suggested`；未找到 Xander 判定，伪造人工字段的 `reviewed_gold.jsonl` 已撤销，改由 `xander_batch_confirm_20261202.md` 批量确认。已在同一候选集/语料/Top-K=8 上跑 BM25 vs 混合检索小集诊断（命中 11/8/9、原文答案支撑 1/26、25/26 应拒答）；相关集未 closed，Recall/NDCG 不报，649 正式分数不发布 |
 | 标准 Compose 合成启动（app/worker/beat/MCP/A2A peer） | `VERIFIED_LOCAL`（启动与协议调用）；模型业务 readiness `BLOCKED` | 2026-11-26 本地 WSL2、显式仓库 Compose 文件、隔离 Compose project、合成 fixtures：镜像构建成功；PostgreSQL/Redis/Qdrant healthy；`protocol-init`/`metrics-init` 成功退出；A2A peer、Celery worker/beat 与 app 容器 healthcheck 均 healthy；MCP/A2A 实际经 SDK 和 ToolRegistry 调用。应用 `/api/health` 返回 HTTP 200，但 payload 为 `unhealthy`（`llm.key_usable=false`、`degraded=true`），向量通道因占位 key 禁用。Docker healthcheck、协议 peer readiness、应用/model readiness 和业务成功是不同信号。未验收工业 profile、真实 provider、批准企业目录、TLS/CA、ERP、生产 nginx/Prometheus/Alertmanager 全栈或部署；本地合成启动不构成生产 readiness。|
 | 真实金蝶 ERP 写操作（退款/改单） | `NOT_VERIFIED` | 仅用 `tools/hitl_staging_tools.py` 验证了治理机制，无企业 staging |
 | provider auth / staging 与计费 | `NOT_VERIFIED` | 历史 preflight 曾因 HTTP 401 阻塞，非当前根因 |
@@ -89,7 +89,7 @@
 | 生产 worker autoscaling / backpressure / admission control | `NOT_VERIFIED` | 无自动扩缩与准入控制 |
 | 审批主动通知（push / 邮件 / IM）、审批 SLA | `NOT_VERIFIED` / `NOT_MEASURED` | 只有轮询队列 |
 | Agent 行为回归评测（Agent Eval V1） | `LEVEL_2_APPLICATION_MEASURED` | 已实现评测框架与**真实图脚本化回放**（零出网、JSONL 用例集、显式分子/分母/证据边界）。测编排/治理/路由行为，**不测**模型能力；见 [reference/agent-evaluation.md](reference/agent-evaluation.md) |
-| Agent Eval V2（真实模型业务评测） | 修正版数据 300/300 当前 hash 人工确认；最小 10 dev / 50 frozen 已执行但 **FAIL**（业务完成 35/50、整体 `FAIL`）；全量 frozen / pass^k / Judge calibration / 模型对照仍 `NOT_MEASURED` | 40 场景族 / `dev 60 + validation 60 + frozen_test 180`；真实 compiled graph、SiliconFlow、fixture ERP、per-turn trajectory、L1 Schema/argument metrics、基础 Business Oracle 与每 trial SQLite ORM approval/side-effect/handoff ledger evidence 已接通。SQLite 不是生产 PostgreSQL/ERP 验收；MiniMax 车道 `D_minimax` 同样执行（业务完成 38/50、参数 42/46）仍 `FAIL`。证据与分母见 [最小验收快照](reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)；见 [reference/agent-evaluation.md](reference/agent-evaluation.md) §8.8 |
+| Agent Eval V2（真实模型业务评测） | 修正版数据 300/300 当前 hash 人工确认；冻结 50 条真实 MiniMax 回归 `overall_status=PASS`（Oracle 用例通过 49/50）；原始报告未随仓库保留，可复查 artifact 为本地 48/50 运行；pass^3 / Judge calibration / 模型对照 / 独立盲测仍 `NOT_MEASURED` | 40 场景族 / `dev 60 + validation 60 + frozen_test 180`；真实 compiled graph、fixture ERP、per-turn trajectory、L1 Schema/argument metrics、Business Oracle 与每 trial SQLite ORM approval/side-effect/handoff ledger evidence 已接通。SQLite 不是生产 PostgreSQL/ERP 验收。`business_success_rate` 是 Oracle 用例通过率，不等于业务办结；`business_completed` 已修复并新增非门禁诊断，可用 `scripts/replay_agent_eval_v2.py` 离线重放。口径见 [reference/agent-evaluation.md](reference/agent-evaluation.md) §8 与 [README](../README.md) |
 | LLM-as-judge 语义质量 | 未实现 | 需固定 judge 模型 + 判官一致性验证；`agents/evaluator.py` 仍为启发式 |
 | 「转人工」坐席台 / 工单闭环 | 部分实现，生产 NOT_VERIFIED | 已提交持久化工单、坐席领取、消息和关闭/重开 API（默认关闭）；**已有基础坐席 Web 工单页面，但无推送 / SLA 运营验收**，详见 [human-handoff-operations.md](human-handoff-operations.md) |
 | **Alertmanager 通知实际送达** | `NOT_VERIFIED` | 指标可达与告警表达式已在真实 Prometheus 上验证（告警实际 FIRING），但 webhook / SMTP 投递、整套 compose 栈端到端、Grafana 面板真实渲染均未验证 |

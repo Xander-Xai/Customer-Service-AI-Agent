@@ -64,11 +64,23 @@ last_verified: 2026-12-02
 - 最终 frozen-50 回归（exact commit `89358da`，manifest 50 条，SHA-256
   `42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`，
   `D_minimax` 单次 `trials=1`）：路由 50/50、精确 37/41、工具选择 19/19、
-  工具执行 78/78、Schema 9/9、业务参数 35/35（8 条 excluded）、业务完成
+  工具执行 78/78、Schema 9/9、业务参数 35/35（8 条 excluded）、Oracle 用例通过
   49/50 = 0.980、多轮 2/2、禁止工具/未授权/重复副作用 0/0/0，`overall_status=PASS`。
   唯一失败 `hitl_refund_requires_approval_004` 是该次模型输出畸形 tool-call 文本、
   未提交退款审批；未产生未授权副作用，失败样本保留在分母。后续 `2e3c500`
   仅修复持久化审批 resume 分支，不改变本轮多轮评测路径。
+- **证据保留边界**：该 49/50 运行的原始报告只存在于临时目录，未随仓库保留，
+  因此不能作为可独立复查的 artifact。当前可复查的 frozen-50 原始报告是本地
+  (gitignored) `artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`
+  （`fa0a94f` 工作树未提交、48/50、失败为取消前的 005/007）。用
+  `python3 scripts/replay_agent_eval_v2.py <report.json>` 可按当前评分器离线重放，
+  不发起 provider 调用；本次重放得到 Oracle 通过 48/50、业务回执完成 41/50、
+  需审批 2/2 已到达。README 只引用这一可复查 artifact 与脱敏口径。
+- **评分口径修复**：`business_completed` 之前只看 `SUCCEEDED` + 非空回复，导致
+  004 这类未提交审批的畸形调用被标为业务完成。现在 `requires_human` /
+  `unverified_degraded` 永不计为完成，且要求预期业务状态、禁止虚假完成声明和
+  副作用回执成立；新增 `business_completion_rate` / `approval_reached_rate`
+  为非门禁诊断，并保留 `business_success_rate` 作为 Oracle 用例通过率。
 - 隔离 Compose（真实 provider + 合成 fixture）验证：异步 Run → `SUCCEEDED`、
   幂等键、MCP 商品文档实际调用、A2A 售后委派、HITL `interrupt → approve →
   resume`（`approval_results.status=executed`）、人工工单
@@ -83,7 +95,8 @@ last_verified: 2026-12-02
   的 50 条；逐条写 `.partial.jsonl`，`--resume` 仅在代码/数据/manifest/模型/provider
   一致时恢复。该 preflight 证明环境可用，不产生业务得分。
 - 真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、生产容量与多副本长期稳定性仍未验证；
-  Issues #25/#31/#33/#46/#49/#75/#86 仍作为外部/生产验收事项保留。
+   外部验收统一由 [#100](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/100)
+   跟踪；截至本次核查该仓库只有 #100 一个开放 Issue，旧编号已关闭或并入。
 
 ## Runtime facts (generated)
 
@@ -329,7 +342,22 @@ last_verified: 2026-12-02
 - **649 全量正式指标：NOT_VERIFIED，不得对外发布**（见上「RAG evaluation」节）。
 - 数据集缺陷已量化：**40 条 query 全部 gold 缺失**、**160 个 gold 引用不在
   5000 条语料中**。`make rag-gold-review` 产出 `DRAFT_UNVERIFIED` +
-  `UNDETERMINABLE` 工作清单（`rag-gold-label/v1` 校验通过），供人工判定。
+   `UNDETERMINABLE` 工作清单（`rag-gold-label/v1` 校验通过），供人工判定。
+- **2026-12-02 小集仍无人工 gold**：26 条候选
+  (`candidate_review_20261202.jsonl`) 全部保留为 `DRAFT_UNVERIFIED` +
+  `llm_suggested`；仓库/PR/Issue 未找到 Xander 判定，此前伪造人工字段的
+  `reviewed_gold.jsonl` 已撤销。自动评分回退为
+  `auto_scored_candidates_20261202.jsonl`（建议只记在 `review_context`，
+  `relevance_grade=null`），23 条只有提问、无答案正文，不能当答案证据；
+  全部 26 条合并到 `xander_batch_confirm_20261202.md` 待 Xander 批量确认。
+  入口：`scripts/build_rag_review_candidates.py` /
+  `scripts/prepare_rag_xander_batch.py`。
+- **小集 BM25 vs 混合检索诊断**：本地 Qdrant 启动后导入 5000 条语料并重建 BM25，
+  用同一候选集/语料/Top-K=8 跑 `scripts/compare_rag_small_set.py`，artifact
+  `artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json`
+  报 `MEASURED`：命中 11/26（BM25）、8/26（混合无重排）、9/26（混合重排），
+  有原文答案支撑均 1/26，25/26 应拒答；无人工相关集且未 closed，
+  Recall/NDCG 不报，649 正式指标仍 `NOT_VERIFIED`。
 - **known-item（CONSTRUCTED）gold**：`make rag-gold-known-item` ——
   query := 文档标题（逐字），相关度**由构造保证**，可机械核验。
   度量**索引词法可检索性**，**不是**搜索质量；与 `JUDGED` 分属不同 population，

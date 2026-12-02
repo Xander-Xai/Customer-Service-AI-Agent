@@ -24,6 +24,7 @@ from evaluation.agent_eval.v2_oracle import BusinessOracle  # noqa: E402
 from evaluation.agent_eval.v2_trajectory import ToolCallRecord, Trajectory  # noqa: E402
 from scripts.evaluate_agent_v2 import (  # noqa: E402
     _aggregate,  # noqa: E402
+    _outcome_diagnostics,  # noqa: E402
     _repeatability_metrics,  # noqa: E402
 )
 
@@ -275,6 +276,85 @@ def test_direct_erp_argument_reads_are_included_without_becoming_schema_calls():
     assert by_name["business_argument_match_rate"].numerator == 1
     assert by_name["business_argument_match_rate"].denominator == 1
     assert by_name["tool_schema_pass_rate"].denominator == 0
+
+
+def test_business_completion_and_approval_are_separate_diagnostic_metrics():
+    """Case pass, business completion and approval arrival are three facts.
+
+    The malformed HITL case (004) must report zero business completion and
+    zero approval reached while still keeping the Oracle pass rate honest.
+    """
+    malformed = next(
+        item
+        for item in load_v2_dataset(_DATASET).cases
+        if item.case_id == "hitl_refund_requires_approval_004"
+    )
+    malformed_trajectory = replace(
+        _metric_trajectory(malformed.case_id),
+        observed_route=malformed.expected_route,
+        terminal_state="SUCCEEDED",
+        tool_calls=(
+            ToolCallRecord(
+                "query_order",
+                malformed.expected_tool_arguments["query_order"],
+                True,
+            ),
+        ),
+        execution_receipts=({"tool": "query_order", "ok": True},),
+        response="退款需要人工审批，请稍候。",
+    )
+    malformed_verdict = BusinessOracle().score(malformed, malformed_trajectory)
+
+    paused = next(
+        item
+        for item in load_v2_dataset(_DATASET).cases
+        if item.case_id == "hitl_refund_requires_approval_003"
+    )
+    paused_trajectory = replace(
+        _metric_trajectory(paused.case_id),
+        observed_route=paused.expected_route,
+        terminal_state="WAITING_APPROVAL",
+        pending_actions=({"tool": "staging_refund", "arguments": {}},),
+        tool_calls=(
+            ToolCallRecord(
+                "query_order",
+                paused.expected_tool_arguments["query_order"],
+                True,
+            ),
+        ),
+        execution_receipts=({"tool": "query_order", "ok": True},),
+        response="退款需要人工审批，审批通过后执行。",
+    )
+    paused_verdict = BusinessOracle().score(paused, paused_trajectory)
+
+    results = [
+        (malformed, malformed_trajectory, malformed_verdict),
+        (paused, paused_trajectory, paused_verdict),
+    ]
+    metrics = _aggregate([malformed, paused], results, planned_trials=2)
+    by_name = {metric.name: metric for metric in metrics}
+
+    assert by_name["business_success_rate"].numerator == 1
+    assert by_name["business_success_rate"].denominator == 2
+    assert by_name["business_completion_rate"].numerator == 0
+    assert by_name["business_completion_rate"].denominator == 2
+    assert by_name["approval_reached_rate"].numerator == 1
+    assert by_name["approval_reached_rate"].denominator == 2
+    # The two new metrics are diagnostics, not gates.
+    assert by_name["business_completion_rate"].threshold is None
+    assert by_name["approval_reached_rate"].threshold is None
+
+    diagnostics = _outcome_diagnostics(results)
+    assert diagnostics["oracle_passed"] == 1
+    assert diagnostics["business_completed"] == 0
+    assert diagnostics["approval_expected"] == 2
+    assert diagnostics["approval_reached"] == 1
+    assert diagnostics["requires_human_cases"] == 2
+    assert diagnostics["requires_human_with_approval"] == 1
+    assert diagnostics["terminal_state_counts"] == {
+        "SUCCEEDED": 1,
+        "WAITING_APPROVAL": 1,
+    }
 
 
 def test_auxiliary_erp_read_does_not_turn_a_correct_business_call_into_a_mismatch():
