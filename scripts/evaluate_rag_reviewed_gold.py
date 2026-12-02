@@ -387,9 +387,9 @@ async def _run_ablation(args, population: GoldPopulation, ks: tuple[int, ...]) -
     untouched. Only executed when the population is real (JUDGED labels exist).
     """
     from eval_contract import required_channels
-    from evaluate_rag import Override, _build_request, apply_override
+    from evaluate_rag import EVAL_COLLECTIONS, Override, _build_request, apply_override
 
-    from rag.qdrant_knowledge_base import QdrantKnowledgeBase
+    from rag.qdrant_knowledge_base import BM25Readiness, QdrantKnowledgeBase
 
     exp_specs = {
         "vector_only": Override(disable_hybrid=True, disable_embedding=False),
@@ -400,6 +400,10 @@ async def _run_ablation(args, population: GoldPopulation, ks: tuple[int, ...]) -
     kb = QdrantKnowledgeBase(host=args.host, port=args.port)
     if not kb.available:
         raise RuntimeError("Qdrant unreachable")
+    if kb.bm25_readiness() is not BM25Readiness.READY:
+        meta = kb.rebuild_bm25_from_qdrant(EVAL_COLLECTIONS)
+        if kb.bm25_readiness() is not BM25Readiness.READY:
+            raise RuntimeError(f"BM25 index not READY after rebuild: {meta!r}")
 
     results: dict[str, Any] = {}
     for name in args.experiments:

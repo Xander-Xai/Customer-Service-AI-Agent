@@ -1,0 +1,666 @@
+{
+  "schema_version": "rag-reviewed-gold-eval/v1",
+  "run_id": "20261202T105057Z",
+  "timestamp": "2026-12-02T10:50:57.985051+00:00",
+  "status": "MEASURED",
+  "not_measurable_reason": null,
+  "gold_labels": {
+    "path": "tests/eval/gold_labels/reviewed_gold.jsonl",
+    "sha256": "d60a3d7aa53aacb654534a0ca94c2c6847593718870f711469788bb47f818181",
+    "contract": "rag-gold-label/v1",
+    "status_counts": {
+      "EXCLUDED": 5,
+      "JUDGED": 21
+    },
+    "judged_label_count": 21,
+    "judged_query_count": 16,
+    "recall_eligible_query_count": 0,
+    "total_queries_seen": 26
+  },
+  "corpus": {
+    "path": "/home/dev/projects/customer-service-ai-agent/data/knowledge_base/knowledge_base_5000.jsonl",
+    "sha256": "a81ea7f3347b45b3adefe474790fabd0b2277eada05327422134d3ca0737502d",
+    "doc_count": 5000,
+    "checked": true
+  },
+  "provenance": {
+    "code": {
+      "commit_sha": "772fc8ec9c3f3cce810fd7ed9c3dc115ada179fa",
+      "dirty": true,
+      "tracked_diff_sha256": "0b5c2e233f0fb97a83324a74d5c58009359edce63505de3bbb19c2e081ba0176",
+      "untracked_source_sha256": null,
+      "tool_versions": {
+        "python": "3.10.12",
+        "langgraph": "1.2.12",
+        "langchain-core": "1.6.6",
+        "fastapi": "0.137.1",
+        "qdrant-client": "1.18.0",
+        "celery": "5.6.3"
+      },
+      "generated_at": "2026-12-02T10:50:58.572162+00:00",
+      "dataset_sha256": null,
+      "publication_status": "DIRTY_WORKTREE_NOT_REPRODUCIBLE",
+      "notes": [
+        "dirty worktree: commit_sha alone does NOT identify the tested code. Regenerate this artifact from a committed, clean worktree before using it as public evidence."
+      ]
+    },
+    "environment": {
+      "python": "3.10.12",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "vector_db_mode": "qdrant_only",
+      "embedding_model": "BAAI/bge-large-zh-v1.5",
+      "embedding_dim": 1024,
+      "reranker_model": "BAAI/bge-reranker-v2-m3",
+      "hybrid_search_enabled": true
+    }
+  },
+  "excluded_queries": {
+    "cand_near_distractor_17": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_18": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_19": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_20": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_21": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_no_answer_22": "NO_JUDGED_LABEL",
+    "cand_no_answer_23": "NO_JUDGED_LABEL",
+    "cand_no_answer_24": "NO_JUDGED_LABEL",
+    "cand_no_answer_25": "NO_JUDGED_LABEL",
+    "cand_no_answer_26": "NO_JUDGED_LABEL"
+  },
+  "exclusion_reasons": {
+    "NO_JUDGED_LABEL": "query has no JUDGED label",
+    "NO_CONFIRMED_RELEVANT_DOC": "all JUDGED labels are grade 0 (no confirmed relevant doc)"
+  },
+  "metric_denominators": {
+    "formal_route": "queries with a human-verified JUDGED relevant doc",
+    "recall_ndcg": "recall_eligible queries only (all JUDGED records declare judgment_completeness=closed)",
+    "unjudged_policy": "unjudged documents are excluded from the precision denominator, never counted irrelevant"
+  },
+  "experiments": {
+    "vector_only": {
+      "status": "MEASURED",
+      "expected_query_count": 16,
+      "attempted_query_count": 16,
+      "rerank_applied_count": 0,
+      "metrics_scope": "successful_queries_only",
+      "query_count": 16,
+      "failure_count": 0,
+      "metrics": {
+        "mrr": {
+          "value": 0.1875,
+          "numerator_sum": 3.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "hit@1": {
+          "value": 0.1875,
+          "numerator_sum": 3.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@1": {
+          "value": 0.1875,
+          "numerator_sum": 3.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@1": {
+          "value": 1.0,
+          "numerator_sum": 3.0,
+          "denominator": 3,
+          "not_measured": false
+        },
+        "recall@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@3": {
+          "value": 0.1875,
+          "numerator_sum": 3.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@3": {
+          "value": 0.0625,
+          "numerator_sum": 0.9999,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@3": {
+          "value": 1.0,
+          "numerator_sum": 3.0,
+          "denominator": 3,
+          "not_measured": false
+        },
+        "recall@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@5": {
+          "value": 0.1875,
+          "numerator_sum": 3.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@5": {
+          "value": 0.0375,
+          "numerator_sum": 0.6,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@5": {
+          "value": 1.0,
+          "numerator_sum": 3.0,
+          "denominator": 3,
+          "not_measured": false
+        },
+        "recall@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@8": {
+          "value": 0.1875,
+          "numerator_sum": 3.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@8": {
+          "value": 0.0234,
+          "numerator_sum": 0.375,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@8": {
+          "value": 1.0,
+          "numerator_sum": 3.0,
+          "denominator": 3,
+          "not_measured": false
+        },
+        "recall@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "unjudged_at_k": {
+          "k1": 13,
+          "k3": 45,
+          "k5": 77,
+          "k8": 125
+        }
+      },
+      "failures": []
+    },
+    "bm25_only": {
+      "status": "MEASURED",
+      "expected_query_count": 16,
+      "attempted_query_count": 16,
+      "rerank_applied_count": 0,
+      "metrics_scope": "successful_queries_only",
+      "query_count": 16,
+      "failure_count": 0,
+      "metrics": {
+        "mrr": {
+          "value": 0.5074,
+          "numerator_sum": 8.1191,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "hit@1": {
+          "value": 0.4375,
+          "numerator_sum": 7.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@1": {
+          "value": 0.4375,
+          "numerator_sum": 7.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@1": {
+          "value": 1.0,
+          "numerator_sum": 7.0,
+          "denominator": 7,
+          "not_measured": false
+        },
+        "recall@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@3": {
+          "value": 0.5625,
+          "numerator_sum": 9.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@3": {
+          "value": 0.1875,
+          "numerator_sum": 2.9997,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@3": {
+          "value": 1.0,
+          "numerator_sum": 9.0,
+          "denominator": 9,
+          "not_measured": false
+        },
+        "recall@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@5": {
+          "value": 0.5625,
+          "numerator_sum": 9.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@5": {
+          "value": 0.1125,
+          "numerator_sum": 1.8,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@5": {
+          "value": 1.0,
+          "numerator_sum": 9.0,
+          "denominator": 9,
+          "not_measured": false
+        },
+        "recall@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@8": {
+          "value": 0.6875,
+          "numerator_sum": 11.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@8": {
+          "value": 0.0859,
+          "numerator_sum": 1.375,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@8": {
+          "value": 1.0,
+          "numerator_sum": 11.0,
+          "denominator": 11,
+          "not_measured": false
+        },
+        "recall@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "unjudged_at_k": {
+          "k1": 9,
+          "k3": 39,
+          "k5": 71,
+          "k8": 117
+        }
+      },
+      "failures": []
+    },
+    "hybrid_no_rerank": {
+      "status": "MEASURED",
+      "expected_query_count": 16,
+      "attempted_query_count": 16,
+      "rerank_applied_count": 0,
+      "metrics_scope": "successful_queries_only",
+      "query_count": 16,
+      "failure_count": 0,
+      "metrics": {
+        "mrr": {
+          "value": 0.3406,
+          "numerator_sum": 5.45,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "hit@1": {
+          "value": 0.25,
+          "numerator_sum": 4.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@1": {
+          "value": 0.25,
+          "numerator_sum": 4.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@1": {
+          "value": 1.0,
+          "numerator_sum": 4.0,
+          "denominator": 4,
+          "not_measured": false
+        },
+        "recall@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@3": {
+          "value": 0.375,
+          "numerator_sum": 6.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@3": {
+          "value": 0.125,
+          "numerator_sum": 1.9998,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@3": {
+          "value": 1.0,
+          "numerator_sum": 6.0,
+          "denominator": 6,
+          "not_measured": false
+        },
+        "recall@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@5": {
+          "value": 0.5,
+          "numerator_sum": 8.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@5": {
+          "value": 0.1,
+          "numerator_sum": 1.6,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@5": {
+          "value": 1.0,
+          "numerator_sum": 8.0,
+          "denominator": 8,
+          "not_measured": false
+        },
+        "recall@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@8": {
+          "value": 0.5,
+          "numerator_sum": 8.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@8": {
+          "value": 0.0625,
+          "numerator_sum": 1.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@8": {
+          "value": 1.0,
+          "numerator_sum": 8.0,
+          "denominator": 8,
+          "not_measured": false
+        },
+        "recall@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "unjudged_at_k": {
+          "k1": 12,
+          "k3": 42,
+          "k5": 72,
+          "k8": 120
+        }
+      },
+      "failures": []
+    },
+    "hybrid_rerank": {
+      "status": "MEASURED",
+      "expected_query_count": 16,
+      "attempted_query_count": 16,
+      "rerank_applied_count": 16,
+      "metrics_scope": "successful_queries_only",
+      "query_count": 16,
+      "failure_count": 0,
+      "metrics": {
+        "mrr": {
+          "value": 0.4688,
+          "numerator_sum": 7.5,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "hit@1": {
+          "value": 0.4375,
+          "numerator_sum": 7.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@1": {
+          "value": 0.4375,
+          "numerator_sum": 7.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@1": {
+          "value": 1.0,
+          "numerator_sum": 7.0,
+          "denominator": 7,
+          "not_measured": false
+        },
+        "recall@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@1": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@3": {
+          "value": 0.5,
+          "numerator_sum": 8.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@3": {
+          "value": 0.1666,
+          "numerator_sum": 2.6664,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@3": {
+          "value": 1.0,
+          "numerator_sum": 8.0,
+          "denominator": 8,
+          "not_measured": false
+        },
+        "recall@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@3": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@5": {
+          "value": 0.5,
+          "numerator_sum": 8.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@5": {
+          "value": 0.1,
+          "numerator_sum": 1.6,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@5": {
+          "value": 1.0,
+          "numerator_sum": 8.0,
+          "denominator": 8,
+          "not_measured": false
+        },
+        "recall@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@5": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "hit@8": {
+          "value": 0.5,
+          "numerator_sum": 8.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision@8": {
+          "value": 0.0625,
+          "numerator_sum": 1.0,
+          "denominator": 16,
+          "not_measured": false
+        },
+        "precision_judged@8": {
+          "value": 1.0,
+          "numerator_sum": 8.0,
+          "denominator": 8,
+          "not_measured": false
+        },
+        "recall@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "ndcg@8": {
+          "value": null,
+          "numerator_sum": null,
+          "denominator": 0,
+          "not_measured": true
+        },
+        "unjudged_at_k": {
+          "k1": 9,
+          "k3": 40,
+          "k5": 72,
+          "k8": 120
+        }
+      },
+      "failures": []
+    }
+  },
+  "notes": [
+    "This entry never reads or modifies tests/eval/rag_benchmark.json.",
+    "Only human-verified JUDGED labels enter formal metrics; all other statuses are counted, not scored.",
+    "Recall/NDCG are null unless the query's judgement set is declared closed.",
+    "NOT_MEASURABLE is a real state: with no JUDGED labels the 4-config ablation is not run."
+  ],
+  "ablation_executed": true,
+  "suite_complete": true,
+  "live_index_identity_verified": false,
+  "publication_eligible": false
+}

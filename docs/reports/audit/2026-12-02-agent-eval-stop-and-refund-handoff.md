@@ -86,11 +86,19 @@
 - `validate_gold_labels.py --corpus`：**OK**（26 条满足 `rag-gold-label/v1`，doc-id/语料 hash 校验通过）。
 - `make rag-gold-reviewed-status GOLD_LABELS=tests/eval/gold_labels/reviewed_gold.jsonl`：
   `status=MEASURED`（16 judged queries、0 recall-eligible、10 excluded），已能启动正式评测。
-- `make rag-gold-reviewed-eval ...`：报告 `status=INCOMPLETE`，`suite_complete=false`、
-  `publication_eligible=false`；`vector_only` 实验 MEASURED（MRR 0.1875），但
-  `bm25_only` / `hybrid_*` 各 16 条失败——本地 Qdrant 的 BM25 索引为空、embedding 不可用，
-  评测器**正确 fail-closed**。因此**仍不报质量分**；该环境前置条件属可复现环境的缺口，
-  不是标签问题。`rag-eval-649` 的 649 条未重跑。
+- 首轮 `make rag-gold-reviewed-eval ...`（`20261202T104154Z`）`status=INCOMPLETE`、
+  `publication_eligible=false`：`bm25_only`/`hybrid_*` 各 16 条失败。根因是评测进程未从
+  Qdrant 重建内存 BM25 索引（正式 649 评测 `evaluate_rag.py` 有这一步，reviewed-gold 评测器没有）。
+- 解决：① `python3 scripts/import_eval_corpus.py` 把语料幂等导入 Qdrant 并重建 BM25（READY 5000 docs，
+  manifest `artifacts/evaluation/rag-649/import_manifest_import-20261202T104823Z.json`）；
+  ② 给 `scripts/evaluate_rag_reviewed_gold.py` 补上与正式评测相同的 BM25 rebuild 前置步骤。
+  重跑（`20261202T105057Z`）`status=MEASURED`、`suite_complete=true`、四组配置 0 失败，
+  `tests/unit/test_reviewed_gold_eval.py` 23 条与 ruff 通过。
+- 可报告的工程数字（16 judged queries，precision_judged 分母分别为 3/7/8/8）：
+  MRR@8 `vector_only=0.1875`、`bm25_only=0.5074`、`hybrid_no_rerank=0.3406`、`hybrid_rerank=0.4688`；
+  Hit@8 分别为 `0.1875/0.6875/0.5000/0.5625`。recall/NDCG 全为 null（0 recall-eligible），不报。
+- 口径边界：`live_index_identity_verified=false`、`publication_eligible=false`，这些是
+  **工程小集测量**，不是可发布质量分，也不替代 649 条正式评测；`rag-eval-649` 未重跑。
 
 ## 4. 退款链路验证（按 [退款落地验证方案](../../../../../projects/customer-service-closeout/docs/reports/audit/2026-12-02-refund-durable-execution-mapping.md) 口径）
 
