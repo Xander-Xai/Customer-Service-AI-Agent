@@ -100,6 +100,7 @@ last_verified: 2026-12-02
 
 ## 2026-12-02 治理刷新（带日期，非动态事实）
 
+- **基线 CI**：`main` `a18fe3c…` 的 exact-SHA CI [46868048726](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/46868048726) 全部必需 lane 通过（lint、3.10/3.11/3.12、coverage、runtime-e2e/worker-kill、metrics-alerting、agent-eval、handoff、security、build）；`deploy` 按设计 skip。
 - **数据/证据口径**：`tests/eval/agent_cases_v2.jsonl` 现为 **301 条**（41 场景族；
   dev 61 / validation 60 / frozen_test 180），SHA-256
   `42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`；审批 ledger
