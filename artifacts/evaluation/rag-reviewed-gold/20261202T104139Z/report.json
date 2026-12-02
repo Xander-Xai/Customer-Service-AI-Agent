@@ -1,0 +1,86 @@
+{
+  "schema_version": "rag-reviewed-gold-eval/v1",
+  "run_id": "20261202T104139Z",
+  "timestamp": "2026-12-02T10:41:39.456748+00:00",
+  "status": "MEASURED",
+  "not_measurable_reason": null,
+  "gold_labels": {
+    "path": "tests/eval/gold_labels/reviewed_gold.jsonl",
+    "sha256": "d60a3d7aa53aacb654534a0ca94c2c6847593718870f711469788bb47f818181",
+    "contract": "rag-gold-label/v1",
+    "status_counts": {
+      "EXCLUDED": 5,
+      "JUDGED": 21
+    },
+    "judged_label_count": 21,
+    "judged_query_count": 16,
+    "recall_eligible_query_count": 0,
+    "total_queries_seen": 26
+  },
+  "corpus": {
+    "path": null,
+    "sha256": null,
+    "doc_count": null,
+    "checked": false
+  },
+  "provenance": {
+    "code": {
+      "commit_sha": "7e708792056d481d0738991c160770fa5ac592b8",
+      "dirty": true,
+      "tracked_diff_sha256": "dfff6af321a40e1c089c4d42547bf6bd9b30c4ab9b121eda47e82a8c081ff004",
+      "untracked_source_sha256": "b648f5f6668f60f2c7a8800cc27efa9be8a7409d6c5428e4095896242de51823",
+      "tool_versions": {
+        "python": "3.10.12",
+        "langgraph": "1.2.12",
+        "langchain-core": "1.6.6",
+        "fastapi": "0.137.1",
+        "qdrant-client": "1.18.0",
+        "celery": "5.6.3"
+      },
+      "generated_at": "2026-12-02T10:41:39.870117+00:00",
+      "dataset_sha256": null,
+      "publication_status": "DIRTY_WORKTREE_NOT_REPRODUCIBLE",
+      "notes": [
+        "dirty worktree: commit_sha alone does NOT identify the tested code. Regenerate this artifact from a committed, clean worktree before using it as public evidence."
+      ]
+    },
+    "environment": {
+      "python": "3.10.12",
+      "platform": "Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+      "vector_db_mode": "qdrant_only",
+      "embedding_model": "BAAI/bge-large-zh-v1.5",
+      "embedding_dim": 1024,
+      "reranker_model": "BAAI/bge-reranker-v2-m3",
+      "hybrid_search_enabled": true
+    }
+  },
+  "excluded_queries": {
+    "cand_near_distractor_17": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_18": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_19": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_20": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_near_distractor_21": "NO_CONFIRMED_RELEVANT_DOC",
+    "cand_no_answer_22": "NO_JUDGED_LABEL",
+    "cand_no_answer_23": "NO_JUDGED_LABEL",
+    "cand_no_answer_24": "NO_JUDGED_LABEL",
+    "cand_no_answer_25": "NO_JUDGED_LABEL",
+    "cand_no_answer_26": "NO_JUDGED_LABEL"
+  },
+  "exclusion_reasons": {
+    "NO_JUDGED_LABEL": "query has no JUDGED label",
+    "NO_CONFIRMED_RELEVANT_DOC": "all JUDGED labels are grade 0 (no confirmed relevant doc)"
+  },
+  "metric_denominators": {
+    "formal_route": "queries with a human-verified JUDGED relevant doc",
+    "recall_ndcg": "recall_eligible queries only (all JUDGED records declare judgment_completeness=closed)",
+    "unjudged_policy": "unjudged documents are excluded from the precision denominator, never counted irrelevant"
+  },
+  "experiments": {},
+  "notes": [
+    "This entry never reads or modifies tests/eval/rag_benchmark.json.",
+    "Only human-verified JUDGED labels enter formal metrics; all other statuses are counted, not scored.",
+    "Recall/NDCG are null unless the query's judgement set is declared closed.",
+    "NOT_MEASURABLE is a real state: with no JUDGED labels the 4-config ablation is not run."
+  ],
+  "ablation_executed": false
+}

@@ -8,7 +8,7 @@ that make the V2 numbers trustworthy:
 * a corrupted ``content_hash`` is detected;
 * ``human_confirmed`` cannot be self-asserted without a reviewer;
 * a tool cannot be both required and forbidden;
-* the split plan is exactly 60 / 60 / 180, never splits a template family,
+* the split plan is exactly 61 / 60 / 180, never splits a template family,
   and covers every scenario in dev and validation;
 * the committed dataset passes the strict parser and the auditor.
 """
@@ -296,14 +296,14 @@ def test_split_plan_covers_every_scenario_in_dev_and_validation():
 
 def test_committed_dataset_exists_and_parses():
     dataset = load_v2_dataset(DATASET_PATH)
-    assert len(dataset.cases) == 300
+    assert len(dataset.cases) == 301
     assert dataset.dataset_hash
 
 
 def test_committed_dataset_matches_the_acceptance_quotas():
     report = audit_dataset(DATASET_PATH)
     assert report["status"] == "PASS", report["problems"]
-    assert report["case_count"] == 300
+    assert report["case_count"] == 301
     assert report["scenario_counts"] == EXPECTED_SCENARIO_TOTALS
     assert report["split_counts"] == SPLIT_SIZES
 
@@ -311,7 +311,7 @@ def test_committed_dataset_matches_the_acceptance_quotas():
 def test_current_reviewed_content_is_human_confirmed():
     """The current reviewed dataset, unlike its stale predecessor, is confirmed."""
     dataset = load_v2_dataset(DATASET_PATH)
-    assert dataset.human_confirmed_count() == 300
+    assert dataset.human_confirmed_count() == 301
     for case in dataset.cases:
         assert case.annotation_status == "human_confirmed"
         assert case.reviewer == "Xander-Xai"
@@ -324,7 +324,7 @@ def test_current_approvals_are_bound_to_each_case_content_hash():
     payload = json.loads(approvals_path.read_text(encoding="utf-8"))
     assert payload["schema_version"] == APPROVALS_SCHEMA_VERSION
     approvals = payload["approvals"]
-    assert len(approvals) == 300
+    assert len(approvals) == 301
     dataset = load_v2_dataset(DATASET_PATH)
     cases_by_id = {case.case_id: case for case in dataset.cases}
     for entry in approvals.values():
@@ -354,7 +354,7 @@ def test_case_round_trips_through_the_parser():
 def test_committed_dataset_has_no_intra_family_near_duplicates():
     report = audit_dataset(DATASET_PATH)
     distinctness = report["distinctness"]
-    assert distinctness["distinct_conversation_texts"] == 300
+    assert distinctness["distinct_conversation_texts"] == 301
 
 
 def test_case_step_budgets_cover_the_minimum_graph_nodes_for_every_turn():
@@ -389,7 +389,7 @@ def test_generated_rows_pass_the_strict_parser():
 def test_family_counts_match_the_acceptance_plan():
     counts = expected_counts()
     assert counts == EXPECTED_SCENARIO_TOTALS
-    assert sum(counts.values()) == 300
+    assert sum(counts.values()) == 301
 
 
 def test_generator_refuses_a_wrong_scenario_total(monkeypatch):

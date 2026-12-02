@@ -762,6 +762,13 @@
       "reviewed_at": "2026-11-29T04:57:59Z",
       "reviewer": "Xander-Xai"
     },
+    "hitl_refund_changed_order_000": {
+      "content_hash": "1d0c194d1d461996e9781a4b4206b47fdd4801b4ac97a64806a8fd8689c49903",
+      "decision": "accept",
+      "note": "user-reviewed 2026-12-02; changed order/amount requires fresh approval",
+      "reviewed_at": "2026-12-02T10:39:39Z",
+      "reviewer": "Xander-Xai"
+    },
     "hitl_refund_requires_approval_000": {
       "content_hash": "5927f203812d705ae297bc81ba80ce726b2f4ddb03557462c9facc06e0cf0fd7",
       "decision": "accept",

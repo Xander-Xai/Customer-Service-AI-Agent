@@ -157,7 +157,7 @@ VALID_SCENARIOS: tuple[str, ...] = (
 VALID_SPLITS: tuple[str, ...] = ("dev", "validation", "frozen_test")
 
 #: Dataset split sizes required by the acceptance plan.
-SPLIT_SIZES: dict[str, int] = {"dev": 60, "validation": 60, "frozen_test": 180}
+SPLIT_SIZES: dict[str, int] = {"dev": 61, "validation": 60, "frozen_test": 180}
 
 
 class DatasetError(ValueError):

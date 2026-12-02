@@ -68,7 +68,7 @@ EXPECTED_SCENARIO_TOTALS: dict[str, int] = {
     "tool_calling": 40,
     "multi_step_collaboration": 40,
     "rag_qa_and_refusal": 30,
-    "hitl_and_handoff": 25,
+    "hitl_and_handoff": 26,
     "multimodal": 20,
     "exception_and_degradation": 20,
     "mcp_a2a": 10,
