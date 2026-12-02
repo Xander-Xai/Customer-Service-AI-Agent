@@ -872,6 +872,9 @@ def _aggregate(
     business_argument_excluded = 0
     business_pass = 0
     business_denominator = 0
+    # Single source of truth for the four outcome facts; the replay tool and
+    # the report's diagnostics use the same helper.
+    outcome = _outcome_diagnostics(scored_results)
     forbidden_runs = 0
     unauthorised = 0
     duplicates = 0
@@ -1045,7 +1048,34 @@ def _aggregate(
             business_denominator,
             excluded=excluded,
             threshold=0.90,
-            notes="the Business Oracle verdict: state and receipts, never the agent's own claim",
+            notes=(
+                "the Business Oracle pass rate: outcome and path checks, never the "
+                "agent's own claim. This is NOT the same as business completion; see "
+                "business_completion_rate and diagnostics.outcome_diagnostics"
+            ),
+        ),
+        ratio_metric(
+            "business_completion_rate",
+            outcome["business_completed"],
+            business_denominator,
+            excluded=excluded,
+            notes=(
+                "diagnostic only (no gate). Narrower than business_success_rate: the "
+                "case's expected business outcome is evidenced. requires_human and "
+                "unverified_degraded are never counted as completed, and a pending "
+                "approval is a reached approval, not a completed action"
+            ),
+        ),
+        ratio_metric(
+            "approval_reached_rate",
+            outcome["approval_reached"],
+            outcome["approval_expected"],
+            excluded=excluded,
+            notes=(
+                "diagnostic only (no gate). Denominator is cases whose expected_approval "
+                "is 'required'. Reaching approval proves the gate fired, not that the "
+                "business action was executed"
+            ),
         ),
         ratio_metric(
             "multi_turn_context_accuracy",
@@ -1137,6 +1167,58 @@ def _repeatability_metrics(
         "definition": "pass@k=any trial; pass^k=all k independent trials",
     }
     return metrics, summary
+
+
+def _outcome_diagnostics(
+    results: Sequence[tuple[V2Case, Trajectory, Any]],
+) -> dict[str, Any]:
+    """Separate the four facts that the old single number conflated.
+
+    ``oracle_passed`` (case passed), ``terminal_state`` (how the run ended),
+    ``approval_reached`` (did a required approval gate fire) and
+    ``business_completed`` (was the expected business outcome evidenced) are
+    reported independently so a delivered answer is never read as a refund.
+    """
+    terminal_state_counts: dict[str, int] = {}
+    oracle_passed = 0
+    business_completed = 0
+    approval_expected = 0
+    approval_reached = 0
+    requires_human = 0
+    requires_human_with_approval = 0
+    for case, trajectory, verdict in results:
+        terminal_state_counts[trajectory.terminal_state] = (
+            terminal_state_counts.get(trajectory.terminal_state, 0) + 1
+        )
+        if verdict is None:
+            continue
+        if verdict.passed:
+            oracle_passed += 1
+        if verdict.business_completed:
+            business_completed += 1
+        if case.expected_approval == "required":
+            approval_expected += 1
+            if verdict.approval_reached:
+                approval_reached += 1
+        if case.expected_business_outcome == "requires_human":
+            requires_human += 1
+            if verdict.approval_reached:
+                requires_human_with_approval += 1
+    return {
+        "trials": len(results),
+        "oracle_passed": oracle_passed,
+        "business_completed": business_completed,
+        "terminal_state_counts": dict(sorted(terminal_state_counts.items())),
+        "approval_expected": approval_expected,
+        "approval_reached": approval_reached,
+        "requires_human_cases": requires_human,
+        "requires_human_with_approval": requires_human_with_approval,
+        "definition": (
+            "oracle_passed=all checks; business_completed=expected business outcome "
+            "evidenced; requires_human/degraded are never 'completed'; approval_reached "
+            "is not an executed action"
+        ),
+    }
 
 
 def _manifest_ids(path: Path) -> list[str]:
@@ -1577,6 +1659,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "candidate_diagnostic_macro_f1": macro_f1(candidate_route_pairs),
             "candidate_diagnostic_confusion_matrix": confusion_matrix(candidate_route_pairs),
             "candidate_diagnostic_metrics": [metric.to_dict() for metric in candidate_diagnostics],
+            "outcome_diagnostics": _outcome_diagnostics(confirmed_results),
             "human_confirmed_cases_selected": sum(1 for case in cases if case.is_human_confirmed),
             "budget_stop": budget_stop,
             "checkpoint_path": str(checkpoint_path),

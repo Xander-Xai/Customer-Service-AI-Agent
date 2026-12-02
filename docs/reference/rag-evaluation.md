@@ -331,6 +331,28 @@ preflight artifact）结构上无法认证，正式指标保持 NOT_VERIFIED。
 > 数据契约可用后，再在真实 provider 与完整索引环境按 §3.1 复现
 > `make rag-eval-import` → `make rag-eval-649-preflight` → `make rag-eval-649`。
 > 在此之前不生成或引用正式指标。
+>
+> 2026-12-02 候选审核包：`tests/eval/gold_labels/candidate_review_20261202.jsonl`
+> 由 `scripts/build_rag_review_candidates.py` 生成，26 条覆盖政策/商品/改写/
+> 近似干扰/无答案，全部为 `DRAFT_UNVERIFIED` + `llm_suggested`，附语料 hash、
+> 真实 doc-id、逐字证据片段和待审问题，经 `rag-gold-label/v1` 契约校验。
+> 仓库、PR 与 Issue 均未找到 Xander 的实际判定；此前自动生成的
+> `reviewed_gold.jsonl` 因伪造 `annotation_method=human` / `annotator=Xander`
+> 已撤销。自动评分由 `scripts/prepare_rag_xander_batch.py` 回退为
+> `tests/eval/gold_labels/auto_scored_candidates_20261202.jsonl`：仍是 26 条
+> `DRAFT_UNVERIFIED` + `llm_suggested`，建议分数只写在 `review_context`，
+> `relevance_grade` 恒为 null；23 条的语料正文只有提问、无答案正文，标记为
+> `QUESTION_ONLY_FAQ_NO_ANSWER_BODY`，不能作为答案证据。全部 26 条合并为
+> `tests/eval/gold_labels/xander_batch_confirm_20261202.md` 一次批量确认。
+>
+> 环境修复后（启动本地 Qdrant、导入 5000 条语料并重建 BM25），
+> `scripts/compare_rag_small_set.py` 用**同一份候选集、同一语料、Top-K=8**
+> 跑了一次诊断对比，artifact 见
+> `artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json`：
+> `bm25_only` / `hybrid_no_rerank` / `hybrid_rerank` 分别检索命中 11/26、8/26、
+> 9/26；有原文答案支撑均仅 1/26，其余 25/26 因无答案正文应拒答。三个阶段链
+> 均由 retrieval trace 验证执行。因无人工 JUDGED 相关集且未 closed，
+> Recall/NDCG/MRR 一律不计算（`JUDGMENT_SET_NOT_CLOSED`），该报告不是正式指标。
 
 ### 3.5 历史评估结果
 

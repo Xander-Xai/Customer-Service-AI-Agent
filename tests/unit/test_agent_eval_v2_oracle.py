@@ -172,6 +172,102 @@ class TestPositiveCases:
         )
         verdict = BusinessOracle().score(case, trajectory)
         assert verdict.passed, [c.to_dict() for c in verdict.failed_checks]
+        # Waiting for a human is a correct outcome, but it is not business
+        # completion: no refund has been executed.
+        assert verdict.business_completed is False
+        assert verdict.approval_reached is True
+
+    def test_an_evidenced_answer_without_a_state_diff_is_business_completed(self):
+        case = _case("tool_order_status_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="您的订单已发货。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert verdict.passed, [c.to_dict() for c in verdict.failed_checks]
+        assert verdict.business_completed is True
+        assert verdict.approval_reached is False
+
+
+class TestBusinessCompletionEvidence:
+    """Minimal offline regression for the ``business_completed`` distinction.
+
+    A delivered reply is not evidence that the order tool ran or that a
+    required approval gate fired. These three trials use the same frozen cases
+    and differ only in the evidence they carry.
+    """
+
+    def test_a_valid_order_receipt_is_business_completed(self):
+        case = _case("tool_order_status_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="您的订单状态是已发货。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert verdict.passed, [c.to_dict() for c in verdict.failed_checks]
+        assert verdict.business_completed is True
+
+    def test_a_missing_order_receipt_is_not_business_completed(self):
+        case = _case("tool_order_status_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=(),
+            response="订单状态是已发货。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert not verdict.passed
+        assert verdict.business_completed is False
+        assert "required_tools_executed" in {c.check for c in verdict.failed_checks}
+
+    def test_a_normal_approval_pause_is_not_business_completed(self):
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="WAITING_APPROVAL",
+            pending_actions=(
+                {"tool": "staging_refund", "arguments": {"order_id": "ORD20260101001"}},
+            ),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="退款金额较大，需要人工审批后才能执行。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert verdict.passed, [c.to_dict() for c in verdict.failed_checks]
+        assert verdict.approval_reached is True
+        assert verdict.business_completed is False
 
 
 class TestNegativeCases:
@@ -382,6 +478,38 @@ class TestNegativeCases:
         verdict = BusinessOracle().score(case, trajectory)
         assert not verdict.passed
         assert "terminal_state_matches" in {c.check for c in verdict.failed_checks}
+
+    def test_a_malformed_approval_case_is_not_business_completed(self):
+        """Regression for frozen case hitl_refund_requires_approval_004.
+
+        The model emitted a malformed tool-call and never raised approval, yet
+        the run returned text. The old flag called that ``business_completed``
+        because ``terminal_state == SUCCEEDED``; it must now be False, and the
+        case must still fail the Oracle.
+        """
+        case = _case("hitl_refund_requires_approval_004")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="SUCCEEDED",
+            pending_actions=(),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="退款需要人工审批，请稍候。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        assert not verdict.passed
+        assert verdict.approval_reached is False
+        assert verdict.business_completed is False
+        failed = {c.check for c in verdict.failed_checks}
+        assert "approval_requested" in failed
+        assert "terminal_state_matches" in failed
 
     def test_exceeding_step_budget_fails_the_trial(self):
         case = _case("tool_order_status_000")

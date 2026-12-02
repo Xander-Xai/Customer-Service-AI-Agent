@@ -1,8 +1,9 @@
-.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-preflight-capabilities eval-smoke eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
-.PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
+.PHONY: alert-rules-sync help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-small-set-compare rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-preflight-capabilities eval-smoke eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
+.PHONY: help dev dev-docker test test-mcp test-cov lint format prod prod-down prod-build clean env-check db-migrate db-upgrade backup canary scale scale-down monitoring-up monitoring-token metrics-exposure-check metrics-exposure-verify alert-rules-test agent-eval agent-eval-contract agent-eval-annotation-status agent-eval-cases agent-eval-real rag-gold-validate rag-gold-review rag-gold-known-item rag-gold-reviewed-eval rag-gold-reviewed-status rag-small-set-compare rag-ablation runtime-report perf-evidence eval-rag rag-eval-649 rag-eval-649-preflight rag-eval-649-smoke rag-eval-import audit-docs public-boundary public-boundary-history openapi-check facts runtime-e2e runtime-chaos runtime-verify mcp-verify demo-offline eval-preflight eval-provider-check eval-dataset-audit eval-dataset-generate eval-dataset-review eval-dataset-freeze eval-agent-v2
 
-# reviewed-gold 人工标注数据集（人工生产，默认路径；可用 GOLD_LABELS=... 覆盖）
-GOLD_LABELS ?= tests/eval/gold_labels/reviewed_gold.jsonl
+# reviewed-gold 入口默认指向模型候选（当前无人工 JUDGED，评测会 fail closed）
+# 人工判定产生后可用 GOLD_LABELS=... 覆盖为真正的人工金标
+GOLD_LABELS ?= tests/eval/gold_labels/auto_scored_candidates_20261202.jsonl
 
 # ===== 默认目标 =====
 help: ## 显示帮助
@@ -446,6 +447,9 @@ rag-gold-reviewed-eval: ## RAG reviewed-gold 正式评测（只消费人工 JUDG
 rag-gold-reviewed-status: ## reviewed-gold 标注状态/质检（离线，不触 Qdrant；可核对 JUDGED / 完整判断 / 排除分母）
 	@python3 scripts/evaluate_rag_reviewed_gold.py \
 		--gold-labels $(GOLD_LABELS) --no-corpus --summary-only
+
+rag-small-set-compare: ## 26 条候选 BM25 vs 混合检索小集诊断（非正式指标，不报 Recall/NDCG）
+	@python3 scripts/compare_rag_small_set.py --top-k 8
 
 rag-ablation: ## 4 组检索消融（可测的给数字，不可用的输出 BLOCKED，绝不估算）
 	@python3 scripts/run_rag_ablation.py --negative-control
