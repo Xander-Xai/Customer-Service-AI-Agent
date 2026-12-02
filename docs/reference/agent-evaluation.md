@@ -7,14 +7,15 @@
 > **V1 与 V2 是两条独立的车道，数字不可合并**：
 > - **V1**（§0–§7）：真实编译图 + **脚本化 LLM**，零出网，衡量编排/治理层行为。
 > - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。用户已审核并确认当前
->   修正版 300 条 case（审核输入 SHA-256：
+>   修正版 **301 条** case（审核输入 SHA-256：
 >   `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`）；审批按每条
 >   `content_hash` 绑定。应用确认标记后的数据集 SHA-256 为
->   `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，当前
->   `human_confirmed=300/300`。真实模型 smoke 与 10 dev / 50 frozen 最小验收已执行；
->   冻结集业务完成率未达门禁、整体 `FAIL`，Judge 校准、pass^k 与全量评测仍未完成，
->   **不得据此宣称验收通过**。见
->   [最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md)。
+>   `42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`，当前
+>   `human_confirmed=301/301`。**2026-12-02 干净 `main` `a18fe3c…` 的 frozen-50 真实
+>   MiniMax 回归 `overall_status=PASS`（Oracle 用例 49/50）**；该结果属于已暴露回归集，
+>   不是独立盲测。Judge 校准、pass^k、全量 frozen 180 与模型对照仍未完成，**不得据此
+>   宣称生产验收已完成（PRODUCTION NOT_VERIFIED）**。见
+>   [冻结 50 报告](../../artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json)。
 
 ---
 
@@ -291,7 +292,7 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 - 历史 `scripts/benchmark_ab_test.py` 混有模拟延迟、估算 token 与预置回答，不是可发布的真实业务 A/B。真实图的端到端 provider usage 和 SSE 首个文本事件计时仍未接通；不得将整轮耗时冒充 TTFT，或将价格估计冒充账单。P95 用相同分母、样本数和明确失败策略。
 - 真实 ERP 只在授权 staging 运行。测试执行前后状态、未知结果对账、重复提交、审批失效、Worker 崩溃和 lease fencing；本地 ledger 不是下游 exactly-once。
 
-执行入口：`make agent-eval`、`make runtime-e2e`、`python scripts/build_agent_eval_review_worklist.py --help`、`python scripts/evaluate_agent_real.py --help`。真实模型仍需专用限额凭证、明确授权与隔离配置；现有真实 lane 仅支持显式允许的 case-capped unmetered 探针，不能提供硬费用上限。未取得人审 gold、实际模型/用量、独立 ERP 和配对实验产物前，保持 #33/#46/#75 OPEN。
+执行入口：`make agent-eval`、`make runtime-e2e`、`python scripts/build_agent_eval_review_worklist.py --help`、`python scripts/evaluate_agent_real.py --help`。真实模型仍需专用限额凭证、明确授权与隔离配置；现有真实 lane 仅支持显式允许的 case-capped unmetered 探针，不能提供硬费用上限。这些工程 Issue（#33/#46/#75）已关闭或并入；未取得人审 649 gold、独立 ERP 与生产验收前，外部事项统一由 [#100](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/100) 跟踪。
 
 ---
 
@@ -311,9 +312,9 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 | 出网 | 结构上不可能 | 受四重开关保护 |
 | 测什么 | 编排 / 治理 / 路由层行为 | 模型行为：路由质量、工具选择、参数正确性、答案质量 |
 | 工具计划来源 | 数据集 | **模型** |
-| 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（300 条） |
-| 人工确认 | 0 / 115 | **0 / 300 当前 content hash 已确认**（300 条历史 accept 保留，但已标 stale） |
-| 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **真实图 smoke 已执行；当前正式 route/business 指标 `NOT_MEASURED`；frozen-test / pass^k / Judge 校准未完成** |
+| 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（301 条） |
+| 人工确认 | 0 / 115 | **301 / 301 当前 content hash 已确认** |
+| 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **frozen-50 真实回归 `PASS`（49/50 Oracle）；pass^3、全量 frozen 180、Judge 校准与独立盲测 `NOT_MEASURED`** |
 
 **两者的数字永远不合并统计。** V1 的 `tool_selection_accuracy = 1.000` 衡量的是
 "编排层把数据集给的工具计划执行对了"，不是模型选工具的能力。
@@ -334,7 +335,7 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 
 ### 8.2.1 场景族与实体绑定
 
-300 条候选由 **40 个场景族**展开，每族是一个独立业务处境（独立规则、独立正确
+301 条候选由 **41 个场景族**展开，每族是一个独立业务处境（独立规则、独立正确
 答案、独立失败模式），不是一个句式模板。**族内**每条 case 绑定不同的业务实体
 （不同商品 / 不同订单 / 不同会员），因此族内不存在近重复；跨族共用同一实体是
 **允许且正常**的（例如"查这笔订单的物流"与"申请这笔订单的退款"是不同任务）。
@@ -347,13 +348,13 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 
 | split | 条数 | 族数 | 说明 |
 |---|---:|---:|---|
-| dev | 60 | 11 | 调试与方案选择 |
+| dev | 61 | 12 | 调试与方案选择 |
 | validation | 60 | 9 | 方案选择（冻结后不再用于调参） |
 | frozen_test | 180 | 20 | 正式 pass^1 / pass^3 |
 
 划分以**整个场景族**为单位：同一个模板族绝不跨 split（模板级泄漏的最强形式）。
 九个业务场景在 dev 与 validation 中**全部出现**，frozen_test 也全部覆盖。
-划分方案由 `plan_splits()` 求解；若不存在满足 60/60/180 的整族划分，生成器
+划分方案由 `plan_splits()` 求解；若不存在满足 61/60/180 的整族划分，生成器
 **报错退出**，而不是把一个族拆开造成模板泄漏。
 
 ### 8.2.3 数据来源声明
@@ -365,12 +366,12 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 
 ## 8.3 人工审核门禁与已确认标签
 
-修正版 300 条 case 已由用户于 2026-11-29 基于生成的审核 CSV 确认。审核输入候选
+修正版 301 条 case 已由用户基于生成的审核 CSV 确认（PR #104 在 300 条基础上加入 changed-order 退款用例）。审核输入候选
 JSONL SHA-256 为
 `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；逐条批准记录绑定
 各自的 `content_hash`，应用人工标记后的当前 JSONL SHA-256 为
-`65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`。当前审计状态为
-`human_confirmed=300/300`。此前内容版本的决定因哈希不匹配而 stale，不用于当前分母。
+`42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`。当前审计状态为
+`human_confirmed=301/301`。此前内容版本的决定因哈希不匹配而 stale，不用于当前分母。
 
 这是有意 fail-closed：**人工批准必须绑定被审阅的具体 content hash**，不能把对旧
 版本的批准自动迁移到新版本。任何任务内容、预期行为、fixture 实体或 split 变更后，
@@ -587,13 +588,13 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | 项 | 状态 |
 |---|---|
 | 数据集契约（`agent-eval-dataset/v2`） | **IMPLEMENTED**，30 条契约自测通过 |
-| 数据集（300 条 / 40 族 / 60+60+180） | **IMPLEMENTED**，审计 `PASS`；当前 300/300 为 `human_confirmed` |
-| 人工审核 | **修正版当前 hash 确认 300 / 300**；每条批准均按当前 `content_hash` 绑定 |
+| 数据集（301 条 / 41 族 / 61+60+180） | **IMPLEMENTED**，审计 `PASS`；当前 301/301 为 `human_confirmed` |
+| 人工审核 | **修正版当前 hash 确认 301 / 301**；每条批准均按当前 `content_hash` 绑定 |
 | Phase 1 人工复核抽样 | **60 条清单已生成**（10 dev / 50 frozen，按场景族隔离）；新清单 60 条均为 `pending`，不改变源数据集审批状态。详见[评审清单](../evaluation/agent-eval-v2-phase1-review-60.md)及[CSV](../evaluation/agent-eval-v2-phase1-review-60.csv) |
 | 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
 | L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |
 | L4 Judge | **入口已实现，单例 smoke 已返回结构化评分**；未以 40 条人工轨迹校准，因此仅 diagnostic，不是正式裁决 |
-| 正式 frozen-test / pass^1 / pass^3 / A/B/C | 2026-12-02 最终 frozen 50 真实 MiniMax 回归 `overall_status=PASS`（Oracle 用例通过 49/50）；该运行原始报告未随仓库保留，可复查 artifact 为本地早期 48/50 运行。pass^3、全量 frozen 180、A/B/C 与 Judge 校准仍 **NOT_MEASURED**，不宣称独立盲测；见 [README](../../README.md) 与[最小验收快照](../reports/audit/2026-12-01-agent-eval-v2-minimal-acceptance.md) |
+| 正式 frozen-test / pass^1 / pass^3 / A/B/C | **2026-12-02 干净 `a18fe3c` frozen-50 真实 MiniMax 回归 `PASS`（Oracle 用例通过 49/50）**，可复查报告已入库 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json`](../../artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json)；唯一失败 `multi_complaint_plus_product_002`。pass^3、全量 frozen 180、A/B/C 与 Judge 校准仍 **NOT_MEASURED**，不宣称独立盲测 |
 
 ## 8.7 2026-12-01 修复与回归快照
 
@@ -639,5 +640,23 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
   `tests/unit/test_agent_eval_v2_oracle.py` 与 `test_agent_eval_v2_metrics.py`。
 - `python3 scripts/replay_agent_eval_v2.py <report.json>` 读取既有
   `results[*].trajectory`，用当前 Oracle **离线重放**，不调用 provider、数据库
-  或网络；用于评分逻辑变更后核对同一批证据。本次对本地 48/50 artifact 的
-  重放结果为 Oracle 通过 48、业务回执完成 41、审批 2/2 到达。
+  或网络；用于评分逻辑变更后核对同一批证据。对本地 48/50 artifact 的重放结果为
+  Oracle 通过 48、业务回执完成 41、审批 2/2 到达。
+
+## 8.10 2026-12-02 冻结 50 正式回归（当前可复查基线）
+
+- 运行：干净 `main` `a18fe3cdd7fd34187e31196a71417dd4bc95c7f8`，`git_dirty=false`；
+  profile `D_minimax`（`MiniMax-M3.1-Flash`，`api.minimaxi.com`，
+  `reasoning_effort=minimal`），`trials=1`，按未修改的 50 条冻结 manifest 选择。
+- 数据集：301 条，SHA-256 `42083d18…`。manifest SHA-256 `42ca551a…`。
+- 结果：`overall_status=PASS`；Oracle 49/50；路由 50/50；精确 37/41；工具选择
+  19/19；工具执行 79/79；Schema 8/8；业务参数 35/35（8 条 excluded）；多轮 2/2；
+  禁止工具 / 未授权 / 重复副作用 0/0/0；`business_completion_rate=43/50`；
+  `approval_reached_rate=2/2`。
+- 唯一失败：`multi_complaint_plus_product_002`。hierarchical 协作进入 degraded，
+  终态 `FAILED`；有回复，无禁止工具、无未授权/重复副作用。失败样本保留在分母。
+- 与 `89358da` 的 49/50 不是同一失败样本（那次为 `hitl_refund_requires_approval_004`，
+  原始报告未保留）。单次 `trials=1` 下失败点波动；本轮证据见
+  [`frozen-50-20261202/report.json`](../../artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json)。
+- provider usage 未完整回传（50/50 case 的 `usage_complete=false`），token/成本
+  **NOT_MEASURED**；本结果不证明生产 PostgreSQL/ERP、通知或 exactly-once。

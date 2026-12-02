@@ -202,6 +202,48 @@ async def test_ambiguous_terminal_checkpoint_never_reexecutes(patch):
 
 
 @pytest.mark.asyncio
+async def test_seed_checkpoint_with_completed_start_task_executes_from_input():
+    """LangGraph's step -1 input checkpoint is not a terminal episode.
+
+    Real crash-before-first-checkpoint snapshot: ``next=()``, ``metadata.step=-1``
+    and a completed ``__start__`` task. Rejecting it turned a normal at-least-once
+    recovery into ``CheckpointEpisodeMismatch`` (Gate 11 race).
+    """
+    state = _terminal_state()
+    graph = _graph("same-run", pending=())
+    graph.aget_state.return_value.values = {**state, "episode_completed_run_id": None}
+    graph.aget_state.return_value.metadata = {"step": -1}
+    graph.aget_state.return_value.tasks = [
+        SimpleNamespace(name="__start__", state=None, result={"stage": "started"}, error=None)
+    ]
+    tokens = set_run_context("same-run", "shared-thread")
+    try:
+        result, resumed = await invoke_graph_with_resume(graph, state, CONFIG)
+        assert not resumed
+        assert result == {"response": "test"}
+        graph.ainvoke.assert_awaited_once_with(state, config=CONFIG)
+    finally:
+        reset_run_context(tokens)
+
+
+@pytest.mark.asyncio
+async def test_seed_checkpoint_without_persisted_values_executes_from_input():
+    """The other real shape: ``next=('__start__',)`` and no ``episode_run_id`` yet."""
+    state = _terminal_state()
+    graph = _graph("same-run", pending=("__start__",))
+    graph.aget_state.return_value.values = {}
+    graph.aget_state.return_value.metadata = {"step": -1}
+    tokens = set_run_context("same-run", "shared-thread")
+    try:
+        result, resumed = await invoke_graph_with_resume(graph, state, CONFIG)
+        assert not resumed
+        assert result == {"response": "test"}
+        graph.ainvoke.assert_awaited_once_with(state, config=CONFIG)
+    finally:
+        reset_run_context(tokens)
+
+
+@pytest.mark.asyncio
 async def test_terminal_checkpoint_with_unresolved_tasks_requires_reconciliation():
     state = _terminal_state()
     graph = _graph("same-run", pending=())

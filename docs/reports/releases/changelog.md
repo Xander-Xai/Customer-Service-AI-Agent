@@ -4,6 +4,28 @@
 
 ## Unreleased
 
+- 2026-12-02 `v1.2.1` Runtime recovery patch（见 [release notes](v1.2.1.md)）：Gate11 seed checkpoint 修复、冻结 50 重跑证据入库、RAG reviewed-gold 诊断与文档统一。
+- 2026-12-02 治理刷新：定位并最小修复 Gate11 `CheckpointEpisodeMismatch`
+  （LangGraph `step=-1` 输入 seeding checkpoint 被误判为 foreign/terminal）。
+  修复后隔离 PG15+Redis7 有界复测 0/40 次该错误（39 通过；1 次 worker 启动时序
+  flake），`tests/integration/runtime` 211 passed；严格身份/终态拒绝保持不变。
+  证据 `artifacts/runtime/gate11-repeat-20261202.json`。
+- 2026-12-02 数据与评测口径：Agent Eval V2 数据集更新为 **301 条**（41 场景族；
+  dev 61 / validation 60 / frozen_test 180，SHA-256 `42083d18…`，审批 301/301），
+  冻结 50 manifest 未改。在干净 `main` `a18fe3c` 重跑 frozen-50 真实 MiniMax
+  回归：`overall_status=PASS`，Oracle 49/50，唯一失败
+  `multi_complaint_plus_product_002`（无未授权/重复副作用）。报告已脱敏入库
+  `artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json`。此前
+  `89358da` 的 49/50 失败样本不同且原始报告未保留。
+- 2026-12-02 RAG 状态：reviewed-gold 小集冻结 26 条（21 JUDGED / 5 EXCLUDED；
+  16 条可测），Top-K=8 诊断 BM25 MRR 0.5074 / Hybrid+rerank 0.4688 / Hybrid
+  0.3406 / Vector 0.1875。报告 `publication_eligible=false`、
+  `live_index_identity_verified=false`、dirty-worktree provenance，只能作诊断；
+  649 正式指标仍 `NOT_VERIFIED`。
+- 2026-12-02 文档/安全：统一 README、current-state、production-readiness、
+  agent-evaluation、rag-evaluation、evaluation、limitations、runtime design 的
+  数据集/评测/RAG/Gate11 事实；新增根级 `SECURITY.md`。外部验收仍由 #100 跟踪，
+  `PRODUCTION NOT_VERIFIED` 边界不变。
 - 2026-12-02 GitHub Engineering Reference Release `v1.2.0`（见 [release notes](v1.2.0.md)）。
 - 2026-12-02 最终治理与交付：审批增加 `WITHDRAWN` 终态。用户在新回合说
   “先别退了/不退了”时撤回本会话仍为 `PENDING` 的退款审批；迟到批准返回

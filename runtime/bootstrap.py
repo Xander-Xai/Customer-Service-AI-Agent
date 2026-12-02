@@ -37,6 +37,79 @@ async def _read_episode_checkpoint(graph: Any, config: dict[str, Any], run_id: s
         return None
 
 
+_IDENTITY_KEYS = ("session_id", "customer_query", "user_id")
+
+
+def _identity_diag(state: dict[str, Any] | None, values: Any) -> dict[str, Any]:
+    """Sanitized, field-level identity comparison for durable-resume mismatches.
+
+    Deliberately records only presence/match/shape, never the values themselves:
+    ``customer_query`` is user text and must not leak into logs or error rows.
+    """
+
+    if not isinstance(values, dict):
+        return {"values_type": type(values).__name__}
+    diag: dict[str, Any] = {}
+    for key in _IDENTITY_KEYS:
+        in_state = bool(state) and key in state
+        in_values = key in values
+        match = bool(in_state and in_values and state[key] == values[key])
+        diag[key] = {
+            "in_state": in_state,
+            "in_values": in_values,
+            "match": match,
+            "state_type": type(state.get(key)).__name__ if in_state else None,
+            "values_type": type(values.get(key)).__name__ if in_values else None,
+        }
+    return diag
+
+
+def _checkpoint_step(snapshot: Any) -> int | None:
+    metadata = getattr(snapshot, "metadata", None)
+    if isinstance(metadata, dict):
+        step = metadata.get("step")
+        if isinstance(step, int):
+            return step
+    return None
+
+
+def _is_seed_checkpoint(snapshot: Any) -> bool:
+    """True for LangGraph's step ``-1`` input checkpoint before any super-step.
+
+    Such a checkpoint is not a resumable episode: no node has committed and the
+    input channels are staged in pending writes, so ``values`` may legitimately
+    be empty or only partially populated. Rejecting it as foreign/terminal
+    turns a normal crash-before-first-checkpoint into a permanent failure, while
+    treating it as a completed episode replays nothing. Executing from START
+    with the authoritative run state is the correct at-least-once path; the local
+    side-effect ledger prevents a duplicate tool execution for the same
+    operation key (it does not establish external ERP exactly-once).
+    """
+
+    return _checkpoint_step(snapshot) == -1
+
+
+def _task_diag(snapshot: Any, run_id: str) -> list[dict[str, Any]]:
+    """Sanitized task-level diagnostics; never includes task input or results."""
+    out: list[dict[str, Any]] = []
+    for task in getattr(snapshot, "tasks", ()) or ():
+        task_state = getattr(task, "state", None)
+        task_values = getattr(task_state, "values", None)
+        error = getattr(task, "error", None)
+        out.append(
+            {
+                "name": getattr(task, "name", None),
+                "has_state": task_state is not None,
+                "episode_run_id_matches": (
+                    isinstance(task_values, dict) and task_values.get("episode_run_id") == run_id
+                ),
+                "result_is_none": getattr(task, "result", None) is None,
+                "error": type(error).__name__ if error is not None else None,
+            }
+        )
+    return out
+
+
 def _validate_checkpoint_owner(
     snapshot: Any, run_id: str | None, *, approval_resume: bool = False
 ) -> tuple[str, ...]:
@@ -45,6 +118,15 @@ def _validate_checkpoint_owner(
         values = getattr(snapshot, "values", None)
         saved_run_id = values.get("episode_run_id") if isinstance(values, dict) else None
         if saved_run_id != run_id or (run_id is not None and not pending):
+            logger.warning(
+                "checkpoint episode mismatch reason=pending_owner run_id=%s "
+                "saved_run_id_matches=%s pending=%s approval_resume=%s step=%s",
+                run_id,
+                saved_run_id == run_id,
+                pending,
+                approval_resume,
+                _checkpoint_step(snapshot),
+            )
             raise CheckpointEpisodeMismatch("Checkpoint does not belong to this active episode")
     return pending
 
@@ -92,9 +174,22 @@ def _completed_episode_result(
         or not state
         or any(
             key not in state or key not in values or state[key] != values[key]
-            for key in ("session_id", "customer_query", "user_id")
+            for key in _IDENTITY_KEYS
         )
     ):
+        logger.warning(
+            "checkpoint episode mismatch reason=terminal_reconciliation run_id=%s "
+            "completed_marker=%s interrupt=%s pending_actions=%s response_is_str=%s "
+            "step=%s task_diag=%s identity=%s",
+            run_id,
+            values.get("episode_completed_run_id") == run_id,
+            bool(values.get("__interrupt__")),
+            bool(values.get("pending_actions")),
+            isinstance(values.get("response"), str),
+            _checkpoint_step(snapshot),
+            _task_diag(snapshot, run_id),
+            _identity_diag(state, values),
+        )
         raise CheckpointEpisodeMismatch("Same-run terminal checkpoint requires reconciliation")
     # Return the same graph output shape; the executor retains its approval
     # failure checks, ownership fencing and conditional result commit.
@@ -154,6 +249,20 @@ async def invoke_graph_with_resume(
         if thread_id is not None and config.get("configurable", {}).get("thread_id") != thread_id:
             raise CheckpointEpisodeMismatch("Checkpoint thread does not match worker context")
         snapshot = await _read_episode_checkpoint(graph, config, run_id)
+        if resume_command is None and state is not None and _is_seed_checkpoint(snapshot):
+            # No super-step has committed. Execute from START with the run's own
+            # authoritative state instead of misclassifying the seed as foreign
+            # or terminal. The local side-effect ledger prevents a duplicate tool
+            # execution for the same operation key; this is the intended
+            # at-least-once recovery path and does not claim external ERP
+            # exactly-once.
+            logger.info(
+                "checkpoint is an unexecuted input seed; executing from provided state "
+                "thread=%s",
+                config.get("configurable", {}).get("thread_id"),
+            )
+            result = await graph.ainvoke(state, config=config)
+            return result, False
         pending = tuple(getattr(snapshot, "next", ()) or ())
         if not pending:
             completed = _completed_episode_result(snapshot, run_id, state)
@@ -173,8 +282,15 @@ async def invoke_graph_with_resume(
             values = snapshot.values
             if not state or any(
                 key not in state or key not in values or state[key] != values[key]
-                for key in ("session_id", "customer_query", "user_id")
+                for key in _IDENTITY_KEYS
             ):
+                logger.warning(
+                    "checkpoint episode mismatch reason=pending_identity run_id=%s "
+                    "state_present=%s identity=%s",
+                    run_id,
+                    bool(state),
+                    _identity_diag(state, values),
+                )
                 raise CheckpointEpisodeMismatch(
                     "Pending checkpoint identity requires reconciliation"
                 )

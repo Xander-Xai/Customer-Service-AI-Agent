@@ -1,0 +1,42 @@
+{
+  "schema": "runtime-gate11-repeat-evidence/v1",
+  "generated_at": "2026-12-02T23:30:00Z",
+  "test": "tests/integration/runtime/test_tool_idempotency.py::test_gate11_side_effect_tool_executes_exactly_once_across_worker_kill",
+  "environment": {
+    "host": "WSL2 Linux 6.6.87.2-microsoft-standard-WSL2 x86_64",
+    "python": "3.10.12",
+    "postgres": "postgres:15 (isolated container, port 55432)",
+    "redis": "redis:7-alpine (isolated container, port 56379)",
+    "celery": "5.6.3",
+    "langgraph": "1.2.12",
+    "provider": "deterministic fake side-effect provider (Redis counter + real ToolRegistry ledger)",
+    "isolation": "per-run unique queue and Redis key prefix; temporary containers removed after the campaign"
+  },
+  "pre_fix": {
+    "runs": 17,
+    "passed": 15,
+    "failed": 2,
+    "failure_class": "CheckpointEpisodeMismatch",
+    "failure_detail": "status=FAILED, attempt=2, error_type=permanent",
+    "root_cause": "LangGraph step -1 input checkpoint was misclassified as a foreign/terminal episode. Observed shapes: next=('__start__',) with no episode_run_id in values, or next=() with tasks=[__start__] and no completion marker. No node had committed; replaying from START with the authoritative run state is the correct at-least-once path."
+  },
+  "fix": {
+    "file": "runtime/bootstrap.py",
+    "scope": "invoke_graph_with_resume treats a step -1 input checkpoint as an unexecuted seed and executes from START with the provided run state when no approval resume is requested. The strict foreign/terminal mismatch checks are unchanged for step >= 0.",
+    "unit_tests": "tests/test_episode_checkpoint_ownership.py (44 passed)"
+  },
+  "post_fix": {
+    "runs": 40,
+    "passed": 39,
+    "failed": 1,
+    "checkpoint_episode_mismatch": 0,
+    "residual_failure": "one run failed earlier at '副作用工具从未执行' (worker-A did not execute the side effect within the 90s wait). This is a harness/startup timing flake, not a checkpoint identity mismatch and not a duplicate side effect.",
+    "residual_safety": "no duplicate side effect was observed; counter never exceeded 1 in any completed run"
+  },
+  "full_suite": {
+    "command": "TEST_DISTRIBUTED_DB_URL=... TEST_REDIS_URL=... pytest tests/integration/runtime -q",
+    "result": "211 passed in 472.17s"
+  },
+  "residual_risk": "The 'side effect never executed' flake remains a test-harness timing risk under repeated local runs. It does not indicate a fund-moving duplicate. Re-run the isolated campaign before any change to worker startup, lease or queue handling.",
+  "raw_logs": "Local /tmp/csai_gate11_* logs; not committed because they contain worker process identifiers. This file records the bounded campaign result."
+}

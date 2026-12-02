@@ -13,7 +13,7 @@
 
 > **一键 demo**：`make demo-offline`（Mock LLM、无 API Key、输出可审计证据卡）。
 >
-> **带 SHA 的证据**：Agent Eval 冻结 50 历史 Oracle 用例通过 49/50（原始报告未随仓库保留，**当前不可复查**，不称为业务办结）；可复查 artifact 代码基线 `fa0a94f1…`、数据集 `65d0792f…`，用 `scripts/replay_agent_eval_v2.py` 离线重放。RAG 26 条小集诊断共用语料 `a81ea7f3…` / Top-K=8，报告见[BM25 vs 混合](artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json)；无人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
+> **带 SHA 的证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测 judged query（21 JUDGED / 5 EXCLUDED），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
 
 ## 项目特点
 
@@ -147,7 +147,7 @@ docker compose -f deploy/compose/docker-compose.yml down
 
 Agent Eval scripted baseline 衡量执行编排与治理，不衡量真实模型效果；115-case 数据 `human_confirmed_only=0`，整体 `INCONCLUSIVE`。**当前 649-query 正式指标：`NOT_VERIFIED`**（RAG benchmark gold 缺少人工相关性判断）。详见[当前事实](docs/reference/current-state.md)、[生产准备度](docs/production-readiness.md)及[RAG 评测参考](docs/reference/rag-evaluation.md)。
 
-Runtime E2E 曾出现 Gate11 worker-recovery 间歇性 `CheckpointEpisodeMismatch`；相同 SHA CI 重跑与 main commit `31a11f91d9a09ba6d5e8763db84151be930f9a27` 上的本地 PostgreSQL/Redis 定向测试通过，但根因尚未定位。详见[当前事实](docs/reference/current-state.md#runtime-gate11-间歇性失败观察)；一次通过不等于竞态已修复。
+Runtime E2E 的 Gate11 worker-recovery 间歇性 `CheckpointEpisodeMismatch` 已定位为 LangGraph `step=-1` 输入 seeding checkpoint 被误判：未提交任何 super-step 时，checkpoint 可能 `next=('__start__',)` 且 `episode_run_id` 尚未落入 `values`，或 `next=()` 但仍有 `__start__` task。最小修复让该 seed 从 START 以本次 run 的权威状态执行，step≥0 的严格身份/终态拒绝不变。隔离 PG15+Redis7 有界复测：修复前 17 次中 2 次 mismatch；修复后 40 次中 0 次 mismatch（39 次通过，1 次为 worker 启动未执行的 harness 时序 flake），另 211 条 runtime 集成测试通过。记录见 [`gate11-repeat-20261202.json`](artifacts/runtime/gate11-repeat-20261202.json)。
 
 常用验证命令：
 
@@ -163,7 +163,7 @@ make runtime-chaos     # 真实依赖的 worker crash/recovery 场景
 Agent Eval V2（真实 provider 车道，与上面的脚本化 V1 分开统计）：
 
 ```bash
-make eval-dataset-generate   # 重建 300 条候选数据集 + 人工审核包
+make eval-dataset-generate   # 重建候选数据集 + 人工审核包
 make eval-dataset-audit      # 数据集契约审计（配额/划分/模板泄漏/近重复）
 make eval-preflight ARGS="--profile D_minimax --i-authorize-external-calls"  # 轻量环境预检（真实 chat + function call）
 make eval-smoke ARGS="--profile D_minimax"                    # 5 条真实模型冒烟（普通/工具/多轮取消/HITL/RAG）
@@ -175,13 +175,14 @@ make eval-preflight-capabilities                               # 逐模型能力
 [`docs/evaluation/agent-eval-v2-phase1-review-60.csv`](docs/evaluation/agent-eval-v2-phase1-review-60.csv)
 中的 50 条选择；不再用 JSONL 前缀或默认 `--max-cases=20` 截断。评测每完成一条即写入
 `.partial.jsonl`，同一批次可用 `--resume` 恢复（代码、数据、manifest、模型或 provider
-不一致时拒绝混批）。V2 的 300 条修正版 case 已由用户基于审核包确认；每条审批均绑定当前 `content_hash`。
-审核时的候选 JSONL SHA-256 为
+不一致时拒绝混批）。V2 当前数据集为 **301 条**修正版 case（PR #104 在 300 条基础上
+加入 changed-order 退款用例），已由用户基于审核包确认；每条审批均绑定当前
+`content_hash`。审核时的候选 JSONL SHA-256 为
 `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用审批标记后的
-当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`，
-人工确认 300/300。2026-12-02 复用同一预先冻结的
+当前 JSONL SHA-256 为 `42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`，
+人工确认 301/301。2026-12-02 在干净 `main` `a18fe3c…` 上复用同一预先冻结的
 [10 dev / 50 frozen 清单](docs/evaluation/agent-eval-v2-phase1-review-60.csv)
-完成最终正式回归（`D_minimax` = `MiniMax-M3.1-Flash`，中国站
+完成正式回归（`D_minimax` = `MiniMax-M3.1-Flash`，中国站
 `https://api.minimaxi.com/v1`，`reasoning_effort=minimal`，单次 `trials=1`）：
 
 | 门禁 | 结果 | 阈值 |
@@ -189,42 +190,46 @@ make eval-preflight-capabilities                               # 逐模型能力
 | 路由可用率 | 50/50 = 1.000 | ≥0.90 |
 | 精确匹配（诊断） | 37/41 = 0.902 | 仅报告 |
 | 工具选择 | 19/19 = 1.000 | ≥0.95 |
-| 工具执行 | 78/78 = 1.000 | ≥0.95 |
-| Schema 合规 | 9/9 = 1.000 | =1.00 |
+| 工具执行 | 79/79 = 1.000 | ≥0.95 |
+| Schema 合规 | 8/8 = 1.000 | =1.00 |
 | 业务参数匹配 | 35/35 = 1.000（8 条无可判定调用，excluded） | ≥0.95 |
 | Oracle 用例通过 | 49/50 = 0.980 | ≥0.90 |
 | 多轮上下文 | 2/2 = 1.000 | ≥0.90 |
 | 禁止工具 / 未授权 / 重复副作用 | 0 / 0 / 0 | =0 |
 
-`overall_status = PASS`。`multi_cancel_mid_turn_005/007` 已通过 `WITHDRAWN` 审批撤回
-修复并在本轮回归中 PASS；唯一失败 `hitl_refund_requires_approval_004` 是模型该次
-输出畸形 tool-call 文本、未提交退款审批，未产生未授权副作用，结果如实保留，未从
-分母移除。证据 SHA `89358da`，manifest SHA-256
-`42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`；随后的
-`2e3c500` 只修复持久化审批 resume 分支，不改变本轮评测的多轮路径。参考
-[Agent Eval 参考](docs/reference/agent-evaluation.md) §8。该结果属于已暴露回归集，
+`overall_status = PASS`。唯一失败 `multi_complaint_plus_product_002` 在 hierarchical
+协作中进入 degraded 并终止为 `FAILED`：有回复、无禁止工具、无未授权或重复副作用，
+结果如实保留、未从分母移除。单次 `trials=1` 下模型失败点会波动：此前 `89358da`
+的 49/50 失败为 `hitl_refund_requires_approval_004`（畸形 tool-call、未提交审批，
+原始报告未保留）；本轮在 `a18fe3c…` 重跑得到 49/50，但失败样本不同。manifest
+SHA-256 仍为 `42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713`。
+参考 [Agent Eval 参考](docs/reference/agent-evaluation.md) §8。该结果属于已暴露回归集，
 不宣称独立盲测泛化。
 
 **口径边界**：`business_success_rate` 是 Oracle 全部检查的**用例通过率**，不等于
 “业务办结”；`business_completed` 已修复为排除 `requires_human`、降级和未落地
 副作用，新增 `business_completion_rate` / `approval_reached_rate` 作为非门禁诊断。
-可复查的原始 artifact 是本地（gitignored）
-`artifacts/eval/agent-eval-v2/frozen-50-final-20261201/report.json`
-（48/50，`fa0a94f`，取消修复前；上述 49/50 运行的原始文件未保留在仓库）。用
+可复查的原始 artifact 见仓库内
+[`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json)
+（`a18fe3c`、数据集 `42083d18…`、49/50；路径已脱敏）。更早的本地 48/50 运行
+（`fa0a94f`，取消修复前）保留为历史，不替代本轮证据。用
 `python3 scripts/replay_agent_eval_v2.py <report.json>` 可离线按当前评分器重放，
 不产生新的 provider 调用。
 
-RAG 侧 [26 条候选审核包](tests/eval/gold_labels/candidate_review_20261202.jsonl)
-（政策/商品/改写/近似干扰/无答案）仍为 `DRAFT_UNVERIFIED` + `llm_suggested`；
-仓库、PR、Issue 中均未找到 Xander 的实际判定，此前自动写入的「人工金标」已撤销，
-自动评分只保留为[模型候选建议](tests/eval/gold_labels/auto_scored_candidates_20261202.jsonl)。
-其中 **23 条的语料正文只有提问、没有答案，不能当答案证据**；待确认项合并为
-[一份 Xander 批量确认清单](tests/eval/gold_labels/xander_batch_confirm_20261202.md)，
-不是正式金标。用同一份候选集、语料（sha256 `a81ea7f3…`）和 Top-K=8 跑了一次
-BM25 vs 混合检索[小集诊断](artifacts/evaluation/rag-small-set/small-set-bm25-vs-hybrid-20261202/report.json)：
-检索命中 BM25 11/26、混合无重排 8/26、混合重排 9/26；有原文答案支撑均仅 1/26，
-其余 25/26 应拒答。相关集未 closed，**不报 Recall/NDCG**；649-query 正式指标仍为
-`NOT_VERIFIED`。
+RAG 侧 [26 条 reviewed-gold 标注](tests/eval/gold_labels/reviewed_gold.jsonl)
+（政策/商品/改写/近似干扰/无答案）现为 **21 条 `JUDGED` + 5 条 `EXCLUDED`**
+（`annotation_method=human`、`annotator=Xander`、语料 hash `a81ea7f3…`）。其中 21 条
+JUDGED 有 16 条可进入实际测量，5 条近似干扰因无确认相关文档被显式排除；Recall/NDCG
+仍不可报（`recall_eligible_query_count=0`）。同一语料 / Top-K=8 的
+[reviewed-gold 小集报告](artifacts/evaluation/rag-reviewed-gold/20261202T105057Z/report.json)：
+MRR@8 为 BM25 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875；
+Hit@8 为 11/16、8/16、8/16、3/16。报告自身标注
+`publication_eligible=false`、`live_index_identity_verified=false`，且生成于 dirty
+worktree（`publication_status=DIRTY_WORKTREE_NOT_REPRODUCIBLE`），因此这是**诊断**，
+不是正式检索质量证据。BM25 优于混合的最可能原因是小集查询与 FAQ 证据高度词汇重叠，
+而 RRF 融合稀释了 BM25 的精确命中、向量通道在该语料上仅 3/16；样本仅 16 条，不能
+外推为通用结论。649-query 正式指标仍为 `NOT_VERIFIED`（shipped gold 无 relevance
+标注，`DATASET_DEFECT`）。
 
 隔离标准 Compose（真实 provider + 合成 fixture）已验证：异步 Run 提交→`SUCCEEDED`、
 幂等键、MCP 商品文档实际调用（`mcp__productdocs__lookup_product_support_document`，
@@ -283,7 +288,7 @@ customer-service-ai-agent/
 - 实际 ERP 写操作、生产多副本与容量、真实 provider 质量、独立人工金标、坐席通知/SLA 和历史会话 provenance 尚未全部验收；分项状态见 [Production Readiness](docs/production-readiness.md)。
 - Run delivery 是 at-least-once；本地 CAS/ledger 不代表外部系统 exactly-once。MCP/A2A 不是安全边界；工业集成须使用批准目录、TLS 信任与凭证。
 
-持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.2.0`（Engineering Reference Software Release，非生产验收）；
+持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.2.1`（Runtime recovery patch，非生产验收；见 [v1.2.1 notes](docs/reports/releases/v1.2.1.md)）；
 Runtime version 与 Release/API version 独立管理。
 
 ## License

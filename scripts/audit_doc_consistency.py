@@ -139,6 +139,9 @@ ACTIVE_EXTRA = [
     # about what this repository ships, not a dated audit snapshot, so it is
     # scanned as an active doc (links, env coverage, stale terminology, ...).
     Path("DATA_PROVENANCE.md"),
+    # Root security policy: a CURRENT boundary/disclosure statement, not a
+    # dated audit snapshot. Keep it under the same guards as DATA_PROVENANCE.
+    Path("SECURITY.md"),
 ]
 # Historical root audit snapshots (TOOL_RESULT_CACHE_REUSE_AUDIT.md /
 # TOOL_RESULT_V2_AUDIT_REPORT.md) were moved to docs/reports/audit/ during the
