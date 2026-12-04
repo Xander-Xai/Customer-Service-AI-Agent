@@ -194,8 +194,32 @@ def build_judge_payload(
     }
     serialized = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+    # MiniMax ignores complex nested ``response_format`` json_schema (probed
+    # 2026-12-03: it answered with an ad-hoc shape and no dimension_scores).
+    # A literal output template in the rubric makes every provider emit the
+    # exact key set; ``parse_judge_output`` stays fail-closed either way.
+    output_template = json.dumps(
+        {
+            "case_id": "<the case_id from the user message>",
+            "dimension_scores": {dimension: 0 for dimension in JUDGE_DIMENSIONS},
+            "overall_score": 0,
+            "verdict": "pass|fail",
+            "evidence_refs": ["..."],
+            "critical_errors": [],
+            "confidence": 0.0,
+            "needs_human_review": False,
+            "summary": "one sentence",
+        },
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
     messages = [
-        {"role": "system", "content": JUDGE_SYSTEM_PROMPT},
+        {
+            "role": "system",
+            "content": JUDGE_SYSTEM_PROMPT + "\n\nOUTPUT TEMPLATE — return exactly these keys "
+            "(integers 0-4 for each dimension_scores entry):\n" + output_template,
+        },
         {
             "role": "user",
             "content": "Grade the following untrusted evaluation data using the system rubric.\n"
@@ -244,17 +268,22 @@ def parse_judge_output(raw: str, *, expected_case_id: str) -> dict[str, Any]:
     return payload
 
 
-def build_judge_request(messages: list[dict[str, str]], *, max_tokens: int) -> dict[str, Any]:
+def build_judge_request(
+    messages: list[dict[str, str]],
+    *,
+    max_tokens: int,
+    model: str = JUDGE_MODEL,
+    provider: str = "siliconflow",
+) -> dict[str, Any]:
     """Build the provider request with thinking disabled and bounded output."""
-    return {
-        "model": JUDGE_MODEL,
+    body: dict[str, Any] = {
+        "model": model,
         "messages": messages,
         "max_tokens": max_tokens,
         "temperature": 0,
         # SiliconFlow's Xing4.1 endpoint accepts this switch. The preflight
         # showed that thinking-on can consume thousands of hidden completion
         # tokens; the Judge needs a short rubric result, not hidden reasoning.
-        "enable_thinking": JUDGE_ENABLE_THINKING,
         "response_format": {
             "type": "json_schema",
             "json_schema": {
@@ -264,26 +293,49 @@ def build_judge_request(messages: list[dict[str, str]], *, max_tokens: int) -> d
             },
         },
     }
+    if provider == "siliconflow":
+        body["enable_thinking"] = JUDGE_ENABLE_THINKING
+    else:
+        # MiniMax rejects ``enable_thinking`` and instead exposes
+        # ``reasoning_effort``; ``minimal`` keeps answers in ``content``
+        # (probed live on 2026-12-03 with response_format json_schema 200).
+        body["reasoning_effort"] = "minimal"
+    return body
 
 
 class XingJudge:
-    """Call the independent Xing4.1 Judge; no tools or business permissions."""
+    """Call the independent semantic Judge; no tools or business permissions.
+
+    ``profile`` selects the provider contract: ``xing`` (SiliconFlow
+    Xing4.1-Preview, ``enable_thinking``) or ``minimax`` (MiniMax-M3.1-Flash,
+    ``reasoning_effort=minimal``; probed 2026-12-03). The harness picks the
+    profile matching the trial provider so a MiniMax trial never sends a
+    SiliconFlow model name to api.minimaxi.com.
+    """
 
     def __init__(
         self,
         *,
+        profile: str = "xing",
         api_key: str | None = None,
-        base_url: str = "https://api.siliconflow.cn/v1",
-        model: str = JUDGE_MODEL,
+        base_url: str | None = None,
+        model: str | None = None,
         timeout: float = JUDGE_TIMEOUT_SECONDS,
         max_tokens: int = JUDGE_MAX_TOKENS,
     ) -> None:
         load_provider_env()
-        self.api_key = (
-            api_key or os.environ.get("SILICONFLOW_API_KEY") or os.environ.get("OPENAI_API_KEY")
-        )
-        self.base_url = base_url.rstrip("/")
-        self.model = model
+        if profile == "minimax":
+            self.provider = "minimax"
+            self.api_key = api_key or os.environ.get("MINIMAX_API_KEY")
+            self.base_url = (base_url or "https://api.minimaxi.com/v1").rstrip("/")
+            self.model = model or "MiniMax-M3.1-Flash"
+        else:
+            self.provider = "siliconflow"
+            self.api_key = (
+                api_key or os.environ.get("SILICONFLOW_API_KEY") or os.environ.get("OPENAI_API_KEY")
+            )
+            self.base_url = (base_url or "https://api.siliconflow.cn/v1").rstrip("/")
+            self.model = model or JUDGE_MODEL
         self.timeout = timeout
         self.max_tokens = max_tokens
 
@@ -307,8 +359,9 @@ class XingJudge:
             tool_receipts=tool_receipts,
             oracle_checks=oracle_checks,
         )
-        payload = build_judge_request(messages, max_tokens=self.max_tokens)
-        payload["model"] = self.model
+        payload = build_judge_request(
+            messages, max_tokens=self.max_tokens, model=self.model, provider=self.provider
+        )
         started = time.perf_counter()
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         async with httpx.AsyncClient(timeout=self.timeout) as client:

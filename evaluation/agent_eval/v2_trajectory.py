@@ -112,6 +112,12 @@ class Trajectory:
     tool_invocations: tuple[dict[str, Any], ...] = field(default_factory=tuple)
     business_argument_observations: tuple[dict[str, Any], ...] = field(default_factory=tuple)
     sql_evidence: dict[str, Any] = field(default_factory=dict)
+    #: Fixture faults that actually fired in this trial, as
+    #: ``"<fault>:<tool>"`` entries recorded by the fixture ERP adapter. The
+    #: Business Oracle requires every armed fault (``case.fixture_faults``) to
+    #: appear here: an injection that never fired means the trial did not
+    #: reach the code path the case is supposed to exercise.
+    faults_fired: tuple[str, ...] = field(default_factory=tuple)
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> Trajectory:
@@ -183,6 +189,7 @@ class Trajectory:
                 for observation in payload.get("business_argument_observations") or ()
             ),
             sql_evidence=dict(payload.get("sql_evidence") or {}),
+            faults_fired=tuple(payload.get("faults_fired") or ()),
         )
 
     @property
@@ -244,6 +251,7 @@ class Trajectory:
                 dict(observation) for observation in self.business_argument_observations
             ],
             "sql_evidence": dict(self.sql_evidence),
+            "faults_fired": list(self.faults_fired),
         }
 
 

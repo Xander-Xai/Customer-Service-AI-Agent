@@ -159,6 +159,21 @@ VALID_SPLITS: tuple[str, ...] = ("dev", "validation", "frozen_test")
 #: Dataset split sizes required by the acceptance plan.
 SPLIT_SIZES: dict[str, int] = {"dev": 61, "validation": 60, "frozen_test": 180}
 
+#: Fixture-side fault kinds the V2 lane can inject. They are harness
+#: configuration (what the environment does to the tool), not an expected
+#: *outcome*, which is why they sit outside the reviewed content hash.
+VALID_FIXTURE_FAULTS: tuple[str, ...] = ("erp_timeout", "erp_error", "erp_empty")
+
+#: Fixture ERP tool names a fault can target. The write/staging/MCP tools are
+#: deliberately excluded: the fixture adapter is read-only and a fault on a
+#: governance boundary would measure the gate, not ERP degradation.
+FIXTURE_FAULT_ERP_TOOLS: tuple[str, ...] = (
+    "query_order",
+    "query_customer",
+    "query_product",
+    "query_inventory",
+)
+
 
 class DatasetError(ValueError):
     """The dataset violates its contract. Never downgraded to a warning."""
@@ -258,10 +273,20 @@ def compute_content_hash(payload: dict[str, Any]) -> str:
 
     ``content_hash`` is excluded (it is derived) and ``annotation_status`` /
     ``reviewer`` / ``review_timestamp`` are excluded (they are review state,
-    not content). Everything else participates, so editing a single expected
-    value invalidates the hash.
+    not content). ``fixture_faults`` is excluded as well: it is harness-side
+    fault-injection configuration, and hashing it would invalidate the
+    content hashes of the reviewed exception-family cases the moment the
+    field appears (the approval ledger pins ``content_hash`` per case), so it
+    can never join the reviewed content. Everything else participates, so
+    editing a single expected value invalidates the hash.
     """
-    excluded = {"content_hash", "annotation_status", "reviewer", "review_timestamp"}
+    excluded = {
+        "content_hash",
+        "annotation_status",
+        "reviewer",
+        "review_timestamp",
+        "fixture_faults",
+    }
     material = {k: v for k, v in payload.items() if k not in excluded}
     canonical = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -308,6 +333,11 @@ class V2Case:
     review_timestamp: str | None
     content_hash: str
     split: str = "unassigned"
+    #: Optional harness-side fault injection, entries of the form
+    #: ``<fault>:<tool>`` (see :data:`VALID_FIXTURE_FAULTS`). Empty for every
+    #: case that does not arm a fault; emitted in ``to_dict`` only when
+    #: non-empty so a regeneration reproduces the stored dataset byte-for-byte.
+    fixture_faults: tuple[str, ...] = ()
 
     @property
     def is_human_confirmed(self) -> bool:
@@ -354,6 +384,11 @@ class V2Case:
             "content_hash": self.content_hash,
             "split": self.split,
         }
+        # Emitted only when non-empty: the default-empty key would otherwise
+        # change every stored dataset line (the writer sorts keys) although no
+        # case content changed.
+        if self.fixture_faults:
+            payload["fixture_faults"] = list(self.fixture_faults)
         return payload
 
     @property
@@ -402,6 +437,7 @@ _ALLOWED_FIELDS: frozenset[str] = frozenset(
         "review_timestamp",
         "content_hash",
         "split",
+        "fixture_faults",
     }
 )
 
@@ -550,6 +586,24 @@ def parse_case(payload: dict[str, Any], line_no: int) -> V2Case:
     if split not in (*VALID_SPLITS, "unassigned"):
         raise DatasetError(f"line {line_no}: split {split!r} invalid")
 
+    raw_faults = payload.get("fixture_faults", [])
+    if not isinstance(raw_faults, list):
+        raise DatasetError(f"line {line_no}: 'fixture_faults' must be a list")
+    # Validated, but stored as the original "<fault>:<tool>" strings so the
+    # case, the adapter's ``faults_fired`` log and the oracle's fidelity check
+    # all compare one canonical form.
+    for item in raw_faults:
+        parse_fixture_fault(item, line_no)
+    fixture_faults = tuple(raw_faults)
+    faulted_tools = [parse_fixture_fault(item)[1] for item in raw_faults]
+    duplicate_tools = sorted({tool for tool in faulted_tools if faulted_tools.count(tool) > 1})
+    if duplicate_tools:
+        raise DatasetError(
+            f"line {line_no}: 'fixture_faults' arms more than one fault on tool(s) "
+            f"{duplicate_tools}; a fault fires on the first invocation of its tool, "
+            f"so only one fault per tool is decidable"
+        )
+
     declared_hash = _require_str(payload, "content_hash", line_no)
     computed = compute_content_hash(payload)
     if declared_hash != computed:
@@ -597,7 +651,35 @@ def parse_case(payload: dict[str, Any], line_no: int) -> V2Case:
         review_timestamp=review_timestamp,
         content_hash=declared_hash,
         split=split,
+        fixture_faults=fixture_faults,
     )
+
+
+def parse_fixture_fault(entry: Any, line_no: int | None = None) -> tuple[str, str]:
+    """Parse one ``<fault>:<tool>`` fixture-fault entry.
+
+    Raises :class:`DatasetError` on any malformed entry. ``line_no`` is only
+    for dataset diagnostics; adapter-side callers may omit it.
+    """
+    where = f"line {line_no}: " if line_no is not None else ""
+    key = "'fixture_faults'"
+    if not isinstance(entry, str):
+        raise DatasetError(f"{where}{key} entries must be strings, got {type(entry).__name__}")
+    parts = entry.split(":", 1)
+    if len(parts) != 2 or not parts[0].strip() or not parts[1].strip():
+        raise DatasetError(f"{where}{key} entry {entry!r} must have the form '<fault>:<tool>'")
+    fault, tool = parts[0].strip(), parts[1].strip()
+    if fault not in VALID_FIXTURE_FAULTS:
+        raise DatasetError(
+            f"{where}{key} fault {fault!r} is not a known fixture fault "
+            f"(known={list(VALID_FIXTURE_FAULTS)})"
+        )
+    if tool not in FIXTURE_FAULT_ERP_TOOLS:
+        raise DatasetError(
+            f"{where}{key} tool {tool!r} is not a fixture ERP tool "
+            f"(known={list(FIXTURE_FAULT_ERP_TOOLS)})"
+        )
+    return fault, tool
 
 
 @dataclass(frozen=True)
@@ -659,6 +741,7 @@ def load_v2_dataset(path: Path | str | None = None) -> V2Dataset:
 
 __all__ = [
     "COLLABORATION_MODES",
+    "FIXTURE_FAULT_ERP_TOOLS",
     "DatasetError",
     "DEFAULT_V2_DATASET_PATH",
     "ROUTE_SOURCES",
@@ -667,6 +750,7 @@ __all__ = [
     "VALID_AGENT_KEYS",
     "VALID_BUSINESS_OUTCOMES",
     "VALID_DIFFICULTIES",
+    "VALID_FIXTURE_FAULTS",
     "VALID_GRADERS",
     "VALID_ROUTES",
     "VALID_SCENARIOS",
@@ -679,4 +763,5 @@ __all__ = [
     "dataset_hash_of",
     "load_v2_dataset",
     "parse_case",
+    "parse_fixture_fault",
 ]

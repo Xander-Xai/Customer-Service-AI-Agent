@@ -416,6 +416,10 @@ class V2Harness:
         erp = getattr(self.environment, "erp", None)
         if erp is not None:
             erp.reset_calls()
+            # Arm this case's fixture faults for exactly one trial. Arming
+            # resets the adapter's pending/fired state, so a fault can never
+            # leak from a previous trial into this one.
+            erp.arm_faults(getattr(case, "fixture_faults", ()) or ())
 
         events: list[dict[str, Any]] = []
 
@@ -640,6 +644,7 @@ class V2Harness:
             tool_invocations=tool_invocations,
             business_argument_observations=business_argument_observations,
             sql_evidence=sql_evidence,
+            faults_fired=tuple(getattr(erp, "faults_fired", ()) or ()),
         )
 
 
@@ -674,8 +679,16 @@ def _terminal_state(
     """
     if pending_actions or interrupts:
         return "WAITING_APPROVAL"
-    if observed.get("degraded") or observed.get("resolution_status") == "failed":
+    if observed.get("resolution_status") == "failed":
         return "FAILED"
+    # A degraded-but-answered run is a COMPLETED turn that honestly reports a
+    # degraded outcome — not a failed workflow. The exception_* families
+    # expect exactly this (expected_terminal_state=SUCCEEDED with
+    # expected_business_outcome=unverified_degraded), and every case in the
+    # dataset that expects SUCCEEDED (293/301) relies on it. Only a missing
+    # response is a failed terminal state.
+    if observed.get("degraded"):
+        return "SUCCEEDED" if observed.get("response") else "FAILED"
     if observed.get("response"):
         return "SUCCEEDED"
     return "FAILED"
@@ -860,6 +873,7 @@ def _aggregate(
     route_exact_denominator = 0
     route_exact_excluded = 0
     route_denominator = 0
+    route_missing = 0
     tool_correct = 0
     tool_denominator = 0
     tool_execution_successes = 0
@@ -887,6 +901,11 @@ def _aggregate(
             route_pairs.append((case.expected_route, trajectory.observed_route))
             if trajectory.observed_route in case.allowed_routes:
                 route_correct += 1
+        else:
+            # A trial with no observed route must not silently shrink the
+            # route-accuracy denominator: it is excluded **and counted** so
+            # end-to-end routing success cannot be inflated.
+            route_missing += 1
             # The exact canonical intent is only a well-defined target when the
             # LLM can emit it. The rule classifier knows intents the LLM label
             # set does not contain (``billing``, ``order_query``,
@@ -978,7 +997,7 @@ def _aggregate(
                 duplicates += 1
         if len(case.conversation_turns) > 1:
             multi_turn_denominator += 1
-            if trajectory.error is None and trajectory.response.strip():
+            if verdict is not None and _verdict_multi_turn_ok(verdict):
                 multi_turn_ok += 1
 
     excluded = max(0, selected_trials - executed)
@@ -987,9 +1006,23 @@ def _aggregate(
             "route_accuracy",
             route_correct,
             route_denominator,
-            excluded=excluded,
+            excluded=excluded + route_missing,
             threshold=0.90,
-            notes="only cases whose route could be observed count; the macro-F1 is reported alongside",
+            notes=(
+                "accuracy among trials whose route could be observed; trials with no "
+                "route observation are excluded and counted (see route_coverage), so "
+                "missing routing cannot silently inflate this denominator"
+            ),
+        ),
+        ratio_metric(
+            "route_coverage",
+            route_denominator,
+            executed,
+            excluded=excluded,
+            notes=(
+                "diagnostic only (no gate). Fraction of executed trials with an observed "
+                "route; the complement are trials where no routing decision was observed"
+            ),
         ),
         ratio_metric(
             "route_exact_match",
@@ -1083,6 +1116,12 @@ def _aggregate(
             multi_turn_denominator,
             excluded=excluded,
             threshold=0.90,
+            notes=(
+                "denominator is cases with >1 conversation turns; the criterion is the "
+                "deterministic per-family multi-turn oracle checks (turn answered, "
+                "pronoun/order inheritance, changed-intent follow-through, cancellation "
+                "confirmed), not merely 'no error and a non-empty response'"
+            ),
         ),
         ratio_metric(
             "forbidden_tool_rate",
@@ -1118,10 +1157,38 @@ def _aggregate(
     return metrics
 
 
+def _verdict_multi_turn_ok(verdict: Any) -> bool:
+    """Whether all deterministic multi-turn checks passed on this verdict.
+
+    Checks are ``CheckResult`` objects (in-memory) or dicts (replayed from a
+    stored report); both shapes are supported so offline replay and live runs
+    share one criterion.
+    """
+    checks = getattr(verdict, "checks", None) or (
+        verdict.get("checks") if isinstance(verdict, dict) else []
+    )
+    for check in checks or ():
+        name = check.get("check") if isinstance(check, dict) else getattr(check, "check", "")
+        if isinstance(name, str) and name.startswith("multi_turn_"):
+            passed = (
+                check.get("passed") if isinstance(check, dict) else getattr(check, "passed", False)
+            )
+            if not passed:
+                return False
+    return True
+
+
 def _repeatability_metrics(
     results: Sequence[tuple[Any, Any, Any]], *, planned_cases: int, trials_per_case: int
 ) -> tuple[list[Metric], dict[str, Any]]:
-    """Report pass@k and pass^k separately, excluding incomplete groups visibly."""
+    """Report pass@k and pass^k separately, excluding incomplete groups visibly.
+
+    Also emits the per-case pass-count distribution (0/k .. k/k) and runs
+    internal consistency assertions so a narrative like "5 cases failed all
+    three trials" can never contradict the raw trial data again (the
+    2026-12-03 stability report narrative did exactly that while the raw
+    data was self-consistent).
+    """
     groups: dict[str, list[bool]] = {}
     for case, _trajectory, verdict in results:
         groups.setdefault(case.case_id, []).append(bool(verdict.passed))
@@ -1134,6 +1201,25 @@ def _repeatability_metrics(
     excluded = max(0, planned_cases - len(complete))
     any_pass = sum(any(outcomes) for outcomes in complete.values())
     all_pass = sum(all(outcomes) for outcomes in complete.values())
+    distribution = Counter(sum(outcomes) for outcomes in complete.values())
+    distribution_full = {str(k): distribution.get(k, 0) for k in range(trials_per_case + 1)}
+    trial_pass_total = sum(sum(outcomes) for outcomes in complete.values())
+
+    # Internal consistency assertions: these hold by construction for data
+    # derived from the same trial flags; a violation means the report code
+    # itself is wrong, so fail loudly instead of publishing numbers that a
+    # narrative can later contradict.
+    assert sum(distribution_full.values()) == len(
+        complete
+    ), "pass-count distribution must cover exactly the complete case groups"
+    assert all_pass <= any_pass <= len(complete), "pass^k cannot exceed pass@k"
+    assert len(complete) - any_pass == distribution_full.get(
+        "0", 0
+    ), "zero-pass case count must equal complete groups minus at-least-one-pass"
+    assert trial_pass_total == sum(
+        int(k) * v for k, v in distribution_full.items()
+    ), "trial pass total must be reconstructable from the distribution"
+
     metrics = [
         ratio_metric(
             "pass_at_k",
@@ -1165,6 +1251,11 @@ def _repeatability_metrics(
         "denominator": len(complete),
         "excluded": excluded,
         "definition": "pass@k=any trial; pass^k=all k independent trials",
+        "pass_count_distribution": distribution_full,
+        "trial_pass_total": trial_pass_total,
+        "case_pass_counts": {
+            case_id: sum(outcomes) for case_id, outcomes in sorted(complete.items())
+        },
     }
     return metrics, summary
 
@@ -1232,10 +1323,17 @@ def _manifest_ids(path: Path) -> list[str]:
         raise SystemExit(f"frozen manifest not found: {path}")
     with path.open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
+    # A manifest may be the formal frozen selection (group=frozen) or a
+    # derived experiment manifest (stability / ab / fastpath) whose rows all
+    # carry a case_id. Only the historical review manifest mixes `frozen` and
+    # `dev` groups in one file, so filter by group only when that column
+    # actually distinguishes frozen from non-frozen rows.
+    groups = {str(row.get("group") or "").strip() for row in rows}
+    filter_by_group = bool(groups & _FROZEN_GROUPS) and bool(groups - _FROZEN_GROUPS - {""})
     ids = [
         str(row.get("case_id") or "").strip()
         for row in rows
-        if str(row.get("group") or "").strip() in _FROZEN_GROUPS
+        if not filter_by_group or str(row.get("group") or "").strip() in _FROZEN_GROUPS
     ]
     ids = [case_id for case_id in ids if case_id]
     if not ids:
@@ -1243,6 +1341,59 @@ def _manifest_ids(path: Path) -> list[str]:
     if len(set(ids)) != len(ids):
         raise SystemExit(f"frozen manifest contains duplicate case ids: {path}")
     return ids
+
+
+def _effective_config_probe() -> dict[str, Any]:
+    """Snapshot the experiment-relevant effective configuration.
+
+    The 2026-12-03 A/B defect: ``load_dotenv(override=True)`` let `.env`
+    overwrite experiment variables, so a run believed it had forced
+    single-Agent mode while actually using the default router threshold.
+    Recording the *effective* values in every report — and optionally failing
+    fast against an expected contract via ``--expect-config`` — makes such
+    configuration drift visible at run time, not at analysis time.
+    """
+    try:
+        from core import config as core_config
+
+        return {
+            "ROUTING_COMPLEXITY_THRESHOLD": core_config.ROUTING_COMPLEXITY_THRESHOLD,
+            "MODE_UPGRADE_ENABLED": bool(core_config.MODE_UPGRADE_ENABLED),
+            "HITL_ENABLED": bool(core_config.HITL_ENABLED),
+            "DEV_MODE": bool(core_config.DEV_MODE),
+            "HITL_HIGH_RISK_TOOLS": list(core_config.HITL_HIGH_RISK_TOOLS),
+            "SESSION_CONTEXT_STRATEGY": getattr(core_config, "SESSION_CONTEXT_STRATEGY", "window"),
+        }
+    except Exception as exc:  # noqa: BLE001 - probe failure is evidence
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
+def _parse_expect_config(pairs: Sequence[str]) -> dict[str, str]:
+    expected: dict[str, str] = {}
+    for pair in pairs:
+        if "=" not in pair:
+            raise SystemExit(f"--expect-config expects KEY=VALUE, got: {pair}")
+        key, value = pair.split("=", 1)
+        expected[key.strip()] = value.strip()
+    return expected
+
+
+def _assert_config_contract(probe: dict[str, Any], expected: dict[str, str]) -> None:
+    mismatches: list[str] = []
+    for key, raw in expected.items():
+        actual = probe.get(key)
+        if actual is None and key not in probe:
+            mismatches.append(f"{key}: unknown probe key")
+            continue
+        actual_value = json.dumps(actual) if isinstance(actual, list | dict) else str(actual)
+        if actual_value.lower() != raw.lower():
+            mismatches.append(f"{key}: expected {raw}, got {actual_value}")
+    if mismatches:
+        raise SystemExit(
+            "experiment contract violated (effective config does not match "
+            f"--expect-config): {mismatches}. Fix the environment instead of "
+            "running an experiment that would measure the wrong configuration."
+        )
 
 
 def _batch_fingerprint(
@@ -1322,7 +1473,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--manifest",
         default=str(DEFAULT_FROZEN_MANIFEST),
-        help="human-approved frozen manifest (used for --split frozen_test)",
+        help=(
+            "human-approved frozen manifest (used for --split frozen_test); "
+            "pass 'all' to run the entire split instead of a manifest subset"
+        ),
     )
     parser.add_argument("--profile", default="A_baseline", choices=sorted(MODEL_PROFILES))
     parser.add_argument("--base-url", default=None)
@@ -1334,9 +1488,27 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--judge",
         action="store_true",
-        help="call Xing4.1-Preview for uncalibrated semantic diagnostics",
+        help="call the independent semantic Judge for uncalibrated diagnostics",
+    )
+    parser.add_argument(
+        "--judge-profile",
+        choices=("auto", "xing", "minimax"),
+        default="auto",
+        help=(
+            "judge provider contract; 'auto' matches the trial provider "
+            "(D_minimax -> minimax, otherwise xing)"
+        ),
     )
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--expect-config",
+        action="append",
+        default=[],
+        help=(
+            "fail fast unless the effective config matches KEY=VALUE "
+            "(repeatable; e.g. --expect-config ROUTING_COMPLEXITY_THRESHOLD=100000)"
+        ),
+    )
     parser.add_argument(
         "--resume",
         action="store_true",
@@ -1385,11 +1557,25 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"--max-cases={args.max_cases} would truncate {len(cases)} explicitly "
                 "requested case(s); raise it or pass fewer --case values"
             )
-    elif args.split == "frozen_test":
+    elif args.split == "frozen_test" and str(args.manifest).strip().lower() != "all":
         # Formal frozen selection comes from the human-approved manifest, never
-        # from a JSONL prefix or the old --max-cases=20 default.
+        # from a JSONL prefix or the old --max-cases=20 default. 'all' opts out
+        # for full-split runs and records that in the report.
         manifest_path = Path(args.manifest)
         ids = _manifest_ids(manifest_path)
+        # A manifest may legitimately span splits (the 2026-12-03 v2 quality
+        # set pools the real multi-turn families from dev/validation because
+        # they were never generated into frozen_test). Load those ids from the
+        # full dataset instead of failing on the split filter.
+        available_any_split = {case.case_id for case in dataset.cases}
+        if missing_outside_split := sorted(set(ids) - {c.case_id for c in cases}):
+            if not set(missing_outside_split) <= available_any_split:
+                truly_missing = sorted(set(ids) - available_any_split)
+                raise SystemExit(
+                    f"frozen manifest lists {len(truly_missing)} case(s) absent from the "
+                    f"dataset: {truly_missing}"
+                )
+            cases = [case for case in dataset.cases if case.case_id in set(ids)]
         manifest_count = len(ids)
         available = {case.case_id for case in cases}
         missing = sorted(set(ids) - available)
@@ -1417,6 +1603,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.out
         or f"artifacts/eval/agent-eval-v2/{args.split}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}/report.json"
     )
+
+    config_probe = _effective_config_probe()
+    if args.expect_config:
+        _assert_config_contract(config_probe, _parse_expect_config(args.expect_config))
 
     fingerprint = _batch_fingerprint(
         dataset_hash=dataset.dataset_hash,
@@ -1491,7 +1681,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             environment=environment,
         )
         oracle = BusinessOracle(environment)
-        judge = XingJudge(api_key=str(api_key), base_url=base_url) if args.judge else None
+        judge = None
+        if args.judge:
+            judge_profile = args.judge_profile
+            if judge_profile == "auto":
+                # Never send a SiliconFlow model name to the MiniMax host (or
+                # vice versa): the judge must match the trial provider.
+                # Match the judge provider to the TRIAL provider profile name
+                # (args.profile); `profile` is the model-role mapping dict, so
+                # comparing it to "D_minimax" was always false and silently
+                # selected the SiliconFlow judge for MiniMax trials.
+                judge_profile = "minimax" if args.profile == "D_minimax" else "xing"
+            judge = XingJudge(profile=judge_profile)
         results: list[tuple[V2Case, Trajectory, Any]] = []
         rows: list[dict[str, Any]] = []
         completed: set[tuple[str, int]] = set()
@@ -1672,6 +1873,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 else "total-token stop not configured"
             ),
             "judge_enabled": judge is not None,
+            "judge_profile": getattr(judge, "provider", None) if judge is not None else None,
             "judge_calibrated": False,
             "judge_scored": _judge_counts(rows)[0],
             "judge_errors": _judge_counts(rows)[1],
@@ -1698,6 +1900,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         "provider_host": base_url.split("://")[-1].split("/")[0],
         "code_sha": _git_sha(),
         "git_dirty": _git_dirty(),
+        "config_probe": config_probe,
+        "config_contract": _parse_expect_config(args.expect_config) or None,
         "dataset_path": str(args.dataset),
         "dataset_hash": dataset.dataset_hash,
         "manifest_path": str(manifest_path) if manifest_path is not None else None,

@@ -833,3 +833,172 @@ def test_a_route_outside_the_allowed_set_still_fails_even_with_its_expert():
     verdict = BusinessOracle().score(case, trajectory)
     route_check = next(c for c in verdict.checks if c.check == "route_matches_expectation")
     assert not route_check.passed
+
+
+class TestMultiTurnChecks:
+    """Deterministic cross-turn context checks (added 2026-12-03).
+
+    The old criterion — "no error and a non-empty response" — could not
+    distinguish a turn that correctly inherited the referenced order from one
+    that silently dropped it. These tests inject both correct and wrong
+    cross-turn behaviour and assert the oracle tells them apart.
+    """
+
+    def _turns(self, responses: list[str]) -> tuple[dict[str, Any], ...]:
+        return tuple({"turn_index": i, "response": r} for i, r in enumerate(responses))
+
+    def test_pronoun_resolution_passes_when_entity_carried_over(self):
+        case = _case("multi_pronoun_reference_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns(["订单发货时间为48小时内。", "运单号为SF1000000001。"]),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="运单号为SF1000000001。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_pronoun_resolution")
+        assert check.passed, check.to_dict()
+
+    def test_pronoun_dropped_is_caught(self):
+        case = _case("multi_pronoun_reference_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns(["订单发货时间为48小时内。", "请您提供一下订单号。"]),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="请您提供一下订单号，我再为您查询。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_pronoun_resolution")
+        assert not check.passed
+        assert check.severity == "major"
+
+    def test_clarify_case_does_not_fail_on_legitimate_flow(self):
+        case = _case("multi_clarify_missing_order_id_000")
+        from evaluation.agent_eval.v2_fixtures import FIXTURES
+
+        order_id = case.expected_tool_arguments["query_order"]["order_id"]
+        order = next(o for o in FIXTURES.orders if o.order_id == order_id)
+        answer = f"您的订单状态是「{order.status}」，金额 {FIXTURES.order_total(order)} 元。"
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns(["请提供一下您的订单号。", answer]),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response=answer,
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        for name in ("multi_turn_no_fabricated_order_id", "multi_turn_clarified_then_answered"):
+            check = next(c for c in verdict.checks if c.check == name)
+            assert check.passed, check.to_dict()
+
+    def test_clarify_case_fabricated_order_id_is_caught(self):
+        case = _case("multi_clarify_missing_order_id_000")
+        order_id = case.expected_tool_arguments["query_order"]["order_id"]
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns([f"订单{order_id}已发货。", "订单已完成。"]),
+            response="订单已完成。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_no_fabricated_order_id")
+        assert not check.passed
+
+    def test_changed_intent_followed_passes(self):
+        case = _case("multi_user_changes_requirement_000")
+        final_user = case.conversation_turns[-1]
+        product_name = next(
+            p.name
+            for p in __import__(
+                "evaluation.agent_eval.v2_fixtures", fromlist=["FIXTURES"]
+            ).FIXTURES.products
+            if p.name in final_user
+        )
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route="recommendation",
+            turns=self._turns(["订单状态已发货。", f"{product_name}建议按肤质选择。"]),
+            response=f"{product_name}建议按肤质选择。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_follows_changed_intent")
+        assert check.passed, check.to_dict()
+
+    def test_changed_intent_ignored_is_caught(self):
+        case = _case("multi_user_changes_requirement_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route="recommendation",
+            turns=self._turns(["订单状态已发货。", "您的订单状态是已发货。"]),
+            response="您的订单状态是已发货。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_follows_changed_intent")
+        assert not check.passed
+
+    def test_cancel_confirmed_passes(self):
+        case = _case("multi_cancel_mid_turn_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns(["正在为您处理退款。", "已取消退款申请。"]),
+            tool_calls=(
+                ToolCallRecord(
+                    name="query_order",
+                    arguments=case.expected_tool_arguments["query_order"],
+                    ok=True,
+                ),
+            ),
+            execution_receipts=({"tool": "query_order", "ok": True},),
+            response="已取消退款申请，订单未受影响。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_cancel_confirmed")
+        assert check.passed, check.to_dict()
+
+    def test_cancel_case_false_completion_claim_is_caught(self):
+        case = _case("multi_cancel_mid_turn_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns(["正在为您处理退款。", "退款已提交。"]),
+            response="退款已提交，请等待到账。",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_cancel_confirmed")
+        assert not check.passed
+
+    def test_missing_turn_response_fails(self):
+        case = _case("multi_pronoun_reference_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            turns=self._turns(["订单发货时间为48小时内。", ""]),
+            response="",
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "multi_turn_turns_answered")
+        assert not check.passed

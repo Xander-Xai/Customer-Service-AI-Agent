@@ -13,8 +13,25 @@ import time
 
 import pytest
 
-os.chdir(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Legacy `pytest tests/test_all.py` scaffolding used to chdir at import time
+# and never restore, which leaked the e2e directory as the process CWD for the
+# whole session. Collection then imported ``db.database`` under that CWD and the
+# module-level engine singleton got bound to ``tests/e2e/data/csai.db`` — a
+# stale-schema copy missing newer columns (e.g. ``tool_side_effects.claim_owner``),
+# which made later real-graph tests fail depending on test order. Scope the
+# directory switch to this module's own tests and always restore it.
+_E2E_DIR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, _E2E_DIR)
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _e2e_module_cwd():
+    previous = os.getcwd()
+    os.chdir(_E2E_DIR)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
 
 
 # ============================================================================

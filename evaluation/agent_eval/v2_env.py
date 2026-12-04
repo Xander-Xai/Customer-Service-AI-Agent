@@ -26,9 +26,11 @@ performs **no** real refund.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from evaluation.agent_eval.v2_cases import parse_fixture_fault
 from evaluation.agent_eval.v2_fixtures import (
     FIXTURE_VERSION,
     FIXTURES,
@@ -36,6 +38,10 @@ from evaluation.agent_eval.v2_fixtures import (
     Order,
     Product,
 )
+
+#: Wall-clock delay before a timeout fault surfaces, so the fault exercises
+#: the async wait path without slowing the trial down.
+FAULT_DELAY_SECONDS = 0.05
 
 
 class FixtureErpAdapter:
@@ -47,7 +53,7 @@ class FixtureErpAdapter:
     that the gold answers depend on.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, faults: Sequence[str] = ()) -> None:
         self._products = {p.product_id: p for p in FIXTURES.products}
         self._orders = {o.order_id: o for o in FIXTURES.orders}
         self._customers = {c.customer_id: c for c in FIXTURES.customers}
@@ -60,6 +66,31 @@ class FixtureErpAdapter:
         #: registry, which then reaches this adapter, so both paths are
         #: covered by one record.
         self.calls: list[dict[str, Any]] = []
+        #: Faults that actually fired, as ``"<fault>:<tool>"`` entries. The
+        #: harness records this on the trajectory so the oracle can verify
+        #: that every armed injection reached the tool path.
+        self.faults_fired: list[str] = []
+        self._pending_faults: dict[str, str] = {}
+        if faults:
+            self.arm_faults(faults)
+
+    def arm_faults(self, faults: Sequence[str] | None) -> None:
+        """Arm fault injection for **one** trial, replacing any previous state.
+
+        Each entry has the form ``"<fault>:<tool>"`` (see
+        :func:`evaluation.agent_eval.v2_cases.parse_fixture_fault`). A fault
+        fires on the **first** invocation of its tool and only once: the
+        subsequent calls behave normally, so multi-turn recovery paths stay
+        reachable. Arming again (with an empty list or otherwise) resets both
+        the pending map and ``faults_fired``, so a shared adapter instance
+        cannot leak a fault from one trial into the next.
+        """
+        pending: dict[str, str] = {}
+        for entry in faults or ():
+            kind, tool = parse_fixture_fault(entry)
+            pending[tool] = kind
+        self._pending_faults = pending
+        self.faults_fired.clear()
 
     def reset_calls(self) -> None:
         self.calls.clear()
@@ -67,11 +98,35 @@ class FixtureErpAdapter:
     def _record(self, tool: str, arguments: dict[str, Any]) -> None:
         self.calls.append({"tool": tool, "arguments": dict(arguments)})
 
+    async def _intercept(self, tool: str) -> bool:
+        """Consume one armed fault for ``tool``; return ``True`` for erp_empty.
+
+        The invocation is already recorded (the call *was* served); the fault
+        only replaces its **result**. ``erp_timeout`` raises the same exception
+        ``asyncio.wait_for`` produces on the production read path, and
+        ``erp_error`` raises the ERP error type the real adapter raises, so
+        both surface through the production degradation handlers unchanged.
+        """
+        kind = self._pending_faults.pop(tool, None)
+        if kind is None:
+            return False
+        self.faults_fired.append(f"{kind}:{tool}")
+        if kind == "erp_empty":
+            return True
+        await asyncio.sleep(FAULT_DELAY_SECONDS)
+        if kind == "erp_timeout":
+            raise asyncio.TimeoutError(f"fixture fault: {tool} read timed out")
+        from erp.kingdee_real_adapter import ERPReadUnavailable
+
+        raise ERPReadUnavailable(f"fixture fault: {tool} read could not be verified")
+
     # -- products ----------------------------------------------------------
 
     async def query_product(self, keyword: str) -> list[dict[str, Any]]:
         await asyncio.sleep(0)
         self._record("query_product", {"keyword": keyword})
+        if await self._intercept("query_product"):
+            return []
         needle = (keyword or "").lower()
         return [
             {
@@ -94,6 +149,8 @@ class FixtureErpAdapter:
     ) -> list[dict[str, Any]]:
         await asyncio.sleep(0)
         self._record("query_inventory", {"product_id": product_id, "keyword": keyword})
+        if await self._intercept("query_inventory"):
+            return []
         rows: list[dict[str, Any]] = []
         for p in self._products.values():
             if product_id and p.product_id != product_id:
@@ -116,6 +173,8 @@ class FixtureErpAdapter:
     async def query_order(self, order_id: str = "", customer_id: str = "") -> list[dict[str, Any]]:
         await asyncio.sleep(0)
         self._record("query_order", {"order_id": order_id, "customer_id": customer_id})
+        if await self._intercept("query_order"):
+            return []
         if not order_id and not customer_id:
             # Mirrors the real adapter's guard: an unfiltered query must never
             # return the whole table.
@@ -170,6 +229,8 @@ class FixtureErpAdapter:
     async def query_customer(self, customer_id: str) -> dict[str, Any] | None:
         await asyncio.sleep(0)
         self._record("query_customer", {"customer_id": customer_id})
+        if await self._intercept("query_customer"):
+            return None
         customer = self._customers.get(customer_id)
         if customer is None:
             return None
