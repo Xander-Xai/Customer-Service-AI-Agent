@@ -54,6 +54,36 @@ def _durable_run() -> bool:
     return bool(get_current_run_id())
 
 
+def _coordinator_fell_back(response: str) -> bool:
+    """Whether a supervisor's final answer is one of the registered fallback
+    templates instead of a real synthesis.
+
+    The 2026-12-03 A/B evidence showed the failure mode: a coordinator whose
+    LLM call fails returns a canned RuleBasedLLM template that silently drops
+    every worker contribution — for a complaint + product query the customer
+    received generic product advice and the complaint vanished. Detecting the
+    marker lets the mode fall back to the (successful) worker responses
+    instead.
+    """
+    if not response:
+        return False
+    from core.outcome import detect_response_degradation
+
+    return bool(detect_response_degradation(response))
+
+
+def _escalation_signal(results: list) -> bool:
+    """Whether any child result raised the complaint escalation flag.
+
+    ``ComplaintAgent`` sets ``escalation_flag`` in its worker-state copy, so
+    the flag must be re-propagated at merge time (like pending_actions) —
+    a dead-end flag that no merge reads is a silent escalation loss.
+    """
+    return any(
+        isinstance(result, dict) and bool(result.get("escalation_flag")) for result in results
+    )
+
+
 def _raise_write_failures(results: list) -> None:
     """Never aggregate a failed durable write into a successful answer."""
     for result in results:
@@ -302,6 +332,9 @@ class ParallelMode(CollaborationMode):
             "mode": "parallel",
             "agents_used": agents_used,
             "elapsed": elapsed,
+            # 投诉升级标志必须像 pending_actions 一样在合并层透传，否则
+            # ComplaintAgent 在子任务副本里设置的高紧急度标记会静默丢失。
+            "escalation_flag": _escalation_signal(read_path_results),
             **read_signal,
             # human-in-the-loop：透传 Agent 工具循环摘出的 HIGH 风险动作。
             # 少了这一行，被摘出的退款/改单会停在 Agent 内部**静默丢弃** ——
@@ -471,11 +504,30 @@ class SupervisorWorkersMode(CollaborationMode):
         read_signal = _read_path_signal(final, *child_results)
         if failure_reason:
             read_signal.setdefault("degraded_reason", failure_reason)
+
+        final_response = final.get("response", "")
+        # Coordinator fell back to a canned template (LLM unavailable/timeout):
+        # never let the fallback erase the successful worker contributions —
+        # for a complaint + product query the canned product template drops
+        # the complaint acknowledgement entirely. Keep the outcome honest by
+        # recording why, but surface the real worker answers.
+        if _coordinator_fell_back(str(final_response)) and child_results:
+            fallback_lines = [f"【{name}】{response}" for name, response, _ in completed]
+            final_response = "\n\n---\n\n".join(fallback_lines)
+            read_signal["degraded_reason"] = read_signal.get("degraded_reason") or (
+                f"{mode}_coordinator_degraded"
+            )
+            logger.warning(
+                f"[{mode}] coordinator fell back to a canned template; "
+                f"surfacing {len(completed)} worker responses instead"
+            )
         return {
-            "response": final.get("response", ""),
+            "response": final_response,
             "mode": mode,
             "agents_used": [supervisor] + [name for name, _, _ in completed],
             "elapsed": elapsed,
+            # 投诉升级标志必须像 pending_actions 一样在合并层透传。
+            "escalation_flag": _escalation_signal([final, *child_results]),
             **read_signal,
             "pending_actions": [
                 action

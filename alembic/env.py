@@ -23,8 +23,14 @@ from db.models import Base
 config = context.config
 
 # 日志配置
+# ``fileConfig`` 默认 ``disable_existing_loggers=True``：它会把这个进程里**已经
+# 存在**的所有 logger（core.container / erp / llm 等）整体置为 ``disabled=True``，
+# 且不会被后续任何代码恢复。本仓库在 ``api.app_factory`` 的 import 期就会执行
+# ``init_db()`` → alembic upgrade → 本文件，于是「导入应用」这一步会把测试进程
+# （以及生产同进程启动迁移）此前配置好的全部日志静默掉。显式关闭该开关，让
+# fileConfig 只接管 alembic.ini 中声明的 logger，不动进程里其余的 logger。
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
 # 目标元数据（用于 --autogenerate）
 target_metadata = Base.metadata

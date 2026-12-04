@@ -13,7 +13,13 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 from sqlalchemy.engine import make_url
 
-load_dotenv(override=True)
+# Configuration precedence (fixed 2026-12-03): explicit process environment
+# variables must win over the repo's `.env`. The previous `override=True` let
+# `.env` silently overwrite experiment variables (e.g. ROUTING_COMPLEXITY_
+# THRESHOLD in the A/B control), which invalidated the run — and it meant a
+# process-level DATABASE_URL could never point at PostgreSQL while a local
+# `.env` said SQLite. `override=False` is also python-dotenv's default.
+load_dotenv(override=False)
 
 
 # ===== v5.1: 自定义配置异常 =====
@@ -318,8 +324,15 @@ CACHE_TTL_POLICY = {
     "default": 3600,  # 1 小时
 }
 
-# L3: Jaccard 降级
-CACHE_FALLBACK_ENABLED = os.getenv("CACHE_FALLBACK_ENABLED", "true").lower() == "true"
+# L3: Jaccard 降级（模糊回退）
+#
+# 2026-12-03 测量（artifacts/eval/final-20261203/14-cache-behavior/report.json）：
+# 阈值 0.6 时，仅替换订单号的查询（ORD...001 vs ...002）、以及模板化重复流量
+# （96/97 请求）会被 Jaccard 回退判为命中，即**跨事实错误命中**。缓存读取发生
+# 在意图分类之前，无法可靠排除订单/金额类事实查询。因此默认改为精确缓存
+# （安全优先，命中率更低但不会返回错误事实）；需要模糊回退的知识库场景必须
+# 显式设置 CACHE_FALLBACK_ENABLED=true，并自行承担错误命中风险。
+CACHE_FALLBACK_ENABLED = os.getenv("CACHE_FALLBACK_ENABLED", "false").lower() == "true"
 CACHE_FALLBACK_THRESHOLD = _float_env("CACHE_FALLBACK_THRESHOLD", 0.6)
 
 # P0-02: 缓存内容版本。当知识库/提示词/产品目录发生大规模变更需要整体失效
@@ -346,6 +359,15 @@ SESSION_WINDOW_SIZE = _int_env("SESSION_WINDOW_SIZE", 10)
 SESSION_STORAGE_BACKEND = os.getenv("SESSION_STORAGE_BACKEND", "memory")
 SESSION_MAX_TOKENS = _int_env("SESSION_MAX_TOKENS", 4000)
 SESSION_SUMMARY_MAX_CHARS = _int_env("SESSION_SUMMARY_MAX_CHARS", 500)
+
+#: Conversation-context strategy for the Memory/Context A/B experiment
+#: (2026-12-03):
+#:   window  - current sliding window + token trim + optional summary (default)
+#:   full    - no trimming and no summary (full history)
+#:   recent_n- only the most recent ``window_size*2`` messages, no summary
+#: It only changes how conversation history is assembled; authoritative run
+#: state, tool receipts and approvals never come from this path.
+SESSION_CONTEXT_STRATEGY = os.getenv("SESSION_CONTEXT_STRATEGY", "window").strip().lower()
 
 # ===== 漂移检测配置 =====
 DRIFT_TOPIC_JACCARD_THRESHOLD = _float_env("DRIFT_TOPIC_JACCARD_THRESHOLD", 0.15)
