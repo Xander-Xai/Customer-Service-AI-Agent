@@ -154,6 +154,12 @@ _RE_PRICE = re.compile(r"\d+[\.\d]*\s*[元块]|¥|￥|\d{10,}")
 # 误判为 complaint / product_info（2026-12-03 审计 D2/D3）。
 _RE_SELECTION_ADVICE = re.compile(r"怎么选|如何选|怎么挑|如何挑|选哪|哪款好|哪种好")
 
+# 本人账户资料（会员等级/地址/积分）属于账户服务，不是一般售前咨询。身份来自
+# 可信 principal，查询仍走 ERP 授权边界（只允许本人）。
+_RE_SELF_PROFILE = re.compile(
+    r"我的(会员|等级|资料|地址|手机|信息|积分|账户)|会员等级|收货地址|我的账户|个人资料"
+)
+
 _RE_SERVICE_POLICY = re.compile(
     r"客服.{0,8}(几点|上班|营业|时间|电话|联系方式)"
     r"|(门店|线上|线下).{0,8}(价格|一样|统一|相同|政策)"
@@ -197,6 +203,18 @@ class QueryRouter:
         # 先执行规则分类（纯同步，几乎无开销）
         rule_result = self._rule_classify_and_score(query, conversation_context)
         rule_type, rule_scores, complexity = rule_result
+
+        # 本人账户资料查询 -> 账户/账单专家（再由可信 principal 解析本人）。
+        if _RE_SELF_PROFILE.search(query):
+            return RoutingResult(
+                query_type="billing",
+                agent_name="billing_agent",
+                complexity=complexity,
+                fast_path=complexity < self.complexity_threshold,
+                confidence=0.9,
+                raw_llm_result="rule_shortcut",
+                scene="售后支持",
+            )
 
         # 「选购建议」类请求（怎么选/如何挑）优先归为 recommendation，即使句子里
         # 含具体商品名（那不是查商品资料，而是询问如何选择）。
