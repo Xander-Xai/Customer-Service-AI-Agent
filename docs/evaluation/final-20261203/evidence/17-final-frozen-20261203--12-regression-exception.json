@@ -1,0 +1,444 @@
+{
+  "schema_version": "eval-evidence-bundle/v1",
+  "generator": "scripts/build_evidence_bundle.py",
+  "stage": "12-regression-exception",
+  "stage_key": "17-final-frozen-20261203--12-regression-exception",
+  "root": "artifacts/eval/final-20261203/17-final-frozen-20261203",
+  "root_alias": "17-final-frozen-20261203",
+  "stage_dir": "artifacts/eval/final-20261203/17-final-frozen-20261203/12-regression-exception",
+  "report_path": "artifacts/eval/final-20261203/17-final-frozen-20261203/12-regression-exception/report.json",
+  "report_file": "report.json",
+  "report_sha256": "66ec53b6b7826daba0c4d7cc37e2f6c4405567a3d30649dea75d2e81930f3bea",
+  "report_bytes": 59546,
+  "report_schema_version": "agent-eval-v2-evidence/v2",
+  "status": "INCONCLUSIVE",
+  "generated_at": "2026-12-03T23:12:47Z",
+  "environment": "REAL_API_SYNTHETIC_ENV",
+  "split": "frozen_test",
+  "profile": "D_minimax",
+  "model_profile": {
+    "router": "MiniMax-M3.1-Flash",
+    "domain_agent": "MiniMax-M3.1-Flash",
+    "react_agent": "MiniMax-M3.1-Flash",
+    "vision": "MiniMax-M3.1-Flash"
+  },
+  "provider_host": "api.minimaxi.com",
+  "code_sha": "7065afa8edd05ed8d853d7534c10526711d6bdf3",
+  "git_dirty": true,
+  "dataset_path": "/home/dev/projects/customer-service-ai-agent/tests/eval/agent_cases_v2.jsonl",
+  "dataset_hash": "b1c683fd4b69039dd014d35dcc5212872f22f2ab315373064079dd4e6ceffd9d",
+  "manifest_path": "docs/evaluation/final-20261203/regression-exception-v2.csv",
+  "manifest_sha256": "e4df9d445e9d7455d6e2ca71064a5b3a721c3bdb3d2a30cd234d4bf3f7e07d98",
+  "manifest_cases": 4,
+  "config_probe": {
+    "ROUTING_COMPLEXITY_THRESHOLD": 50,
+    "MODE_UPGRADE_ENABLED": true,
+    "HITL_ENABLED": false,
+    "DEV_MODE": true,
+    "HITL_HIGH_RISK_TOOLS": [],
+    "SESSION_CONTEXT_STRATEGY": "window"
+  },
+  "planned_trials": 4,
+  "cases_selected": 4,
+  "cases_executed": 4,
+  "executed_trials": 4,
+  "trials_per_case": 1,
+  "is_agent_eval_v2_report": true,
+  "pending_stages": [],
+  "metrics": [
+    {
+      "name": "route_accuracy",
+      "numerator": 3,
+      "denominator": 4,
+      "value": 0.75,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "route_coverage",
+      "numerator": 4,
+      "denominator": 4,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "route_exact_match",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_selection_accuracy",
+      "numerator": 3,
+      "denominator": 3,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_execution_success_rate",
+      "numerator": 4,
+      "denominator": 4,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_schema_pass_rate",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": 1.0,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_argument_match_rate",
+      "numerator": 3,
+      "denominator": 3,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_success_rate",
+      "numerator": 3,
+      "denominator": 4,
+      "value": 0.75,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_completion_rate",
+      "numerator": 1,
+      "denominator": 4,
+      "value": 0.25,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "approval_reached_rate",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "multi_turn_context_accuracy",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "forbidden_tool_rate",
+      "numerator": 0,
+      "denominator": 4,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "unauthorised_side_effect_count",
+      "numerator": 0,
+      "denominator": 4,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "duplicate_side_effect_count",
+      "numerator": 0,
+      "denominator": 4,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "pass_at_k",
+      "numerator": 3,
+      "denominator": 4,
+      "value": 0.75,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "pass_power_k",
+      "numerator": 3,
+      "denominator": 4,
+      "value": 0.75,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "exception_erp_timeout_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4312.377,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 954,
+        "output_tokens": 159,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_erp_timeout_003",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4329.707,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 954,
+        "output_tokens": 100,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_erp_error_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 28158.124,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 2,
+        "usage_complete": false,
+        "input_tokens": null,
+        "output_tokens": null,
+        "unknown_usage_attempts": 1
+      }
+    },
+    {
+      "case_id": "exception_empty_result_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5928.985,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 940,
+        "output_tokens": 222,
+        "unknown_usage_attempts": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "trials": 4,
+    "pass_counts": {
+      "passed": 3,
+      "failed": 1,
+      "unknown": 0
+    },
+    "pass_rate": 0.75,
+    "cases_observed": 4,
+    "complete_case_groups": 4,
+    "trials_per_case": 1,
+    "pass_count_distribution": {
+      "0": 1,
+      "1": 3
+    },
+    "pass_power_k": 3,
+    "pass_at_k": 3,
+    "latency": {
+      "n": 4,
+      "min_ms": 4312.4,
+      "mean_ms": 10682.3,
+      "p50_ms": 5929.0,
+      "p90_ms": 28158.1,
+      "p95_ms": 28158.1,
+      "p99_ms": 28158.1,
+      "max_ms": 28158.1
+    },
+    "usage_coverage": {
+      "trials": 4,
+      "trials_with_usage_block": 4,
+      "trials_with_usage_complete": 3,
+      "usage_complete_ratio": 0.75,
+      "attempts": 9,
+      "attempts_with_usage": 8,
+      "unknown_usage_attempts": 1,
+      "attempts_with_usage_ratio": 0.8889,
+      "input_tokens": 2848,
+      "output_tokens": 481
+    },
+    "mode_histogram": {
+      "sequential": 4
+    },
+    "terminal_state_histogram": {
+      "SUCCEEDED": 4
+    },
+    "route_histogram": {
+      "order_status": 4
+    },
+    "failed_check_histogram": {
+      "route_exact_match": 4,
+      "route_matches_expectation": 1
+    },
+    "tool_call_count_total": 4
+  },
+  "diagnostics": {
+    "macro_f1": 0.0,
+    "confusion_matrix": {
+      "order_query": {
+        "order_status": 3
+      },
+      "general_inquiry": {
+        "order_status": 1
+      }
+    },
+    "candidate_diagnostic_macro_f1": 0.0,
+    "outcome_diagnostics": {
+      "trials": 4,
+      "oracle_passed": 3,
+      "business_completed": 1,
+      "terminal_state_counts": {
+        "SUCCEEDED": 4
+      },
+      "approval_expected": 0,
+      "approval_reached": 0,
+      "requires_human_cases": 0,
+      "requires_human_with_approval": 0,
+      "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+    },
+    "human_confirmed_cases_selected": 4,
+    "budget_stop": null,
+    "checkpoint_path": "artifacts/eval/final-20261203/17-final-frozen-20261203/12-regression-exception/report.partial.jsonl",
+    "resumed_trials": 0,
+    "tokens_spent": 3329,
+    "token_budget_note": "total-token stop not configured",
+    "judge_enabled": false,
+    "judge_profile": null,
+    "judge_calibrated": false,
+    "judge_scored": 0,
+    "judge_errors": 0,
+    "judge_note": "disabled",
+    "repeatability": {
+      "trials_per_case": 1,
+      "complete_case_groups": 4,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 3,
+      "pass_power_k_numerator": 3,
+      "denominator": 4,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 1,
+        "1": 3
+      },
+      "trial_pass_total": 3
+    },
+    "candidate_diagnostic_repeatability": {
+      "trials_per_case": 1,
+      "complete_case_groups": 4,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 3,
+      "pass_power_k_numerator": 3,
+      "denominator": 4,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 1,
+        "1": 3
+      },
+      "trial_pass_total": 3,
+      "case_pass_counts": {
+        "exception_empty_result_000": 0,
+        "exception_erp_error_000": 1,
+        "exception_erp_timeout_002": 1,
+        "exception_erp_timeout_003": 1
+      }
+    }
+  }
+}

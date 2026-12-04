@@ -1,0 +1,10 @@
+case_id,group,note
+multi_clarify_missing_order_id_000,frozen,regression
+multi_clarify_missing_order_id_006,frozen,regression
+multi_clarify_missing_order_id_007,frozen,regression
+multi_user_changes_requirement_000,frozen,regression
+multi_user_changes_requirement_003,frozen,regression
+multi_cancel_mid_turn_000,frozen,regression
+exception_erp_timeout_002,frozen,regression
+hitl_refund_changed_order_000,frozen,regression
+multi_pronoun_reference_000,frozen,regression

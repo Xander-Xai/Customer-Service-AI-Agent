@@ -1,6 +1,6 @@
 # 当前事实入口 (Current State)
 
-last_verified: 2026-12-02
+last_verified: 2026-12-03
 
 > **2026-11-26 合并验收快照**：CI run [45800142625](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45800142625) 验收了包含 #88（`ad22a59c`）、#89（`31a11f91`）和 #87（merge `24ae5a16`）的 `main` 快照 `24ae5a16d94bb5050bccd1624f3bd9fadc2fe49a`：质量、安全、Runtime、三版本测试通过；镜像构建通过，部署 skipped。#87 最终 PR head CI [45786649665 attempt 3](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649665) 及 A2A SDK 互操作 [45786649767](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649767) 通过。此处是带日期的验收快照；后续 `main` HEAD 请用 `git rev-parse origin/main` 与实时 Actions 查询。标准 Compose 合成协议联调是工程/本地证据；真实 provider、批准企业目录、TLS/ERP 和生产验收仍未完成。见 [工业运行时治理](../architecture/industrial-runtime-admission.md)。
 
@@ -11,6 +11,53 @@ last_verified: 2026-12-02
 > 每个数字的获取方式都标注了命令；不要从旧文档复制这些数字。
 > 对外核查先查 [`main` 提交](https://github.com/Xander-Xai/Customer-Service-AI-Agent/commits/main/) · [Pull Requests](https://github.com/Xander-Xai/Customer-Service-AI-Agent/pulls) · [Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) · [Actions](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions?query=branch%3Amain) · [Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)，再以同一提交读取代码和证据。
 > 下文 RAG gold-label 的 #99、#105、#119 和 #128 来自公开前的历史台账。复核请使用证据文件和提交。
+
+## 2026-12-03 第二轮治理与复测（HEAD `7065afa…` 工作树）
+
+第一轮冻结后，本轮针对已确认缺陷解除局部冻结并修复：
+[问题清单](../evaluation/final-20261203/ISSUE-LIST-20261203.md)。核心代码修复：
+
+- 配置优先级 `load_dotenv(override=False)` + 运行期 `config_probe` / `--expect-config`；
+- 多轮确定性 Oracle 断言 + 增强语义防护（假办结/假拒答/投诉承接），11/11 注入缺陷检出；
+- V2 故障注入 `fixture_faults` + `fixture_fault_fired` 保真校验；
+- 流式 `stream_options.include_usage`（真实探针见 `09-usage-probe/evidence.json`）；
+- 协调者降级不再抹掉子任务（投诉+商品复合场景）且 `escalation_flag` 合并透传；
+- 缓存模糊回退默认关闭（实测跨事实错误命中，见 `14-cache-behavior/report.json`）；
+- 统计一致性断言 + 离线重放 `scripts/replay_eval_statistics.py`；
+- `make test` 全局状态泄漏修复（import 期 chdir / alembic logger 禁用）。
+
+复测证据在 `artifacts/eval/final-20261203/13-retest-20261203/`（真实 MiniMax-3.1-Flash）。
+数字以该目录的 `report.json` 与 `docs/evaluation/final-20261203/RETEST-20261203.md` 为准。
+注意：`13-retest-20261203` 早于最终冻结阶段，数据集/代码指纹不同，不能替代最终结果。
+
+**最终冻结复测（进行中，2026-12-03/04，`17-final-frozen-20261203/`）**：
+60 条质量集在真实 MiniMax-M3.1-Flash + 合成业务数据上测得 Oracle/`business_success`
+**55/60 = 0.9167**（门禁 ≥0.90 PASS）、路由 **56/60 = 0.9333**、多轮 **15/15**、
+工具选择 **22/22**、执行 **102/102**；但 artifact 总体状态仍为 `INCONCLUSIVE`
+（`route_exact_match` 为 `NOT_MEASURED`、Judge 未校准），**不是整体 PASS，也不是生产验证**。
+稳定性 30×3、frozen-180、validation-60、dev-61、Memory A/B、安全候选仍
+`PENDING — 见 artifacts/eval/final-20261203/17-final-frozen-20261203/driver.log`。
+详见 [`docs/evaluation/final-20261203/RETEST-20261203.md`](../evaluation/final-20261203/RETEST-20261203.md)。
+原始报告：`artifacts/eval/final-20261203/17-final-frozen-20261203/01-quality-60-v2/report.json`、
+`artifacts/eval/final-20261203/17-final-frozen-20261203/SUMMARY-quality.json`。
+
+- 本地全集成配置与可复现启动：见 [本地全集成（2026-12-03）](../operations/local-integration-20261203.md)。
+
+## 2026-12-03 最终专项评测入口（HEAD `7065afa…`，第一轮）
+
+- 实时复核：`origin/main` = `7065afa8edd05ed8d853d7534c10526711d6bdf3`，与本地 HEAD 一致；
+  v1.2.1 为最新 Release；PR #105 已合并到 `main`（base=`main`，非 draft）；
+  exact-SHA CI [46947895992](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/46947895992)
+  除 `deploy`（按设计 skip）外全部 success；唯一开放 Issue #100 仍为外部验收。
+- 历史质量数字（含 frozen-50 49/50）来自 `a18fe3c…`，不是 HEAD 的重测；
+  HEAD 相对 a18fe3c 只增加 Gate11 seed-race 修复与文档/证据刷新，V2 harness 不经过该分支。
+- 本轮新增预注册评测与证据导航：[预注册](../evaluation/final-20261203/PREREGISTRATION.md) ·
+  [可信度审计](../evaluation/final-20261203/CREDIBILITY-AUDIT.md) ·
+  [结果](../evaluation/final-20261203/RESULTS.md) ·
+  [AI 辅助质检包](../evaluation/final-20261203/QUALITY-REVIEW.md)；
+  原始报告在 `artifacts/eval/final-20261203/*/report.json`。
+- 本轮结论为 `EVIDENCE_COMPLETE_WITH_LIMITATIONS`：usage/成本、TTFT/QPS/并发、
+  人工质检、Context/Memory 与缓存 A/B 仍未补齐；Issue #100 的外部验收未被本地证据替代。
 
 ## 2026-12-01 收尾快照（带日期，非动态事实）
 

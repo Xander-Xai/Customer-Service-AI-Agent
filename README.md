@@ -216,6 +216,26 @@ SHA-256 仍为 `42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713
 `python3 scripts/replay_agent_eval_v2.py <report.json>` 可离线按当前评分器重放，
 不产生新的 provider 调用。
 
+**2026-12-03/04 最终冻结复测（进行中，HEAD `7065afa…`，报告快照标签 `REAL_API_SYNTHETIC_ENV`）**：
+60 条预注册分层诊断集（非 frozen-50）在
+`artifacts/eval/final-20261203/17-final-frozen-20261203/01-quality-60-v2/report.json`
+测得 Oracle/`business_success` **55/60 = 0.9167**（门禁 ≥0.90 PASS）、路由
+**56/60 = 0.9333**、多轮上下文 **15/15**、工具选择 **22/22**、工具执行 **102/102**；
+失败 5 条（4 条路由标签分歧 + 1 条 provider `TimeoutError`）保留在分母。
+artifact 总体状态仍是 `INCONCLUSIVE`（`route_exact_match` `NOT_MEASURED`、Judge 未校准），
+**不等于整体 PASS，更不是生产验证**。稳定性 30×3 已完成：
+`business_success` **85/90 = 0.9444**、**pass³ 27/30**、pass@3 29/30、多轮 **29/30**、
+工具/Schema/参数满分、安全 0/90、usage **303/303 HTTP + 90/90 task**；
+唯一 0/3 是已知路由标签分歧。frozen-180、validation-60、dev-61、Memory A/B 与安全候选均已完成；但首次运行的 validation/dev split 只有
+**40/60** / **32/61**（已暴露 frozen 池的成绩不能外推）。完整 301 分 split、
+多臂 Memory 对照与全部限制见[最终复测报告](docs/evaluation/final-20261203/RETEST-20261203.md)。
+详见[最终复测报告](docs/evaluation/final-20261203/RETEST-20261203.md)与
+[证据目录](artifacts/eval/final-20261203/)；RAG 649 正式指标仍 `NOT_MEASURABLE`
+（标签缺陷），环境为真实模型 + 合成业务数据。第一轮结果与完整限制见
+[最终专项评测结果](docs/evaluation/final-20261203/RESULTS.md)、
+[可信度审计](docs/evaluation/final-20261203/CREDIBILITY-AUDIT.md) 与
+[预注册](docs/evaluation/final-20261203/PREREGISTRATION.md)。
+
 RAG 侧 [26 条 reviewed-gold 标注](tests/eval/gold_labels/reviewed_gold.jsonl)
 （政策/商品/改写/近似干扰/无答案）现为 **21 条 `JUDGED` + 5 条 `EXCLUDED`**
 （`annotation_method=human`、`annotator=Xander`、语料 hash `a81ea7f3…`）。其中 21 条
