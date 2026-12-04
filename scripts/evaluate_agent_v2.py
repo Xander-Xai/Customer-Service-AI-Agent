@@ -160,16 +160,33 @@ def _git_sha() -> str:
 
 
 def _git_dirty() -> bool:
+    """Whether the **tracked** working tree differs from the reported commit.
+
+    ``git_dirty`` answers one question: did the code that ran match the commit
+    that is recorded as ``code_sha``? Untracked evidence artifacts (``artifacts/``
+    outputs, logs, reports) do not change the code and must not flip this flag —
+    otherwise every real-provider run is "dirty" simply because it wrote its own
+    report. Untracked Python sources are still a drift risk, so they are counted
+    explicitly even though they are untracked.
+    """
     import subprocess
 
     try:
-        result = subprocess.run(
-            ["git", "status", "--porcelain"],
+        tracked = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
             cwd=_PROJECT_ROOT,
             capture_output=True,
             text=True,
         )
-        return bool(result.stdout.strip())
+        if tracked.stdout.strip():
+            return True
+        untracked = subprocess.run(
+            ["git", "ls-files", "--others", "--exclude-standard", "*.py"],
+            cwd=_PROJECT_ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return bool(untracked.stdout.strip())
     except Exception:  # noqa: BLE001
         return True
 
