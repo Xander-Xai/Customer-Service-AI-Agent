@@ -999,6 +999,12 @@ HITL_MEDIUM_RISK_TOOLS = os.getenv("HITL_MEDIUM_RISK_TOOLS", "")
 # 大额写操作）。0 = 关闭金额维度。
 HITL_HIGH_AMOUNT_THRESHOLD = _float_env("HITL_HIGH_AMOUNT_THRESHOLD", 0.0)
 
+# 退款审批业务门槛：低于该金额的「我想退」按资格评估处理（只回答资格/金额），
+# 不创建审批；达到或超过该金额进入人工审批。无论金额高低，只有用户显式命令
+# （"帮我退款/提交退款"）才会进入审批，资格询问永不触发。
+# 该阈值是业务规则，不是评分特例；默认 500 元来自人工确认数据集。
+REFUND_APPROVAL_THRESHOLD = _float_env("REFUND_APPROVAL_THRESHOLD", 500.0)
+
 # 审批有效期：超时未决策 -> EXPIRED（等同拒绝，但可与「明确拒绝」区分统计）。
 HITL_APPROVAL_TTL_SECONDS = _float_env("HITL_APPROVAL_TTL_SECONDS", 3600.0)
 

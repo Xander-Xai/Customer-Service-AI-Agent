@@ -103,6 +103,33 @@ def _should_gate_tool(
         return True
 
 
+def _refund_intent_decision(
+    state: dict[str, Any],
+    tool_name: str,
+    arguments: dict[str, Any] | None,
+) -> str:
+    """Deterministic pre-execution decision for a refund proposal.
+
+    Returns ``assess`` (suppress: answer eligibility, do not submit), ``propose``
+    (normal HITL path) or ``allow`` (not a refund tool). Fails safe toward
+    ``propose`` so a broken intent module can never silently *execute* a refund.
+    """
+    try:
+        from core.config import REFUND_APPROVAL_THRESHOLD
+        from core.hitl.refund_intent import decide_refund_action
+    except Exception:
+        return "propose"
+    try:
+        return decide_refund_action(
+            user_text=state.get("customer_query"),
+            tool_name=tool_name,
+            arguments=arguments,
+            threshold=REFUND_APPROVAL_THRESHOLD,
+        )
+    except Exception:
+        return "propose"
+
+
 def _exec_kwargs(stream_callback: Any, tool_call_id: Any, logical_call: Any) -> dict[str, Any]:
     """只读工具的调用签名必须与引入 ``logical_call`` 之前**逐字一致**。
 
@@ -909,9 +936,15 @@ class BaseAgent(ABC):
                     # the whole user sentence. Normalise once, before the call is
                     # emitted as evidence and before it is executed, so the
                     # recorded argument is the argument the ERP actually used.
-                    from tools.argument_normalization import normalize_tool_arguments
+                    from tools.argument_normalization import (
+                        normalize_order_arguments,
+                        normalize_tool_arguments,
+                    )
 
                     args = normalize_tool_arguments(tc["name"], args)
+                    # A correction on the latest turn ("不是…是…") must override
+                    # a stale order id the model carried from the previous turn.
+                    args = normalize_order_arguments(tc["name"], args, state.get("customer_query"))
                     parsed_tcs.append({"id": tc["id"], "name": tc["name"], "args": args})
 
                 # v6.0: emit tool_call events for visualization
@@ -1030,6 +1063,24 @@ class BaseAgent(ABC):
                         record_tool_result_cache_event(p["name"], "bypass")
                     try:
                         tool_call_id = p.get("id")
+                        # 退款「询问 vs 执行」确定性门控：用户只是咨询资格/金额，
+                        # 或金额低于业务门槛的「我想退」，都不得提交退款申请。
+                        # 这是执行前判定，不依赖 prompt，因此模型无法用措辞绕过。
+                        if _refund_intent_decision(state, p["name"], p["args"]) == "assess":
+                            from core.hitl.refund_intent import assessment_message
+
+                            self.logger.info(
+                                "[RefundIntent] 资格咨询/低于门槛，阻止退款提交 tool=%s agent=%s",
+                                p["name"],
+                                self.name,
+                            )
+                            messages.append(
+                                ToolMessage(
+                                    content=assessment_message(),
+                                    tool_call_id=p["id"],
+                                )
+                            )
+                            continue
                         # human-in-the-loop：高风险副作用在**执行之前**摘出，
                         # 交给 human_approval_gate 节点 interrupt 等人工决策。
                         # 这里必须是「不执行」而不是「执行完再问」——审批的意义

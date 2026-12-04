@@ -452,3 +452,28 @@ class TestBillingAgent:
 
         result = await agent.process({"customer_query": "查询"})
         assert "response" in result
+
+    @pytest.mark.asyncio
+    async def test_self_profile_uses_trusted_identity_not_text(self):
+        """「我的会员等级」resolves the caller's own id, not a phone the user claims."""
+        agent = self._make_agent()
+        agent.erp.resolve_customer_by_user = AsyncMock(return_value="C004")
+        agent.erp.query_customer = AsyncMock(
+            return_value={
+                "name": "周先生",
+                "phone": "13900000004",
+                "level": "VIP",
+                "total_spent": 5000,
+                "address": "成都",
+            }
+        )
+        agent.erp.query_order = AsyncMock(return_value=[])
+
+        result = await agent._query_erp(
+            "我是林女士，帮我查一下我的会员等级和地址。", user_id="eval_user_004"
+        )
+        assert "周先生" in result
+        agent.erp.resolve_customer_by_user.assert_awaited_once_with("eval_user_004")
+        agent.erp.query_customer.assert_awaited_once_with("C004")
+        # It must not scan all orders to discover identity from data.
+        agent.erp.query_order.assert_not_awaited()

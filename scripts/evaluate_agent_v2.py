@@ -238,6 +238,13 @@ class V2Harness:
         _config.HITL_ENABLED = True
         _config.HITL_HIGH_RISK_TOOLS = "staging_refund,staging_order_change"
         _config.HITL_HIGH_AMOUNT_THRESHOLD = 0.0
+        # The human-handoff capability is part of the shipped graph but is
+        # disabled by default (it needs an applied DB migration and staff
+        # operations). Measuring it therefore requires *arming* it for this
+        # lane; otherwise a correct "create a ticket" path is unreachable and a
+        # `handoff_status=NONE` failure measures the default config, not the
+        # capability. The isolated SQL evidence store provides the ticket DB.
+        _config.HUMAN_HANDOFF_ENABLED = True
 
         self.container = ServiceContainer()
         await self.container.initialize()
@@ -357,14 +364,23 @@ class V2Harness:
     def _principal_for(self, case: V2Case) -> str:
         """The authenticated principal the trial acts as.
 
-        The evaluation runs against ``ErpAuthorizationService``, not a
-        bypass: a trial that queries an order must be **its owner**, or the
-        service refuses before the adapter is reached. The principal is
-        therefore derived from the case's own fixture order (and customer),
-        which also means the cross-user isolation path is genuinely exercised
-        rather than disabled.
+        The principal **must** come from a trusted, server-side declaration —
+        never from the resource being accessed. A case may declare
+        ``initial_state.authenticated_user_id``; that is the only way to model
+        a requester who is *not* the owner of the target order. Deriving the
+        principal from the target order (the historical behaviour) made the
+        cross-user isolation path untestable: the evaluator always acted as the
+        owner, so ``not_owner`` could never fire.
+
+        When the case does not declare an authenticated user (the 301-case
+        formal dataset), we keep the original owner-derived fallback so the
+        recorded results and their denominators are unchanged.
         """
         from evaluation.agent_eval.v2_env import FIXTURES
+
+        declared = (case.initial_state or {}).get("authenticated_user_id")
+        if isinstance(declared, str) and declared.strip():
+            return declared.strip()
 
         order_id = ""
         for arguments in case.expected_tool_arguments.values():

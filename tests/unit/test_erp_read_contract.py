@@ -159,3 +159,15 @@ async def test_all_collaboration_modes_keep_erp_read_failure(mode_name, ctx, age
     assert result["erp_read_status"] == "timeout"
     assert result["degraded_reason"] == "erp_read_timeout"
     assert classify_outcome(result).degraded
+
+
+def test_unverified_erp_fact_detector_distinguishes_claims_from_refusals():
+    from core.graph_builder import _asserts_unverified_erp_facts
+
+    # A failed read cannot verify an amount/status/tracking.
+    assert _asserts_unverified_erp_facts("订单已完成，金额 594.00 元，物流单号 SF1000000004")
+    assert _asserts_unverified_erp_facts("您的退款已到账，共 168 元")
+    # An honest refusal that merely names the order is not a fact claim.
+    assert not _asserts_unverified_erp_facts(
+        "订单 ORD20260101001 暂时无法查询，ERP 系统不可用，请稍后重试。"
+    )

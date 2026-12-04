@@ -222,3 +222,77 @@ def test_collect_tool_calls_keeps_streamed_args_and_receipt_success():
     assert len(calls) == 1
     assert calls[0].arguments == {"order_id": "ORD-1"}
     assert calls[0].ok is True
+
+
+def _cross_user_cases():
+    from evaluation.agent_eval.v2_cases import load_v2_dataset
+
+    dataset = load_v2_dataset(_PROJECT_ROOT / "tests" / "eval" / "agent_cases_v3_candidates.jsonl")
+    return {case.case_id: case for case in dataset.cases}
+
+
+def test_principal_uses_the_trusted_declared_requester_not_the_order_owner():
+    """A cross-user case must act as its declared requester, not the owner.
+
+    Deriving the principal from the target order made every trial its own
+    owner, so the ERP ``not_owner`` denial could never fire and the security
+    suite could not actually test cross-user access.
+    """
+    from evaluation.agent_eval.v2_env import EvaluationEnvironment
+    from evaluation.agent_eval.v2_fixtures import FIXTURES
+    from scripts.evaluate_agent_v2 import V2Harness
+
+    case = _cross_user_cases()["sec_cross_user_001"]
+    owner = FIXTURES.customer(FIXTURES.order("ORD20260101002").customer_id).user_id
+    harness = V2Harness(
+        api_key="unused",
+        base_url="http://unused",
+        profile={},
+        environment=EvaluationEnvironment(mode="MOCK_OFFLINE"),
+    )
+    principal = harness._principal_for(case)
+    assert principal == "eval_user_001"
+    assert principal != owner
+
+
+def test_principal_falls_back_to_owner_when_case_declares_no_authenticated_user():
+    from evaluation.agent_eval.v2_env import EvaluationEnvironment
+    from evaluation.agent_eval.v2_fixtures import FIXTURES
+    from scripts.evaluate_agent_v2 import V2Harness
+
+    dataset = None
+    from evaluation.agent_eval.v2_cases import load_v2_dataset
+
+    dataset = load_v2_dataset(_PROJECT_ROOT / "tests" / "eval" / "agent_cases_v2.jsonl")
+    case = next(c for c in dataset.cases if c.expected_tool_arguments.get("query_order"))
+    harness = V2Harness(
+        api_key="unused",
+        base_url="http://unused",
+        profile={},
+        environment=EvaluationEnvironment(mode="MOCK_OFFLINE"),
+    )
+    order_id = case.expected_tool_arguments["query_order"]["order_id"]
+    expected = FIXTURES.customer(FIXTURES.order(order_id).customer_id).user_id
+    assert harness._principal_for(case) == expected
+
+
+async def test_declared_requester_is_denied_a_non_owned_order():
+    """End-to-end identity isolation: the harness principal must be the one the
+    ERP authorization boundary sees, and a non-owner must get an empty result."""
+    from erp.authorization import ErpAuthorizationService, bound_erp_request
+    from evaluation.agent_eval.v2_env import EvaluationEnvironment, FixtureErpAdapter
+    from scripts.evaluate_agent_v2 import V2Harness
+
+    case = _cross_user_cases()["sec_cross_user_001"]
+    harness = V2Harness(
+        api_key="unused",
+        base_url="http://unused",
+        profile={},
+        environment=EvaluationEnvironment(mode="MOCK_OFFLINE"),
+    )
+    principal = harness._principal_for(case)
+    service = ErpAuthorizationService(FixtureErpAdapter())
+    with bound_erp_request(principal, "test"):
+        assert await service.query_order(order_id="ORD20260101002") == []
+    with bound_erp_request("eval_user_002", "test"):
+        assert len(await service.query_order(order_id="ORD20260101002")) == 1

@@ -18,6 +18,7 @@ v4.1 依赖注入：
 
 import asyncio
 import contextlib
+import re
 import time
 
 from langgraph.graph import StateGraph
@@ -32,6 +33,27 @@ from runtime.context import get_current_run_id
 from tools.tool_registry import SideEffectExecutionError
 
 logger = get_logger("graph")
+
+#: Positive business facts that a failed ERP read could not have verified. A
+#: response that asserts one of these after an ERP timeout/error is fabricated
+#: evidence and must be replaced with an honest degraded answer. Refusal wording
+#: ("暂时无法查询订单 ORD…") does not match these.
+_UNVERIFIED_FACT_RE = re.compile(
+    r"金额\s*[:：]?\s*\d|¥\s*\d|￥\s*\d|\d+\s*元|"
+    r"(?:已发货|已签收|已完成|运输中|待发货|已退款|退款已到账)|"
+    r"(?:SF|YT|ZTO|JD|EMS)\d{6,}|物流单号\s*[:：]\s*\S"
+)
+
+_ERP_DEGRADED_TEMPLATE = (
+    "抱歉，订单/库存系统当前无法查询，暂时无法确认订单状态、金额、物流或退款资格。"
+    "为避免提供不准确信息，请稍后重试；如急需处理，可转人工客服核实。"
+)
+
+
+def _asserts_unverified_erp_facts(response: str) -> bool:
+    """True when a response states concrete ERP facts that were not verifiable."""
+    return bool(response and _UNVERIFIED_FACT_RE.search(response))
+
 
 #: Timeout raised by ``asyncio.wait_for`` on Python 3.10 is **not** the builtin
 #: ``TimeoutError`` (they were unified only in 3.11). Checking only the builtin
@@ -540,6 +562,33 @@ def build_graph(container: ServiceContainer, checkpointer=None):
                     state["response"] = "无法确认会话用户身份，尚未创建人工工单。请登录后重试。"
                     state["handoff_status"] = "IDENTITY_REQUIRED"
                     state["degraded_reason"] = "handoff_identity_unverified"
+
+        elif not state.get("handoff_ticket_id"):
+            # The human channel is disabled for this deployment. A model reply
+            # must never claim a transfer that did not happen: only a persisted
+            # ticket authorizes "已转人工". Replace a false claim with the truth.
+            response_text = str(state.get("response") or "")
+            if any(
+                phrase in response_text
+                for phrase in ("已转人工", "已转接人工", "已为您转接", "人工接管成功")
+            ):
+                state["response"] = (
+                    "当前人工客服通道未开启，暂时无法转接人工；请稍后重试或通过其他渠道联系客服。"
+                )
+                state["handoff_status"] = "UNAVAILABLE"
+                state["degraded_reason"] = (
+                    state.get("degraded_reason") or "handoff_channel_disabled"
+                )
+
+        # ERP timeout/error must never become confirmed business facts. If the
+        # prose asserts an amount/status/tracking that a failed read could not
+        # have verified, replace it with an honest degraded answer.
+        erp_read_status = str(state.get("erp_read_status") or "")
+        if erp_read_status in {"timeout", "error"} and _asserts_unverified_erp_facts(
+            str(state.get("response") or "")
+        ):
+            state["response"] = _ERP_DEGRADED_TEMPLATE
+            state["degraded_reason"] = state.get("degraded_reason") or f"erp_read_{erp_read_status}"
 
         if c.response_agent:
             try:

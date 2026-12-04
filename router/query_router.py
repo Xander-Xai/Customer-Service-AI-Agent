@@ -96,7 +96,7 @@ _RULE_PATTERNS = {
         )
     ],
     "recommendation": [
-        re.compile(r"推荐|适合|建议|哪种|哪款|什么好|怎么选|如何选|怎么挑|如何挑|怎么搭配")
+        re.compile(r"推荐|建议|哪种|哪款|什么好|怎么选|如何选|怎么挑|如何挑|怎么搭配")
     ],
     "technical_support": [
         re.compile(
@@ -110,12 +110,12 @@ _RULE_PATTERNS = {
     "billing": [re.compile(r"退款|退货|发票|付款|支付|账单|费用|订单|物流|快递|发货")],
     "complaint": [
         re.compile(
-            r"投诉|不满|差评|举报|客服|经理|领导|态度|服务差|"
+            r"投诉|不满|差评|举报|经理|领导|态度|服务差|"
             r"质量.*问题|包装破损|发错货|虚假宣传|没有效果|"
             r"货不对板|以次充好"
         ),
     ],
-    "negative_feedback": [re.compile(r"差劲|失望|太差|不好|垃圾|后悔")],
+    "negative_feedback": [re.compile(r"差劲|失望|太差|不好(?!意思)|垃圾|后悔")],
     "order_query": [re.compile(r"订单号|物流|快递|到货|发货|签收|运单")],
     "order_status": [re.compile(r"订单|物流|快递|发货|到哪|签收")],
     "return_policy": [
@@ -132,7 +132,10 @@ _RULE_PATTERNS = {
         re.compile(r"以旧换新|折旧换新|换新"),
         re.compile(r"上门取件|上门维修|上门服务|上门换新"),
     ],
-    "cosmetic_advice": [re.compile(r"肤质|油性|干性|敏感|美白|保湿|抗皱|祛痘|祛斑|护肤")],
+    "cosmetic_advice": [
+        re.compile(r"肤质|油性|干性|中性|混合|敏感|美白|保湿|抗皱|祛痘|祛斑|护肤"),
+        re.compile(r"适合.{0,4}(我吗|我|什么肤质|肤质)"),
+    ],
     "greeting": [
         re.compile(r"你好|您好|hi|hello|在吗|有人吗", re.IGNORECASE),
     ],
@@ -145,6 +148,16 @@ _RE_TECH_TERMS = [
     re.compile(r"投诉|升级|主管"),
 ]
 _RE_PRICE = re.compile(r"\d+[\.\d]*\s*[元块]|¥|￥|\d{10,}")
+
+# 通用服务政策问题：营业时间、门店/线上政策对比等。这类问题不含具体商品或订单，
+# 既不是商品咨询也不是投诉，必须归为 general，而不是被「客服/价格」等单个通用词
+# 误判为 complaint / product_info（2026-12-03 审计 D2/D3）。
+_RE_SELECTION_ADVICE = re.compile(r"怎么选|如何选|怎么挑|如何挑|选哪|哪款好|哪种好")
+
+_RE_SERVICE_POLICY = re.compile(
+    r"客服.{0,8}(几点|上班|营业|时间|电话|联系方式)"
+    r"|(门店|线上|线下).{0,8}(价格|一样|统一|相同|政策)"
+)
 
 # 意图优先级（同分时高优先级意图胜出，数值越小越优先）
 # 投诉 > 账单 > 技术 > 订单 > 售后 > 产品 > 肤质 > 推荐 > 通用
@@ -184,6 +197,32 @@ class QueryRouter:
         # 先执行规则分类（纯同步，几乎无开销）
         rule_result = self._rule_classify_and_score(query, conversation_context)
         rule_type, rule_scores, complexity = rule_result
+
+        # 「选购建议」类请求（怎么选/如何挑）优先归为 recommendation，即使句子里
+        # 含具体商品名（那不是查商品资料，而是询问如何选择）。
+        if _RE_SELECTION_ADVICE.search(query):
+            return RoutingResult(
+                query_type="recommendation",
+                agent_name="sales_agent",
+                complexity=complexity,
+                fast_path=complexity < self.complexity_threshold,
+                confidence=0.9,
+                raw_llm_result="rule_shortcut",
+                scene="售前咨询",
+            )
+
+        # 通用服务政策问题（营业时间/门店与线上政策）优先归为 general：单个
+        # 「客服」「价格」通用词不足以证明这是投诉或商品咨询。
+        if _RE_SERVICE_POLICY.search(query):
+            return RoutingResult(
+                query_type="general",
+                agent_name="general_agent",
+                complexity=complexity,
+                fast_path=complexity < self.complexity_threshold,
+                confidence=0.9,
+                raw_llm_result="rule_shortcut",
+                scene="通用",
+            )
 
         # v5.4: 路由捷径 — 规则高置信时跳过 LLM 路由调用
         # 判定条件：唯一意图命中（confidence >= 0.75 即可，规则分类本身很精准）
