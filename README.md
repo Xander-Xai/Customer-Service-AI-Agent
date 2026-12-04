@@ -230,7 +230,8 @@ artifact 总体状态仍是 `INCONCLUSIVE`（`route_exact_match` `NOT_MEASURED`�
 **40/60** / **32/61**（已暴露 frozen 池的成绩不能外推）。完整 301 分 split、
 多臂 Memory 对照与全部限制见[最终复测报告](docs/evaluation/final-20261203/RETEST-20261203.md)。
 详见[最终复测报告](docs/evaluation/final-20261203/RETEST-20261203.md)与
-[证据目录](artifacts/eval/final-20261203/)；RAG 649 正式指标仍 `NOT_MEASURABLE`
+[证据索引](docs/evaluation/final-20261203/EVIDENCE-INDEX.md)（原始报告在本地
+`artifacts/eval/final-20261203/`，未提交仓库）；RAG 649 正式指标仍 `NOT_MEASURABLE`
 （标签缺陷），环境为真实模型 + 合成业务数据。第一轮结果与完整限制见
 [最终专项评测结果](docs/evaluation/final-20261203/RESULTS.md)、
 [可信度审计](docs/evaluation/final-20261203/CREDIBILITY-AUDIT.md) 与
