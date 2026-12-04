@@ -22,7 +22,7 @@ from typing import Any
 _LEADING_RE = re.compile(
     r"^(?:请问|麻烦|劳驾|帮我|帮忙|我想|想问|我想问|想咨询|咨询一下|了解一下|"
     r"你们家这款|你们家这个|你们家的|咱们家这款|咱们家|这款|这个|那款|那个|"
-    r"这支|这件|这种|该产品|此产品)\s*"
+    r"这支|这件|这种|一款|一件|一支|一瓶|该产品|此产品|想入手|想买|打算买|准备买|想购入|想买一款|准备入手)\s*"
 )
 
 #: A leading self-description clause ("我是混合偏干，…") is context, not a
@@ -84,6 +84,10 @@ def _product_candidates(text: str) -> list[str]:
     candidates: list[str] = []
     for segment in _CLAUSE_SPLIT_RE.split(text):
         cleaned = _LEADING_FILLER_RE.sub("", (segment or "").strip()).strip()
+        previous = None
+        while cleaned and cleaned != previous:
+            previous = cleaned
+            cleaned = _LEADING_RE.sub("", cleaned).strip()
         if not cleaned:
             continue
         candidates.append(cleaned)

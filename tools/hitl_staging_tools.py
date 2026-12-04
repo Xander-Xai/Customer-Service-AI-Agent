@@ -163,7 +163,10 @@ def register_hitl_staging_tools(registry: ToolRegistry) -> ToolRegistry:
 
     registry.register(
         name="staging_readonly_lookup",
-        description="【staging 验证用】只读订单查询。LOW 风险，不应被审批闸门拦截。",
+        description=(
+            "【staging 验证用】审批只读查询通道：当用户明确要求用「审批查询通道 / 审批只读 / "
+            "只读通道」查询订单时调用。只读、LOW 风险，不执行任何写操作。"
+        ),
         parameters={
             "type": "object",
             "properties": {"order_id": {"type": "string", "description": "订单号"}},

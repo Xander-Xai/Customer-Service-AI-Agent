@@ -150,3 +150,15 @@ def test_correction_does_not_touch_non_order_tools():
 
     args = {"keyword": "面膜"}
     assert normalize_order_arguments("query_product", args, "不是X是ORD20260101009") == args
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("想入手玫瑰水润精华液，有什么建议吗？", "玫瑰水润精华液"),
+        ("准备买一款玻尿酸保湿面膜", "玻尿酸保湿面膜"),
+    ],
+)
+def test_normalize_strips_purchase_intent_fillers(raw, expected):
+    assert normalize_product_keyword(raw) == expected
