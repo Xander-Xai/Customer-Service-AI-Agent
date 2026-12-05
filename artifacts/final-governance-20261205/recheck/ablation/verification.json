@@ -1,0 +1,147 @@
+{
+  "schema": "diagnostic-ablation-verification/v1",
+  "execution_sha": "5bab48e9ef127a4bde54a1aef09d98b7b6d282e5",
+  "provenance": "unknown_provenance",
+  "label": "diagnostic only",
+  "effective_config_probe": {
+    "context_control": {
+      "FeatureFlags": {
+        "ab_test": false,
+        "eval_retry": true,
+        "mode_upgrade": true,
+        "multimodal": false,
+        "react_complexity_threshold": 60,
+        "sse": true,
+        "tool_max_rounds": 3,
+        "tool_result_cache": false,
+        "tool_result_max_items": 5,
+        "tool_result_max_tokens": 800,
+        "tool_result_offload": false,
+        "tool_result_offload_min_tokens": 1200,
+        "tool_result_optimization": false,
+        "tool_result_preserve_recent": 2,
+        "tool_result_semantic_summary": false,
+        "tool_result_store_ttl_seconds": 900
+      },
+      "SESSION_CONTEXT_STRATEGY": "window"
+    },
+    "context_treatment": {
+      "FeatureFlags": {
+        "ab_test": false,
+        "eval_retry": true,
+        "mode_upgrade": true,
+        "multimodal": false,
+        "react_complexity_threshold": 60,
+        "sse": true,
+        "tool_max_rounds": 3,
+        "tool_result_cache": false,
+        "tool_result_max_items": 5,
+        "tool_result_max_tokens": 800,
+        "tool_result_offload": true,
+        "tool_result_offload_min_tokens": 1200,
+        "tool_result_optimization": true,
+        "tool_result_preserve_recent": 2,
+        "tool_result_semantic_summary": true,
+        "tool_result_store_ttl_seconds": 900
+      },
+      "SESSION_CONTEXT_STRATEGY": "window"
+    },
+    "memory_control": {
+      "FeatureFlags": {
+        "ab_test": false,
+        "eval_retry": true,
+        "mode_upgrade": true,
+        "multimodal": false,
+        "react_complexity_threshold": 60,
+        "sse": true,
+        "tool_max_rounds": 3,
+        "tool_result_cache": false,
+        "tool_result_max_items": 5,
+        "tool_result_max_tokens": 800,
+        "tool_result_offload": false,
+        "tool_result_offload_min_tokens": 1200,
+        "tool_result_optimization": false,
+        "tool_result_preserve_recent": 2,
+        "tool_result_semantic_summary": false,
+        "tool_result_store_ttl_seconds": 900
+      },
+      "SESSION_CONTEXT_STRATEGY": "full"
+    },
+    "memory_treatment": {
+      "FeatureFlags": {
+        "ab_test": false,
+        "eval_retry": true,
+        "mode_upgrade": true,
+        "multimodal": false,
+        "react_complexity_threshold": 60,
+        "sse": true,
+        "tool_max_rounds": 3,
+        "tool_result_cache": false,
+        "tool_result_max_items": 5,
+        "tool_result_max_tokens": 800,
+        "tool_result_offload": false,
+        "tool_result_offload_min_tokens": 1200,
+        "tool_result_optimization": false,
+        "tool_result_preserve_recent": 2,
+        "tool_result_semantic_summary": false,
+        "tool_result_store_ttl_seconds": 900
+      },
+      "SESSION_CONTEXT_STRATEGY": "window"
+    }
+  },
+  "report_config_probe_findings": {
+    "context": "report config_probe omits TOOL_RESULT_* keys; control and treatment both show SESSION_CONTEXT_STRATEGY=window. The requested in-report flag verification is NOT possible on this harness SHA.",
+    "memory": "report config_probe shows control SESSION_CONTEXT_STRATEGY=full and treatment=window; difference verified."
+  },
+  "context": {
+    "paired_cases": 12,
+    "control_passed": 11,
+    "treatment_passed": 12,
+    "control_business_completed": 12,
+    "treatment_business_completed": 12,
+    "control_input_tokens": 12404,
+    "treatment_input_tokens": 12404,
+    "control_output_tokens": 2253,
+    "treatment_output_tokens": 2174,
+    "mean_input_token_delta": 0.0,
+    "mean_output_token_delta": -6.58,
+    "mean_latency_ms": {
+      "control": 6473.128,
+      "treatment": 7209.346
+    },
+    "args_passed": {
+      "control": "12/12",
+      "treatment": "12/12"
+    },
+    "regressions": [],
+    "improvements": [
+      "multi_pronoun_reference_000 (control FAIL -> treatment PASS)"
+    ],
+    "artifact_note": "diagnostic only; in-report tool_result flag verification missing"
+  },
+  "memory": {
+    "paired_cases": 12,
+    "control_passed": 12,
+    "treatment_passed": 11,
+    "control_business_completed": 12,
+    "treatment_business_completed": 12,
+    "control_input_tokens": 18516,
+    "treatment_input_tokens": 18516,
+    "control_output_tokens": 4473,
+    "treatment_output_tokens": 4665,
+    "mean_input_token_delta": 0.0,
+    "mean_output_token_delta": 16.0,
+    "mean_latency_ms": {
+      "control": 11094.685,
+      "treatment": 11236.768
+    },
+    "args_passed": {
+      "control": "6/6",
+      "treatment": "6/6"
+    },
+    "regressions": [
+      "multi_user_changes_requirement_005 (control PASS -> treatment FAIL: ignored changed intent 氨基酸温和卸妆膏 )"
+    ],
+    "improvements": []
+  }
+}

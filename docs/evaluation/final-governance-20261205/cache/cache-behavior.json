@@ -1,0 +1,124 @@
+{
+  "schema_version": "cache-behavior-measurement/v1",
+  "generated_at": "2026-12-05T16:27:03Z",
+  "backend": "redis_l1_plus_l3_memory",
+  "model_calls_made": 0,
+  "note": "mechanism-level measurement: deterministic queries, no LLM calls, no production-traffic extrapolation; Qdrant semantic L2 skipped (no embedding provider in this lane), so 'semantic hit' claims are NOT made here",
+  "scenarios_exact_only": {
+    "cold": {
+      "requests": 50,
+      "hits": 0,
+      "hit_rate": 0.0,
+      "p50_ms": 2.682,
+      "p95_ms": 4.713
+    },
+    "hot": {
+      "requests": 50,
+      "hits": 50,
+      "hit_rate": 1.0,
+      "p50_ms": 2.599,
+      "p95_ms": 5.569
+    },
+    "realistic_mix": {
+      "requests": 97,
+      "hits": 27,
+      "hit_rate": 0.27835051546391754,
+      "repeat_share_assumption": 0.3,
+      "p50_ms": 3.23,
+      "p95_ms": 6.26
+    },
+    "permission_isolation": {
+      "owner_hit": true,
+      "other_user_hit": false,
+      "shared_public_hit": true,
+      "isolation_ok": true
+    },
+    "ttl": {
+      "immediate_hit": true,
+      "after_expiry_hit": false,
+      "ttl_enforced": true
+    },
+    "version_invalidation": {
+      "old_version_hit": true,
+      "new_version_hit": false,
+      "version_invalidates": true
+    },
+    "near_similar_different_fact": {
+      "exact_hit": true,
+      "different_order_id_hit": false,
+      "no_cross_fact_hit": true
+    },
+    "backend_failure": {
+      "raised": false,
+      "stats": {
+        "l1_hits": 0,
+        "l2_hits": 0,
+        "fallback_hits": 0,
+        "misses": 1,
+        "errors": 0
+      }
+    }
+  },
+  "scenarios_fuzzy_fallback": {
+    "cold": {
+      "requests": 50,
+      "hits": 49,
+      "hit_rate": 0.98,
+      "p50_ms": 4.698,
+      "p95_ms": 6.153
+    },
+    "hot": {
+      "requests": 50,
+      "hits": 50,
+      "hit_rate": 1.0,
+      "p50_ms": 4.638,
+      "p95_ms": 7.189
+    },
+    "realistic_mix": {
+      "requests": 97,
+      "hits": 96,
+      "hit_rate": 0.9896907216494846,
+      "repeat_share_assumption": 0.3,
+      "p50_ms": 3.837,
+      "p95_ms": 7.756
+    },
+    "permission_isolation": {
+      "owner_hit": true,
+      "other_user_hit": false,
+      "shared_public_hit": true,
+      "isolation_ok": true
+    },
+    "ttl": {
+      "immediate_hit": true,
+      "after_expiry_hit": false,
+      "ttl_enforced": true
+    },
+    "version_invalidation": {
+      "old_version_hit": true,
+      "new_version_hit": false,
+      "version_invalidates": true
+    },
+    "near_similar_different_fact": {
+      "exact_hit": true,
+      "different_order_id_hit": true,
+      "no_cross_fact_hit": false
+    },
+    "backend_failure": {
+      "raised": false,
+      "stats": {
+        "l1_hits": 0,
+        "l2_hits": 0,
+        "fallback_hits": 0,
+        "misses": 1,
+        "errors": 0
+      }
+    }
+  },
+  "derived": {
+    "exact_miss_avoided_realistic_mix": 27,
+    "exact_hit_rate_realistic_mix": 0.27835051546391754,
+    "fuzzy_hit_rate_realistic_mix": 0.9896907216494846,
+    "fuzzy_cross_fact_false_hit": true,
+    "tradeoff": "lexical fallback raises hit rate but returns wrong facts for order-id/amount variants; exact-only is the safe default"
+  }
+}

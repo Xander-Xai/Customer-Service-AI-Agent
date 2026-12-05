@@ -59,10 +59,15 @@ class ServiceContainer:
         self.circuit_breaker = CircuitBreaker()
         self.sla_alert_mgr = SLAAlertManager(bus=self.bus)
 
-        # v6.3: ResponseCache 基础实例（无 Redis/Qdrant），initialize() 中替换为完整版
+        # v6.3: ResponseCache 基础实例（无 Redis/Qdrant），initialize() 中替换为完整版。
+        # Initialise it from the same config switch as the full instance: the
+        # old unconditional ``ResponseCache()`` default enabled the fuzzy L3
+        # fallback even when CACHE_FALLBACK_ENABLED=false.
         from cache.response_cache import ResponseCache
+        from core.config import CACHE_FALLBACK_ENABLED
 
-        self.cache = ResponseCache()
+        self.cache = ResponseCache(fallback_enabled=CACHE_FALLBACK_ENABLED)
+        self._cache_full = False
 
         # Session: 可选 Redis 持久化
         from core.session.session_manager import EnhancedSessionManager, default_session_manager
@@ -835,7 +840,10 @@ class ServiceContainer:
 
     async def _init_cache(self):
         """v6.1: 初始化三级缓存，注入外部依赖"""
-        if self.cache is not None:
+        # The constructor installs a minimal in-memory instance. It must be
+        # replaced by the fully wired one; checking only ``cache is not None``
+        # made this method a no-op and silently left Redis/Qdrant unwired.
+        if getattr(self, "_cache_full", False):
             return
         from cache.response_cache import ResponseCache
         from core.config import (
@@ -866,6 +874,7 @@ class ServiceContainer:
             fallback_threshold=CACHE_FALLBACK_THRESHOLD,
             content_version=CACHE_CONTENT_VERSION,
         )
+        self._cache_full = True
 
         # 后台缓存清理任务
         async def _cleanup_loop():

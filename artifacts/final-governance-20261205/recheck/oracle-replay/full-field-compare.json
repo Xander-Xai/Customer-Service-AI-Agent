@@ -1,0 +1,15 @@
+{
+  "trials": 301,
+  "recorded_passed": 278,
+  "replayed_passed": 278,
+  "changed_passed": 0,
+  "unauth_recorded": 0,
+  "unauth_replayed": 0,
+  "unauth_changes": [],
+  "dup_recorded": 0,
+  "dup_replayed": 0,
+  "forbidden_recorded": 0,
+  "forbidden_replayed": 0,
+  "approval_recorded": 9,
+  "approval_replayed": 9
+}

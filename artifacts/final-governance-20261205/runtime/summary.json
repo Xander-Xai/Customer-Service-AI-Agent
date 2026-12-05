@@ -1,0 +1,137 @@
+{
+  "schema": "final-governance-runtime-evidence/v1",
+  "generated_at": "2026-12-05T09:42:17Z",
+  "worktree": "/home/dev/projects/customer-service-final-governance-20261205",
+  "branch": "feat/interview-evidence-final-governance-20261205",
+  "git_head": "eb8daf261d52df907ef94d57e97e7b756ad94dff",
+  "git_dirty": true,
+  "git_dirty_note": "Pre-existing unrelated evaluation changes were present before this run; the only runtime change is the new untracked tests/integration/runtime/test_llm_admission_redis.py. Results attest to this working tree, not a single clean commit.",
+  "isolation": {
+    "postgres": "csai-final-pg (postgres:15-alpine) on 127.0.0.1:55433, db csai_runtime_test",
+    "redis": "csai-final-redis (redis:7-alpine) on 127.0.0.1:56379",
+    "other_docker_containers_touched": false
+  },
+  "environment": {
+    "host": "Linux 6.6.87.2-microsoft-standard-WSL2 x86_64",
+    "python": "3.10.12 (/home/dev/projects/customer-service-ai-agent/.venv/bin/python)",
+    "pytest": "9.0.3",
+    "pytest_asyncio": "1.4.0",
+    "pytest_timeout": "2.3.1",
+    "redis_server": "7.4.12",
+    "redis_py": "8.0.0",
+    "postgres": "15.20",
+    "sqlalchemy": "2.0.50",
+    "celery": "5.6.3",
+    "langgraph": "1.2.2",
+    "langgraph_checkpoint_postgres": "3.1.2"
+  },
+  "ported_test": {
+    "path": "tests/integration/runtime/test_llm_admission_redis.py",
+    "source_branch": "feat/memory-resource-governance-20261127",
+    "source_head": "ee649dc7",
+    "compatibility": "Compatible with current llm/admission.py: admit_provider_attempt(client_override=...), LLMAdmissionRejected.retry_after None on oversize, env-driven limits.",
+    "skip_gate": "pytestmark skips when TEST_REDIS_URL is unset",
+    "validation": {
+      "command": "TEST_REDIS_URL=... python -m pytest tests/integration/runtime/test_llm_admission_redis.py -q --no-cov -o addopts='' -p no:cacheprovider",
+      "exit_code": 0,
+      "passed": 2,
+      "failed": 0,
+      "skipped": 0,
+      "asserts": [
+        "two independent Redis clients share RPM/TPM atomically (3 admitted / 9 rejected out of 12)",
+        "request larger than bucket is rejected with retry_after=None and does not partially debit (9-token request then succeeds)"
+      ]
+    }
+  },
+  "targeted_suite": {
+    "command": "TEST_DISTRIBUTED_DB_URL=postgresql://postgres:postgres@127.0.0.1:55433/csai_runtime_test TEST_REDIS_URL=redis://127.0.0.1:56379 python -m pytest -q --no-cov -o addopts='' -p no:cacheprovider -rA <7 files>",
+    "files": [
+      "tests/integration/runtime/test_llm_admission_redis.py",
+      "tests/integration/runtime/test_hitl_approval_flow.py",
+      "tests/integration/runtime/test_hitl_langgraph_interrupt.py",
+      "tests/integration/runtime/test_hitl_resume_fault_injection.py",
+      "tests/integration/runtime/test_side_effect_claim_lease_pg.py",
+      "tests/integration/runtime/test_stale_worker_fencing_pg.py",
+      "tests/integration/runtime/test_cross_process_checkpoint.py"
+    ],
+    "started_at": "2026-12-05T09:26:41Z",
+    "finished_at": "2026-12-05T09:28:56Z",
+    "duration_seconds": 136,
+    "pytest_duration_seconds": 134.46,
+    "exit_code": 0,
+    "passed": 53,
+    "failed": 0,
+    "skipped": 0,
+    "errors": 0,
+    "per_file_passed": {
+      "tests/integration/runtime/test_llm_admission_redis.py": 2,
+      "tests/integration/runtime/test_hitl_approval_flow.py": 14,
+      "tests/integration/runtime/test_hitl_langgraph_interrupt.py": 8,
+      "tests/integration/runtime/test_hitl_resume_fault_injection.py": 6,
+      "tests/integration/runtime/test_side_effect_claim_lease_pg.py": 10,
+      "tests/integration/runtime/test_stale_worker_fencing_pg.py": 10,
+      "tests/integration/runtime/test_cross_process_checkpoint.py": 3
+    },
+    "summary_line": "53 passed in 134.46s (0:02:14)",
+    "log": "artifacts/final-governance-20261205/runtime/targeted-suite.log"
+  },
+  "gate11_repeat": {
+    "target": "tests/integration/runtime/test_tool_idempotency.py::test_gate11_side_effect_tool_executes_exactly_once_across_worker_kill",
+    "harness": "scripts/repeat_crash_recovery_test.py",
+    "calibration": {
+      "runs": 5,
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0,
+      "started_at": "2026-12-05T09:29:16Z",
+      "finished_at": "2026-12-05T09:31:04Z",
+      "summary_dir": "artifacts/final-governance-20261205/runtime/gate11-repeat/repeat-20261205T092916Z",
+      "log": "artifacts/final-governance-20261205/runtime/gate11-run5.log"
+    },
+    "campaign": {
+      "runs_requested": 40,
+      "runs_executed": 40,
+      "passed": 40,
+      "failed": 0,
+      "exit_code": 0,
+      "failure_rate": 0.0,
+      "started_at": "2026-12-05T09:31:13Z",
+      "finished_at": "2026-12-05T09:42:17Z",
+      "duration_seconds": {"min": 15.92, "p50": 16.34, "p95": 16.85, "max": 17.14},
+      "total_wall_seconds": 662.92,
+      "timed_out_iterations": 0,
+      "iterations_with_diagnostics": 0,
+      "single_sha": true,
+      "git_sha": "eb8daf261d52df907ef94d57e97e7b756ad94dff",
+      "clean_tree_throughout": false,
+      "clean_tree_caveat": "See git_dirty_note; pre-existing unrelated changes made every iteration report dirty.",
+      "summary_dir": "artifacts/final-governance-20261205/runtime/gate11-repeat-40/repeat-20261205T093113Z",
+      "summary_json": "artifacts/final-governance-20261205/runtime/gate11-repeat-40/repeat-20261205T093113Z/summary.json",
+      "summary_md": "artifacts/final-governance-20261205/runtime/gate11-repeat-40/repeat-20261205T093113Z/summary.md",
+      "log": "artifacts/final-governance-20261205/runtime/gate11-run40.log"
+    },
+    "fault_accounting": {
+      "planned_faults": 40,
+      "actual_faults": 40,
+      "fault_type": "SIGKILL of worker-A process group after side effect landed and before graph completion",
+      "valid_recoveries": 40,
+      "recovery_path": "lease expiry + production reconciler re-dispatch + worker-B resume from PostgreSQL checkpoint",
+      "startup_failures": 0,
+      "checkpoint_episode_mismatch": 0,
+      "duplicate_side_effects": 0,
+      "evidence_basis": "Each passing iteration asserts: terminal status SUCCEEDED, attempt>=2, external counter==1, tool_invocations>=2, ledger_hits>=1, exactly one SUCCEEDED tool_side_effects row. The harness wrote zero failure diagnostics artifacts.",
+      "dropped_failures": 0
+    },
+    "post_campaign_leakage_check": {
+      "idem_redis_keys": [],
+      "broker_unacked_keys_present": false,
+      "leftover_celery_workers": 0
+    }
+  },
+  "blockers": [],
+  "notes": [
+    "No real LLM/provider calls were made; all tests use real PG/Redis and deterministic fake providers.",
+    "Only the named isolated containers were used; other Docker containers were left untouched.",
+    "The targeted suite and Gate11 campaign both returned exit code 0."
+  ]
+}

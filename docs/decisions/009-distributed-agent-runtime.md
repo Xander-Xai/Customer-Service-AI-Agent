@@ -87,8 +87,14 @@ Session 生产模板默认 memory、MessageBus/SharedBlackboard 是进程内对�
 
 ## 仍未实现（保持为未来工作）
 
-独立 Agent Worker Pool 自动扩缩、backpressure/admission control、DLQ 告警、
+独立 Agent Worker Pool 自动扩缩、backpressure/admission control、
 broker-native DLX、Kubernetes/HPA、multi-region。
+
+**2026-12-05 superseding note**: the DLQ alert expression and `/metrics`
+exposure are now VERIFIED_LOCAL (real Prometheus FIRING). Alertmanager
+webhook/SMTP delivery, full-stack end-to-end and Grafana rendering remain
+`NOT_VERIFIED`. This note supersedes the older "DLQ 告警未实现" wording only
+for the local expression/exposure layer.
 见 [docs/design/async-agent-worker-architecture.md](../design/async-agent-worker-architecture.md)。
 完整设计见 [docs/design/agent-runtime.md](../design/agent-runtime.md)。
 

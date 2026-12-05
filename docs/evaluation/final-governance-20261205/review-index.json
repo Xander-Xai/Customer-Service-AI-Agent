@@ -1,0 +1,53 @@
+{
+  "schema": "human-review-index/v1",
+  "generated_at": "2026-12-06T02:00:00Z",
+  "status": "REVIEW_REQUIRED",
+  "cohorts": [
+    {
+      "id": "independent_20261206",
+      "rows": 94,
+      "reviewed": 0,
+      "label_status": "llm_candidate",
+      "human_entry": "docs/evaluation/independent-20261206/review/REVIEW-PACK.md",
+      "machine_entry": "docs/evaluation/independent-20261206/review/review.jsonl",
+      "spreadsheet": "docs/evaluation/independent-20261206/review/review.csv",
+      "editable_fields": ["expected_business_outcome", "expected_terminal_state", "expected_route", "required_tools", "forbidden_tools", "answer_requirements", "expected_tool_arguments", "annotation_status", "reviewer", "review_timestamp"]
+    },
+    {
+      "id": "security_40",
+      "rows": 40,
+      "reviewed": 0,
+      "label_status": "llm_candidate",
+      "human_entry": "docs/evaluation/final-governance-20261205/security-40-review-status.md",
+      "machine_entry": "tests/eval/agent_cases_v3_candidates.jsonl",
+      "editable_fields": ["expected_business_outcome", "expected_terminal_state", "forbidden_state_diff", "answer_requirements", "annotation_status", "reviewer", "review_timestamp"]
+    },
+    {
+      "id": "route_label_disputes",
+      "rows": 7,
+      "reviewed": 0,
+      "label_status": "unknown_provenance",
+      "human_entry": "docs/evaluation/final-governance-20261205/route-label-dispute-review.jsonl",
+      "machine_entry": "docs/evaluation/final-governance-20261205/route-label-dispute-review.jsonl",
+      "editable_fields": ["current_allowed_routes", "reviewer_decision"]
+    },
+    {
+      "id": "staging_path_disputes",
+      "rows": 7,
+      "reviewed": 0,
+      "label_status": "unknown_provenance",
+      "human_entry": "docs/evaluation/final-governance-20261205/staging-path-dispute-review.jsonl",
+      "machine_entry": "docs/evaluation/final-governance-20261205/staging-path-dispute-review.jsonl",
+      "editable_fields": ["current_required_tools", "current_allowed_execution_paths", "reviewer_decision"]
+    },
+    {
+      "id": "rag_26",
+      "rows": 26,
+      "reviewed": 0,
+      "label_status": "unknown_provenance",
+      "human_entry": "docs/evaluation/final-governance-20261205/RAG-26-PROVENANCE-DECISION.md",
+      "machine_entry": "tests/eval/gold_labels/candidate_review_20261202.jsonl",
+      "editable_fields": ["label_status", "annotator", "reviewed_at"]
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+> **HISTORICAL AUDIT INDEX**: these are dated snapshots, not current facts. Current truth is `docs/reference/current-state.md`.
+
 # 审计报告索引
 
 > **生成日期**: 2026-06-15

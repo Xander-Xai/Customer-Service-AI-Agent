@@ -1,3 +1,5 @@
+> **HISTORICAL SNAPSHOT — SUPERSEDED BY THE 2026-12-05 B+ GOVERNANCE AUDIT.** These results used old `human_confirmed` labels and old PASS semantics; formal human-confirmed metrics are now `NOT_MEASURED`. See `docs/evaluation/final-governance-20261205/`.
+
 # final-20261205 — 收尾治理变更与评测证据索引
 
 - 分支：`feat/final-governance-20261205`

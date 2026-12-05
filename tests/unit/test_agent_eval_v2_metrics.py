@@ -15,6 +15,7 @@ from evaluation.agent_eval.v2_cases import load_v2_dataset  # noqa: E402
 from evaluation.agent_eval.v2_metrics import (  # noqa: E402
     FAIL,
     INCONCLUSIVE,
+    MEASURED,
     NOT_MEASURED,
     PASS,
     overall_status,
@@ -81,17 +82,21 @@ def test_failed_calls_remain_in_denominator_and_only_successes_are_numerator():
     assert metric.status == FAIL
 
 
-def test_exact_route_diagnostic_without_threshold_does_not_gate_acceptance():
+def test_exact_route_diagnostic_without_threshold_is_measured_not_pass():
     exact = ratio_metric("route_exact_match", 3, 10)
     accepted = ratio_metric("route_accuracy", 10, 10, threshold=0.90)
-    assert exact.status == PASS
-    assert overall_status([accepted, exact]) == PASS
+    assert exact.status == MEASURED
+    # A diagnostic value is evidence, but it cannot complete an acceptance
+    # gate: the run is not PASS while an ungated metric is in the report.
+    assert overall_status([accepted, exact]) == INCONCLUSIVE
 
 
 def test_a_measured_failure_is_not_hidden_by_an_unmeasured_metric():
     measured_failure = ratio_metric("route_accuracy", 2, 10, threshold=0.90)
     unmeasured = ratio_metric("judge_score", 0, 0, threshold=0.85)
-    assert overall_status([measured_failure, unmeasured]) == INCONCLUSIVE
+    # A known failed gate is a FAIL; it must not be softened to INCONCLUSIVE
+    # just because another metric could not be measured.
+    assert overall_status([measured_failure, unmeasured]) == FAIL
 
 
 def test_not_measured_metric_cannot_create_overall_pass():
@@ -226,7 +231,9 @@ def test_tool_metrics_count_invalid_calls_and_exclude_missing_schema_and_deferre
     )
     verdict = BusinessOracle().score(case, trajectory)
 
-    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    metrics = _aggregate(
+        [case], [(case, trajectory, verdict)], planned_trials=1, human_confirmed_only=False
+    )
     by_name = {metric.name: metric for metric in metrics}
 
     schema = by_name["tool_schema_pass_rate"]
@@ -243,7 +250,9 @@ def test_missing_expected_call_is_excluded_from_argument_match_metric():
     trajectory = _metric_trajectory(case.case_id)
     verdict = BusinessOracle().score(case, trajectory)
 
-    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    metrics = _aggregate(
+        [case], [(case, trajectory, verdict)], planned_trials=1, human_confirmed_only=False
+    )
     argument_metric = next(
         metric for metric in metrics if metric.name == "business_argument_match_rate"
     )
@@ -270,7 +279,9 @@ def test_direct_erp_argument_reads_are_included_without_becoming_schema_calls():
     )
     verdict = BusinessOracle().score(case, trajectory)
 
-    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    metrics = _aggregate(
+        [case], [(case, trajectory, verdict)], planned_trials=1, human_confirmed_only=False
+    )
     by_name = {metric.name: metric for metric in metrics}
 
     assert by_name["business_argument_match_rate"].numerator == 1
@@ -331,7 +342,7 @@ def test_business_completion_and_approval_are_separate_diagnostic_metrics():
         (malformed, malformed_trajectory, malformed_verdict),
         (paused, paused_trajectory, paused_verdict),
     ]
-    metrics = _aggregate([malformed, paused], results, planned_trials=2)
+    metrics = _aggregate([malformed, paused], results, planned_trials=2, human_confirmed_only=False)
     by_name = {metric.name: metric for metric in metrics}
 
     assert by_name["business_success_rate"].numerator == 1
@@ -381,7 +392,9 @@ def test_auxiliary_erp_read_does_not_turn_a_correct_business_call_into_a_mismatc
     )
     verdict = BusinessOracle().score(case, trajectory)
 
-    metrics = _aggregate([case], [(case, trajectory, verdict)], planned_trials=1)
+    metrics = _aggregate(
+        [case], [(case, trajectory, verdict)], planned_trials=1, human_confirmed_only=False
+    )
     arguments = next(m for m in metrics if m.name == "business_argument_match_rate")
 
     assert (arguments.numerator, arguments.denominator) == (1, 1)
