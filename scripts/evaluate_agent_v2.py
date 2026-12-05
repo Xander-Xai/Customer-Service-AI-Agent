@@ -1651,6 +1651,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"--max-cases={args.max_cases} would truncate {len(cases)} explicitly "
                 "requested case(s); raise it or pass fewer --case values"
             )
+    elif args.split == "frozen_test" and str(args.manifest).strip().lower() == "all":
+        # Explicit full-split run. The historical fall-through to the generic
+        # 20-case limit made ``--manifest all`` silently run only 20 cases; a
+        # denominator of 20 was then labelled as the full frozen split.
+        manifest_count = len(cases)
+        manifest_hash = None
     elif args.split == "frozen_test" and str(args.manifest).strip().lower() != "all":
         # Formal frozen selection comes from the human-approved manifest, never
         # from a JSONL prefix or the old --max-cases=20 default. 'all' opts out
