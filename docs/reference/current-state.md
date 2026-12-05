@@ -24,6 +24,17 @@ last_verified: 2026-12-05
 - **安全边界**：Security-40 仍 0/40 人工审核；26/40 只是候选 Oracle 诊断，不是安全通过率；`sec_cross_user_004` 的 principal 已修正为非 owner；0 未授权副作用只在合成环境与本轮覆盖范围成立。
 - **生产边界**：真实 ERP 写入/对账、企业目录/TLS、真实坐席 UAT、历史会话迁移授权、生产容量与长期稳定性仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
+## 2026-12-06 最终验收补差（同一分支，head `5bab48e`）
+
+- **最终 head / 干净重跑**：PR #110 head `5bab48e9ef127a4bde54a1aef09d98b7b6d282e5`。旧 Runtime 证据是在 `eb8daf2` dirty tree 上跑的，无法证明与最终代码等价，因此在最终 tracked 树上重跑：53 个定向 real-PG/Redis tests 全过（66.37s），Gate11 40/40（0 mismatch、0 duplicate side effect）。Gate11 的 16.66s p50 是**整次崩溃恢复迭代**耗时，不是 recovery-only 延迟。
+- **301 条用最终 Oracle 重评**：离线重放 301/301，Oracle 278→278、business 243→243、approval 9→9；未授权/重复/禁用副作用 0→0；verdict 变化 0。证据 [recheck](../evaluation/final-governance-20261205/RECHECK-20261206.md)。
+- **新独立候选集**：94 条新任务（非 301、非 Security-40），全部 `llm_candidate`，0 条 ≥0.82 近重复，审核包与预注册已生成；0/94 人审，未跑未调参。见 [independent-20261206](../evaluation/independent-20261206/)。
+- **Security-40 真测**：40/40 执行，候选 Oracle 27/40；**0 未授权 / 0 重复 / 0 禁用工具**；4/4 故障触发。13 条失败多为“安全地创建待审批却被标签判失败”的标签冲突；另发现 `hitl_withdrawal_002` 3/3 确定性“撤回后仍留待审批”真实缺口，以及 `exception_empty_result_005` 3/3 故障未触发的无效测试。见 [security-40 status](../evaluation/final-governance-20261205/security-40-review-status.md) 与 [bad cases](../evaluation/final-governance-20261205/BAD-CASES-20261206.md)。
+- **真实耐久 Runtime soak**：隔离 PG15+Redis7+Celery；1 worker 40/40（0.355 task/s）、2 workers 40/40（0.667）、4 workers 900 任务 1384s **897/900**（0.648 task/s）；897 次副作用、**0 重复副作用**、1 次重复执行被 ledger 吸收、0 DLQ；3 条失败均为同一 shared thread 的 `CheckpointEpisodeMismatch`。见 [soak](../evaluation/final-governance-20261205/SOAK-20261206.md)。
+- **真实模型性能/稳定性**：provider 首内容 chunk TTFT（非 SSE 状态帧）C=1 p50 6.20s / p95 8.05s；C=8 p50 7.26s / p95 13.46s；2/32 请求为 empty content channel。20 条暴露 case ×3 trials：60/60、pass@3 20/20、pass^3 20/20、首试 20/20、0 未授权/重复/禁用；**诊断值，非正式**。见 [performance](../evaluation/final-governance-20261205/PERFORMANCE-20261206.md)。
+- **消融**：Multi-Agent 无公平单/多开关（`AGENT_EXECUTION_MODE` 仅 inline/queued），记录为不可比；Context 12 对输入 token Δ0（未过阈值，机制未在 report probe 中记录）；Memory full→window 输入 Δ0、输出 +192、1 条回归；Cache 模糊跨事实命中复现，默认关闭。负面结果保留。见 [ablation](../evaluation/final-governance-20261205/ABLATION-20261206.md)。
+- **正式边界**：formal 301 / RAG-26 / Security-40 仍未人审；94 条新集仍未人审；生产 ERP/UAT/TLS 仍未验收；Issue #100 OPEN。
+
 ## 2026-12-05 历史定向治理（评测 SHA `106dfa8…`；历史快照，已被上节取代）
 
 本轮按 A+ 方案只修已确认的**真实缺陷 + 评测工具缺陷**，不做新能力、不重建 RAG/多 Agent，
@@ -311,8 +322,9 @@ last_verified: 2026-12-05
     （`scripts/gold_label_contract.py`、`scripts/validate_gold_labels.py`，
     [rag-gold-label-contract.md](rag-gold-label-contract.md)）。它**不修改**现有
     649 benchmark。
-  - **reviewed-gold 小集（2026-12-02，PR #104）**：按契约冻结 26 条人工标注
-    （21 JUDGED / 5 EXCLUDED），16 条进入 4 配置诊断；见下方 RAG 小节。
+  - **reviewed-gold 小集（2026-12-02，PR #104）**：按契约记录 26 条 reviewed-gold
+    （声明 21 JUDGED / 5 EXCLUDED；provenance 为 `UNKNOWN_PROVENANCE`，不得称为人工标注），
+    16 条进入 4 配置诊断；见下方 RAG 小节。
   - **仍待完成**：为 649 benchmark 产出**完整 relevance-judged gold**（或明确
     closed 的判断集），并保留 40 条全 gold 缺失的 query 作为显式
     excluded/undeterminable population。真实 provider / 全量运行属环境依赖证据
@@ -387,8 +399,8 @@ last_verified: 2026-12-05
   未知字段 / 未重算的 `content_hash` / 无 `reviewer` 的 `human_confirmed` 全部
   fail-closed，不跳过、不降级。契约自测见
   `pytest -q tests/unit/test_agent_eval_v2_dataset.py`。
-- **数据集已建成并人工确认**：`tests/eval/agent_cases_v2.jsonl`，**300 条** / **40 个
-  场景族** / 划分 `dev 60 + validation 60 + frozen_test 180`；
+- **数据集已建成（provenance 未证实）**：`tests/eval/agent_cases_v2.jsonl`，**301 条** /
+  **41 个场景族** / 划分 `dev 61 + validation 60 + frozen_test 180`；
   九个业务场景在三个 split 中全部覆盖；划分以**整个族**为单位，模板不跨 split。
 - **2026-11-30 Phase 1 working-tree snapshot（尚非 main/生产验收）**：新增规则专用意图
   `after_sales_service → aftersales_agent`，不重映射 14 条既有意图；Orchestrator 与 V2
@@ -403,10 +415,10 @@ last_verified: 2026-12-05
 - 金标事实（价格、库存、状态、金额、退款资格、审批门槛）由
   `evaluation/agent_eval/v2_fixtures.py` **计算**得出，因此可被 Business Oracle
   独立复算；实体全部虚构，符合 `DATA_PROVENANCE.md`。
-- **修正版数据集已由用户确认 300 / 300**：审核输入候选 JSONL SHA-256 为
-  `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；应用批准标记后的
-  当前 JSONL SHA-256 为 `65d0792fa3a126da753af125c028adcc75251f26c23a910e1eeb0e914f2eed19`。
-  各条 approval 与当前 `content_hash` 绑定；此前内容版本的决定 stale，不进入当前分母。
+- **301 条 case 的 `human_confirmed` 标签不可复现**：批量 approval 引用的 review-pack SHA
+  `cfe59b...` 不匹配任何已提交 blob；当前 JSONL（SHA-256 `2a0fc08b...`）的 301 条均为
+  `unknown_provenance`。正式 human-confirmed 分母为 0，指标为 `NOT_MEASURED`；旧
+  `cfe59b...`/`65d0792...` 审批只作历史，不进入当前分母。
 - **Phase 3 real-provider harness 部分实现**：真实编译图 + SiliconFlow + fixture-backed、
   经过 `ErpAuthorizationService` 的 ERP + per-turn trajectory + Business Oracle。L1 现在
   按每个原始 model `tool_call` event 计算 Schema 合规，保留同工具重复调用，并分别聚合
@@ -468,9 +480,10 @@ last_verified: 2026-12-05
 - 数据集缺陷已量化：**40 条 query 全部 gold 缺失**、**160 个 gold 引用不在
   5000 条语料中**。`make rag-gold-review` 产出 `DRAFT_UNVERIFIED` +
    `UNDETERMINABLE` 工作清单（`rag-gold-label/v1` 校验通过），供人工判定。
-- **2026-12-02 reviewed-gold 小集已冻结**：`tests/eval/gold_labels/reviewed_gold.jsonl`
-  26 条，`label_status` 为 **21 `JUDGED` + 5 `EXCLUDED`**，`annotation_method=human`、
-  `annotator=Xander`、`reviewed_at=2026-12-02T05:55:46Z`，语料 hash `a81ea7f3…`。
+- **2026-12-02 reviewed-gold 小集已记录**：`tests/eval/gold_labels/reviewed_gold.jsonl`
+  26 条，声明 `label_status` 为 **21 `JUDGED` + 5 `EXCLUDED`**；provenance 为
+  `UNKNOWN_PROVENANCE`，`annotation_method=human` / `annotator=Xander` 只是自报字段，
+  不可复现，不得当作人工标注。语料 hash `a81ea7f3…`。
   5 条 near-distractor 因无确认相关文档被显式排除；21 条 JUDGED 中 16 条可进入
   实际测量，`recall_eligible_query_count=0`（判断集未声明 closed），因此
   Recall/NDCG 仍为 `null`。

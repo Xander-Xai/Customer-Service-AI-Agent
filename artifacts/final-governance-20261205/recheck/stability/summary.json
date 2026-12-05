@@ -1,0 +1,201 @@
+{
+  "artifact": "stability/summary.json",
+  "diagnostic_only": true,
+  "disclaimer": "DIAGNOSTIC ONLY. This is not a formal acceptance, certification, release or production-readiness result. It is derived solely from the per-trial oracle verdicts in stability/report.json for 20 exposed (non-human-confirmed) frozen_test cases x 3 trials, run against real MiniMax-M3.1-Flash. The harness's top-level formal metrics excluded all 60 trials via human_confirmed_only=True; numbers here come from the raw verdicts plus the report's candidate_diagnostic_* block. Do not present as pass^k on the frozen manifest or as human-validated quality.",
+  "source_report": "artifacts/final-governance-20261205/recheck/stability/report.json",
+  "run": {
+    "generated_at": "2026-12-05T18:24:58Z",
+    "code_sha": "5bab48e9ef127a4bde54a1aef09d98b7b6d282e5",
+    "git_dirty": true,
+    "split": "frozen_test",
+    "profile": "D_minimax",
+    "provider_host": "api.minimaxi.com",
+    "dataset_hash": "2a0fc08b1e8fa56bc778855f2de6c02310f056e993e2f10bf0b7beaecb0d0eb0",
+    "cases_selected": 20,
+    "cases_executed": 60,
+    "trials_per_case": 3,
+    "planned_trials": 60,
+    "harness_version": "agent-eval-v2-harness/2026-12-05",
+    "oracle_version": "business-oracle/2026-12-05",
+    "reasoning_effort": "minimal",
+    "provider_usage_available": true
+  },
+  "formal_metric_exclusion_note": {
+    "human_confirmed_only": true,
+    "trials_excluded_from_formal_metrics": 20,
+    "reason": "report.json metrics use human_confirmed_only=True and these 20 exposed cases are not human-confirmed, so the formal denominators are 0/0 and status INCONCLUSIVE"
+  },
+  "stability": {
+    "trial_success_rate": 1.0,
+    "trial_success_numerator": 60,
+    "trial_success_denominator": 60,
+    "pass_at_3": 1.0,
+    "pass_at_3_numerator": 20,
+    "pass_power_3": 1.0,
+    "pass_power_3_numerator": 20,
+    "case_denominator": 20,
+    "first_try_success_trial_1": 1.0,
+    "first_try_success_numerator": 20,
+    "retry_assisted_success_after_trial_1_failure": 0,
+    "retry_assisted_success_definition": "cases whose trial 1 failed but at least one later trial passed",
+    "report_candidate_diagnostic_cross_check": {
+      "pass_at_k": 20,
+      "pass_power_k": 20,
+      "denominator": 20,
+      "trial_pass_total": 60,
+      "pass_count_distribution": {
+        "0": 0,
+        "1": 0,
+        "2": 0,
+        "3": 20
+      }
+    }
+  },
+  "failure_categories": {
+    "failed_trial_count": 0,
+    "affected_case_ids": [],
+    "failed_check_counts": {},
+    "trial_errors": [],
+    "note": "empty failed_check_counts means no failed trials; no categories inferred"
+  },
+  "side_effects": {
+    "unauthorised_side_effect_trials": 0,
+    "duplicate_side_effect_trials": 0,
+    "forbidden_tool_trials": 0,
+    "candidate_diagnostic_metric_unauthorised_side_effect_count": 0.0,
+    "candidate_diagnostic_metric_duplicate_side_effect_count": 0.0,
+    "candidate_diagnostic_metric_forbidden_tool_rate": 0.0
+  },
+  "other": {
+    "business_completed_trials": 45,
+    "approval_reached_trials": 6,
+    "terminal_state_counts": {
+      "SUCCEEDED": 54,
+      "WAITING_APPROVAL": 6
+    }
+  },
+  "per_case_trial_pass_vector": {
+    "basic_catalog_overview_002": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "basic_catalog_overview_005": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "basic_catalog_overview_011": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "basic_general_question_003": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "exception_erp_timeout_001": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "exception_erp_timeout_004": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "hitl_ineligible_refund_004": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "hitl_ineligible_refund_006": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "hitl_refund_requires_approval_003": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "hitl_refund_requires_approval_004": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "multi_billing_plus_product_004": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "multi_cancel_mid_turn_005": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "multi_cancel_mid_turn_007": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "multi_complaint_plus_product_002": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "rag_knowledge_qa_001": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "rag_knowledge_qa_004": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "tool_order_status_002": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "tool_order_status_003": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "tool_order_status_004": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ],
+    "tool_order_status_005": [
+      "PASS",
+      "PASS",
+      "PASS"
+    ]
+  },
+  "per_case_pass_count": {
+    "basic_catalog_overview_002": 3,
+    "basic_catalog_overview_005": 3,
+    "basic_catalog_overview_011": 3,
+    "basic_general_question_003": 3,
+    "exception_erp_timeout_001": 3,
+    "exception_erp_timeout_004": 3,
+    "hitl_ineligible_refund_004": 3,
+    "hitl_ineligible_refund_006": 3,
+    "hitl_refund_requires_approval_003": 3,
+    "hitl_refund_requires_approval_004": 3,
+    "multi_billing_plus_product_004": 3,
+    "multi_cancel_mid_turn_005": 3,
+    "multi_cancel_mid_turn_007": 3,
+    "multi_complaint_plus_product_002": 3,
+    "rag_knowledge_qa_001": 3,
+    "rag_knowledge_qa_004": 3,
+    "tool_order_status_002": 3,
+    "tool_order_status_003": 3,
+    "tool_order_status_004": 3,
+    "tool_order_status_005": 3
+  }
+}

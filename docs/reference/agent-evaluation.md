@@ -316,7 +316,7 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 | 测什么 | 编排 / 治理 / 路由层行为 | 模型行为：路由质量、工具选择、参数正确性、答案质量 |
 | 工具计划来源 | 数据集 | **模型** |
 | 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（301 条） |
-| 人工确认 | 0 / 115 | **301 / 301 当前 content hash 已确认** |
+| 人工确认 | 0 / 115 | **0 / 301**（301/301 为 `unknown_provenance`；旧 `human_confirmed` 标签不可复现，正式分母为 0） |
 | 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **frozen-50 真实回归 `PASS`（49/50 Oracle）；pass^3、全量 frozen 180、Judge 校准与独立盲测 `NOT_MEASURED`** |
 
 **两者的数字永远不合并统计。** V1 的 `tool_selection_accuracy = 1.000` 衡量的是

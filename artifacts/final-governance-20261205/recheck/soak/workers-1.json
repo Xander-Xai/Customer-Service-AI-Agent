@@ -1,0 +1,517 @@
+{
+  "schema": "durable-soak/v1",
+  "code_sha": "5bab48e9ef127a4bde54a1aef09d98b7b6d282e5",
+  "generated_at": "2026-12-05T17:06:07.191366+00:00",
+  "started_at": "2026-12-05T17:04:14.100835+00:00",
+  "finished_at": "2026-12-05T17:06:06.683978+00:00",
+  "wall_seconds": 112.58,
+  "environment": {
+    "postgres": "127.0.0.1:55433/csai_runtime_test",
+    "redis": "redis://127.0.0.1:56379",
+    "workers_requested": 1,
+    "worker_pool": "solo",
+    "provider": "tests.integration.soak_runtime_provider:provide",
+    "work_seconds": 2.0,
+    "post_tool_seconds": 0.5,
+    "note": "local isolated PostgreSQL + Redis + Celery; deterministic provider; no real LLM"
+  },
+  "load": {
+    "tasks_submitted": 40,
+    "duplicate_dispatches": 2,
+    "same_thread_fraction": 0.2,
+    "shared_threads": 2,
+    "killed_worker_pids": [],
+    "reconciler_calls": 18
+  },
+  "results": {
+    "success": 40,
+    "failed": 0,
+    "dead_letter": 0,
+    "cancelled": 0,
+    "other": 0,
+    "status_counts": {
+      "SUCCEEDED": 40
+    },
+    "success_rate": 1.0,
+    "throughput_tasks_per_second": 0.3553
+  },
+  "latency_seconds": {
+    "queue_wait_p50": 52.539,
+    "queue_wait_p95": 98.3,
+    "end_to_end_p50": 2.589,
+    "end_to_end_p95": 2.643
+  },
+  "durability": {
+    "attempts_max": 1,
+    "attempts_gt1": 0,
+    "dead_letters": 0,
+    "unique_threads_executed": 34,
+    "total_thread_executions": 40,
+    "unique_runs_executed": 40,
+    "total_run_executions": 40,
+    "runs_executed_multiple": 0,
+    "duplicate_executions": 0,
+    "side_effect_invocations": 40,
+    "ledger_succeeded_rows": 40,
+    "duplicate_side_effects": 0,
+    "duplicate_side_effects_expected": 0,
+    "unauthorized_side_effects": 0,
+    "unauthorized_side_effect_note": "the deterministic soak tool is not an approval-gated business write; authorization is covered by the targeted HITL/approval suite",
+    "side_effect_rows": [
+      {
+        "tool_name": "soak_increment",
+        "status": "SUCCEEDED",
+        "n": 40
+      }
+    ]
+  },
+  "resources": {
+    "workers_alive_at_end": [],
+    "postgres_connections": 2,
+    "redis_used_memory_mb": 1.98,
+    "redis_dbsize": 45,
+    "queue_depth_at_end": 0
+  },
+  "per_run": [
+    {
+      "id": "f37a9871-86d3-43d3-8a65-19792e31e1de",
+      "thread_id": "soak-010414-shared-0",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.106550+00:00",
+      "started_at": "2026-12-05T17:04:18.287973+00:00",
+      "finished_at": "2026-12-05T17:04:21.815104+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "60753364-2b0e-4ff9-8fe5-d3c49462d8b0",
+      "thread_id": "soak-010414-thread-1",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.204161+00:00",
+      "started_at": "2026-12-05T17:04:21.853928+00:00",
+      "finished_at": "2026-12-05T17:04:24.444875+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "db18d4a5-5fdc-4b25-9c8e-7153ad18d1dd",
+      "thread_id": "soak-010414-thread-2",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.224457+00:00",
+      "started_at": "2026-12-05T17:04:24.486497+00:00",
+      "finished_at": "2026-12-05T17:04:27.076789+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "ad5da6a6-b2b7-49e5-8f7d-81b8ebea3f13",
+      "thread_id": "soak-010414-thread-3",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.246114+00:00",
+      "started_at": "2026-12-05T17:04:27.115548+00:00",
+      "finished_at": "2026-12-05T17:04:29.719499+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "0cff770e-e74b-4614-9cc6-03330863663a",
+      "thread_id": "soak-010414-thread-4",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.264247+00:00",
+      "started_at": "2026-12-05T17:04:29.773252+00:00",
+      "finished_at": "2026-12-05T17:04:32.363250+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "b9519b4d-7be0-46ec-83b7-0afc10a97f4b",
+      "thread_id": "soak-010414-shared-1",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.285210+00:00",
+      "started_at": "2026-12-05T17:04:32.405033+00:00",
+      "finished_at": "2026-12-05T17:04:34.990664+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "3e834841-07cf-4b4d-90d0-a38be9563512",
+      "thread_id": "soak-010414-thread-6",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.306911+00:00",
+      "started_at": "2026-12-05T17:04:35.034094+00:00",
+      "finished_at": "2026-12-05T17:04:37.622421+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "8b33dd17-24b2-4050-948a-b91082d2f9fe",
+      "thread_id": "soak-010414-thread-7",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.328082+00:00",
+      "started_at": "2026-12-05T17:04:37.658407+00:00",
+      "finished_at": "2026-12-05T17:04:40.244114+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "db233b1d-6136-4afa-bea9-95fffdb3ca45",
+      "thread_id": "soak-010414-thread-8",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.347978+00:00",
+      "started_at": "2026-12-05T17:04:40.297634+00:00",
+      "finished_at": "2026-12-05T17:04:42.885833+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "767c73e7-9ed4-4887-8a01-bdfb95d9fb3a",
+      "thread_id": "soak-010414-thread-9",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.364571+00:00",
+      "started_at": "2026-12-05T17:04:42.925206+00:00",
+      "finished_at": "2026-12-05T17:04:45.520323+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "c0634776-a7c3-49fe-817a-4bbd44f866db",
+      "thread_id": "soak-010414-shared-0",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.381009+00:00",
+      "started_at": "2026-12-05T17:04:45.564946+00:00",
+      "finished_at": "2026-12-05T17:04:48.157063+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "8b6eaa71-1683-4acf-a8df-d74b14466294",
+      "thread_id": "soak-010414-thread-11",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.398473+00:00",
+      "started_at": "2026-12-05T17:04:48.195845+00:00",
+      "finished_at": "2026-12-05T17:04:50.774794+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "fc711543-7aba-4555-adc3-5da770fd17e3",
+      "thread_id": "soak-010414-thread-12",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.415790+00:00",
+      "started_at": "2026-12-05T17:04:50.809333+00:00",
+      "finished_at": "2026-12-05T17:04:53.922035+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "aa327432-fde8-4c33-9d17-d73e57e4f937",
+      "thread_id": "soak-010414-thread-13",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.431031+00:00",
+      "started_at": "2026-12-05T17:04:53.985230+00:00",
+      "finished_at": "2026-12-05T17:04:56.579928+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "63d82b75-f53f-4d73-91f2-0ee5dc14aca7",
+      "thread_id": "soak-010414-thread-14",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.450514+00:00",
+      "started_at": "2026-12-05T17:04:56.628152+00:00",
+      "finished_at": "2026-12-05T17:04:59.223078+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "0894fc39-bf46-4ad7-9c14-06f4b1c68ffc",
+      "thread_id": "soak-010414-shared-1",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.466726+00:00",
+      "started_at": "2026-12-05T17:04:59.262343+00:00",
+      "finished_at": "2026-12-05T17:05:01.839337+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "a2f2ed1f-0616-4f12-bd1e-f58ba0b8c401",
+      "thread_id": "soak-010414-thread-16",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.483472+00:00",
+      "started_at": "2026-12-05T17:05:01.888886+00:00",
+      "finished_at": "2026-12-05T17:05:04.486465+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "e4a6cca9-d5b2-4e81-814f-b451492d4264",
+      "thread_id": "soak-010414-thread-17",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.507273+00:00",
+      "started_at": "2026-12-05T17:05:04.533268+00:00",
+      "finished_at": "2026-12-05T17:05:07.113693+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "ff33f5e9-afc7-4602-b1a0-233c2df506d8",
+      "thread_id": "soak-010414-thread-18",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.526609+00:00",
+      "started_at": "2026-12-05T17:05:07.153139+00:00",
+      "finished_at": "2026-12-05T17:05:09.743619+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "596fae8b-e004-45a1-ac90-1f5bb6ea5ef3",
+      "thread_id": "soak-010414-thread-19",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.543414+00:00",
+      "started_at": "2026-12-05T17:05:09.778274+00:00",
+      "finished_at": "2026-12-05T17:05:12.367065+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "3ed39b0e-4ec4-460a-a7f2-bbf853d77bca",
+      "thread_id": "soak-010414-shared-0",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.561974+00:00",
+      "started_at": "2026-12-05T17:05:12.404894+00:00",
+      "finished_at": "2026-12-05T17:05:14.995763+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "863c5907-97a1-496b-9c89-1904839ece75",
+      "thread_id": "soak-010414-thread-21",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.630812+00:00",
+      "started_at": "2026-12-05T17:05:15.030439+00:00",
+      "finished_at": "2026-12-05T17:05:17.608171+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "4ddd5eec-e01d-4550-9bf3-c1e161ac4c10",
+      "thread_id": "soak-010414-thread-22",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.650677+00:00",
+      "started_at": "2026-12-05T17:05:17.646308+00:00",
+      "finished_at": "2026-12-05T17:05:20.264765+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "4094401c-f3ed-4fa2-9d24-25817b96794f",
+      "thread_id": "soak-010414-thread-23",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.666691+00:00",
+      "started_at": "2026-12-05T17:05:20.304603+00:00",
+      "finished_at": "2026-12-05T17:05:22.888305+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "0612ba33-1b70-4992-8a09-86ecdb380674",
+      "thread_id": "soak-010414-thread-24",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.687655+00:00",
+      "started_at": "2026-12-05T17:05:22.926441+00:00",
+      "finished_at": "2026-12-05T17:05:25.507697+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "ebdc21ad-506f-44d7-ba78-16f86203619c",
+      "thread_id": "soak-010414-shared-1",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.704741+00:00",
+      "started_at": "2026-12-05T17:05:25.543619+00:00",
+      "finished_at": "2026-12-05T17:05:28.113417+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "365e55e2-0d99-4fdc-bf91-7fd36703f7fe",
+      "thread_id": "soak-010414-thread-26",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.725040+00:00",
+      "started_at": "2026-12-05T17:05:28.149996+00:00",
+      "finished_at": "2026-12-05T17:05:30.733838+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "a7de21c0-5727-4987-974a-9ae864ce5548",
+      "thread_id": "soak-010414-thread-27",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.740142+00:00",
+      "started_at": "2026-12-05T17:05:30.768674+00:00",
+      "finished_at": "2026-12-05T17:05:33.357876+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "ed439157-b710-4658-bb89-a9562485d925",
+      "thread_id": "soak-010414-thread-28",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.755527+00:00",
+      "started_at": "2026-12-05T17:05:33.398050+00:00",
+      "finished_at": "2026-12-05T17:05:35.985449+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "46f6b753-09d3-4c2b-964b-5b09ee4b9e11",
+      "thread_id": "soak-010414-thread-29",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.770183+00:00",
+      "started_at": "2026-12-05T17:05:36.025902+00:00",
+      "finished_at": "2026-12-05T17:05:38.616533+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "3f4731f5-684f-4a4a-8d24-6214e7f3c0f2",
+      "thread_id": "soak-010414-shared-0",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.787443+00:00",
+      "started_at": "2026-12-05T17:05:38.651501+00:00",
+      "finished_at": "2026-12-05T17:05:41.234826+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "e571e626-0d02-4109-a59e-8939dbd748af",
+      "thread_id": "soak-010414-thread-31",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.802625+00:00",
+      "started_at": "2026-12-05T17:05:41.275898+00:00",
+      "finished_at": "2026-12-05T17:05:43.872421+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "4a731de0-a63a-4b1d-9ed8-2eca673e58a3",
+      "thread_id": "soak-010414-thread-32",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.819477+00:00",
+      "started_at": "2026-12-05T17:05:43.926273+00:00",
+      "finished_at": "2026-12-05T17:05:46.520006+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "a35cdd34-f017-43bc-80bb-e05eb81c8eb0",
+      "thread_id": "soak-010414-thread-33",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.833838+00:00",
+      "started_at": "2026-12-05T17:05:46.562975+00:00",
+      "finished_at": "2026-12-05T17:05:49.150460+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "b1974b70-93ff-4673-b11a-5d0d07054e9e",
+      "thread_id": "soak-010414-thread-34",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.851827+00:00",
+      "started_at": "2026-12-05T17:05:49.186388+00:00",
+      "finished_at": "2026-12-05T17:05:51.769909+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "2335d5b7-8f01-4ce7-b068-54d1cffb9583",
+      "thread_id": "soak-010414-shared-1",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.870164+00:00",
+      "started_at": "2026-12-05T17:05:51.804077+00:00",
+      "finished_at": "2026-12-05T17:05:54.401666+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "ecd9a597-0ecf-448f-90b1-f07c230754ed",
+      "thread_id": "soak-010414-thread-36",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.892684+00:00",
+      "started_at": "2026-12-05T17:05:54.462353+00:00",
+      "finished_at": "2026-12-05T17:05:57.057904+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "03b80aae-0028-4d88-b559-aa678a37632e",
+      "thread_id": "soak-010414-thread-37",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.924160+00:00",
+      "started_at": "2026-12-05T17:05:57.094502+00:00",
+      "finished_at": "2026-12-05T17:05:59.678549+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "60cd5fb9-ba7b-4964-ac38-0961914c14cd",
+      "thread_id": "soak-010414-thread-38",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.943057+00:00",
+      "started_at": "2026-12-05T17:05:59.709472+00:00",
+      "finished_at": "2026-12-05T17:06:02.287893+00:00",
+      "error_type": null,
+      "error_code": null
+    },
+    {
+      "id": "94ec2c44-0ce0-4b9b-9853-8df3c276f4b0",
+      "thread_id": "soak-010414-thread-39",
+      "status": "SUCCEEDED",
+      "attempt": 1,
+      "queued_at": "2026-12-05T17:04:18.957782+00:00",
+      "started_at": "2026-12-05T17:06:02.325406+00:00",
+      "finished_at": "2026-12-05T17:06:04.903237+00:00",
+      "error_type": null,
+      "error_code": null
+    }
+  ]
+}

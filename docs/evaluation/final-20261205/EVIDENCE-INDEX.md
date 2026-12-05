@@ -12,7 +12,9 @@
 | 项 | 值 |
 |---|---|
 | 正式评测代码 SHA | `106dfa8b870d5ddb5fc756b7fa58ad1e44ed15be`（所有本报告 `code_sha`，`git_dirty=false`） |
-| 最终候选 head（PR #106） | `365987f6a3ea45a11a949479774b88ed37fd2114`（评测后仅追加 `1ccf6a7` V1 短语 CI 修复 + 文档，正式用例文本零命中） |
+| PR #106 delivery head | `18682940025a7547a0143a01dbcd8e7b9edc55a7` |
+| 评测后 CI head | `365987f6a3ea45a11a949479774b88ed37fd2114`（仅追加 `1ccf6a7` V1 短语 CI 修复 + 文档，正式用例文本零命中） |
+| Merge commit / v1.3.0 / `origin/main` | `eb8daf261d52df907ef94d57e97e7b756ad94dff` |
 | 报告 schema / 评分器 | `agent-eval-v2-evidence/v2`；Oracle `evaluation/agent_eval/v2_oracle.py`、driver `scripts/evaluate_agent_v2.py`，均钉在 `106dfa8` |
 | 模型 profile | `D_minimax`（MiniMax-3.1-Flash；router/domain_agent/react_agent/vision 同一模型；真实 provider） |
 | 环境标签 | `REAL_API_SYNTHETIC_ENV`（报告快照标签，非环境变量；fixture ERP，无真实 ERP / 通知 / 退款 / 坐席 UAT） |

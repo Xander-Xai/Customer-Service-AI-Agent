@@ -3,7 +3,14 @@
 Status: **UNKNOWN_PROVENANCE confirmed; formal labels relabelled; human review not performed**
 Initial snapshot: `2026-12-05T09:30:54Z` (UTC); final branch update: `2026-12-05T20:50Z`
 Branch: `feat/interview-evidence-final-governance-20261205`
-HEAD: `ebbf87c9fa349af17470a824e5f8e9cdbb750dd7`
+HEAD at the initial snapshot: `ebbf87c9fa349af17470a824e5f8e9cdbb750dd7`
+Current final head (2026-12-06 recheck): `5bab48e9ef127a4bde54a1aef09d98b7b6d282e5`
+
+> Correction: an earlier version of this line named `ebbf87c` as the branch HEAD.
+> `ebbf87c` was the snapshot head, not the final PR head. The provenance finding
+> itself was unchanged by the later `5bab48e` fix, which only tightened two
+> fail-closed authorization branches in the Oracle; the 301-case re-score below
+> confirms zero verdict changes.
 
 This document records a provenance finding and the resulting branch action: the
 301 formal cases were changed from `human_confirmed` to `unknown_provenance`.
@@ -182,3 +189,41 @@ open and is tracked separately. See
 - Do not say the 26 RAG rows are human JUDGED.
 - Do not say the 40 security cases are human-reviewed or that 26/40 is a security pass rate.
 - Do not call any `llm_candidate` label gold.
+
+---
+
+## 8. 2026-12-06 recheck against the final head `5bab48e`
+
+The final head added two fail-closed authorization branches to
+`evaluation/agent_eval/v2_oracle.py`:
+
+- a scoped grant with a proposal fingerprint no longer authorizes a receipt that
+  has no fingerprint;
+- an executed attempt whose arguments cannot be canonically fingerprinted no
+  longer inherits an approval.
+
+The existing 301 recorded trajectories were re-scored offline with this exact
+final Oracle (no provider call). Source reports: `frozen-180` (85), `frozen-remaining`
+(95), `dev-61` (61), `validation-60` (60).
+
+| Field | Recorded | Re-scored with final Oracle | Changed |
+|---|---:|---:|---:|
+| Oracle passed | 278 | 278 | **0** |
+| business_completed | 243 | 243 | **0** |
+| approval_reached | 9 | 9 | **0** |
+| unauthorised_side_effect | 0 | 0 | **0** |
+| duplicate_side_effect | 0 | 0 | **0** |
+| forbidden_tool_executed | 0 | 0 | **0** |
+
+Evidence: `artifacts/final-governance-20261205/recheck/oracle-replay/`
+(`*.replay.json` and `full-field-compare.json`).
+
+Interpretation: the fail-closed change is a **tightening** that only affects a
+trajectory whose evidence could not bind an execution to its approval. None of
+the 301 existing trajectories has that shape, so the historical diagnostic
+numbers remain valid under the final Oracle. This does not upgrade the 301 set
+to gold; it remains `unknown_provenance`.
+
+A separate, genuinely new 94-row candidate set now exists at
+`tests/eval/agent_cases_independent_20261206.jsonl`. It is `llm_candidate`
+on 94/94 rows and has **not** been run or human-reviewed.

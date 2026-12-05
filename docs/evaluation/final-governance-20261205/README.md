@@ -1,6 +1,6 @@
 # 2026-12-05 证据定向治理（B+）
 
-Status: **IN_PROGRESS / final diagnostic evidence pending**
+Status: **REVIEW_REQUIRED / local recheck complete; formal metrics NOT_MEASURED**
 Branch: `feat/interview-evidence-final-governance-20261205`
 
 This directory contains the evidence-oriented governance record. It does not
@@ -28,8 +28,16 @@ claim production acceptance or human-confirmed model quality.
 | `DATASET-PROVENANCE-AND-REVIEW.md` | PR #103/#104 provenance reconciliation and counts |
 | `route-label-dispute-review.jsonl` | 7 route-label adjudication rows |
 | `staging-path-dispute-review.jsonl` | 7 staging path/tool conflicts |
-| `security-40-review-status.md` | 40 security candidates, 0/40 human review, fixed cross-user row |
-| `DOCUMENTATION-CONSISTENCY-AUDIT.md` | Date/SHA/metric/doc drift findings |
+| `security-40-review-status.md` | 40 security candidates, 0/40 human review, real 2026-12-06 diagnostic |
+| `RECHECK-20261206.md` | clean-SHA runtime rerun, Gate11 timing, 301 Oracle replay |
+| `SOAK-20261206.md` | real PG/Redis/Celery 1/2/4-worker soak and failures |
+| `PERFORMANCE-20261206.md` | real MiniMax provider TTFT and 20x3 stability |
+| `ABLATION-20261206.md` | Multi-Agent comparability probe, Context/Memory/Cache results |
+| `BAD-CASES-20261206.md` | withdrawal gap, invalid fault test, label conflicts |
+| `HUMAN-REVIEW-PACKAGE-20261206.md` | consolidated human review entry point |
+| `METRICS-REGISTRY-20261206.csv` | reconciled metrics and resume_eligibility |
+| `RESUME-METRICS-RECOMMENDATION-20261206.md` | recommended resume metrics |
+| `review-index.json` | machine-readable review cohort index |
 
 Runtime evidence lives in `artifacts/final-governance-20261205/runtime/`.
 Evaluation evidence lives in `artifacts/final-governance-20261205/eval/`.

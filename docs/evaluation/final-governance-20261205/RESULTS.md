@@ -41,6 +41,6 @@ accuracy score.
 
 - Gate11: 40/40, 0 checkpoint mismatch, 0 duplicate side effect.
 - Targeted runtime/HITL tests: 53 passed.
-- Oracle self-test: 11/11 injected defects, 50 positive controls 0 mismatch.
+- Oracle self-test: 11/11 injected defects; 50 controls replayed, 48 unchanged, 2 expected fault-injection changes (`exception_erp_timeout_001/004`), 0 unexpected mismatch.
 - Smoke-5: 4/5 first run; timeout case re-probed 3/3.
 - Cache: fuzzy cross-fact false hit reproduced; default off.

@@ -13,11 +13,11 @@
 
 > **一键 demo**：`make demo-offline`（Mock LLM、无 API Key、输出可审计证据卡）。
 >
-> **2026-12-05 证据定向治理（B+）**：评测基础设施修复了 `PASS`/`MEASURED` 语义、审批与副作用绑定、config probe 时序、全量 frozen split 截断和缓存回退接线。审计发现此前 301 条 `human_confirmed` 的 provenance 无法从仓库证据复现，因此当前数据集标记为 `unknown_provenance`，**正式 human-confirmed 指标为 `NOT_MEASURED`**；真实 MiniMax 301 条诊断为 4 个批次（frozen 85+95、dev 61、validation 60）：Oracle 278/301、business_completed 243/301、route 294/301、tool success 416/416、0 未授权/重复副作用；**不是正式准确率，也不是单一预注册批次**。数据集来源、人工审核包、Runtime 证据和最终评测报告见 [`docs/evaluation/final-governance-20261205/`](docs/evaluation/final-governance-20261205/)。
+> **2026-12-05 证据定向治理（B+）**：评测基础设施修复了 `PASS`/`MEASURED` 语义、审批与副作用绑定、config probe 时序、全量 frozen split 截断和缓存回退接线。审计发现此前 301 条 `human_confirmed` 的 provenance 无法从仓库证据复现，因此当前数据集标记为 `unknown_provenance`，**正式 human-confirmed 指标为 `NOT_MEASURED`**；真实 MiniMax 301 条诊断为 4 个批次（frozen 85+95、dev 61、validation 60）：Oracle 278/301、business_completed 243/301、route 294/301、tool success 416/416、0 未授权/重复副作用；**不是正式准确率，也不是单一预注册批次**。数据集来源、人工审核包、Runtime 证据和最终评测报告见 [`docs/evaluation/final-governance-20261205/`](docs/evaluation/final-governance-20261205/)。2026-12-06 最终补差（head `5bab48e`）新增：干净 tracked 树重跑 53/53 + Gate11 40/40、301 条最终 Oracle 重评 0 变化、94 条全新独立候选集（0/94 人审）、Security-40 真测 0 未授权/重复/禁用副作用（候选 27/40）、真实 PG/Redis/Celery soak 897/900 且 0 重复副作用、MiniMax provider TTFT 与 20×3 稳定性（60/60、pass³ 20/20）、Context/Memory/Multi-Agent 限定消融；证据入口 [`RECHECK-20261206.md`](docs/evaluation/final-governance-20261205/RECHECK-20261206.md) 与 [`HUMAN-REVIEW-PACKAGE-20261206.md`](docs/evaluation/final-governance-20261205/HUMAN-REVIEW-PACKAGE-20261206.md)。
 >
 > **历史快照（旧数据集/旧 PASS 语义，不可当当前正式结果）**：干净候选 SHA `106dfa8…` + 真实 MiniMax-3.1-Flash + 合成业务环境上，Quality-60 58/60、Validation-60 50/60、Dev-61 54/61、Frozen-180 175/180；Security-40 候选 0 未授权副作用、人工审核 0/40。这些数字不能与新批次或正式 human-confirmed 指标合并。
 >
-> **历史回归证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测 judged query（21 JUDGED / 5 EXCLUDED），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
+> **历史回归证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测；26 条声明为 21 JUDGED / 5 EXCLUDED，但 provenance 为 UNKNOWN_PROVENANCE（不得称为人工 JUDGED/gold），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
 
 ## 项目特点
 
@@ -242,9 +242,10 @@ artifact 总体状态仍是 `INCONCLUSIVE`（`route_exact_match` `NOT_MEASURED`�
 [可信度审计](docs/evaluation/final-20261203/CREDIBILITY-AUDIT.md) 与
 [预注册](docs/evaluation/final-20261203/PREREGISTRATION.md)。
 
-RAG 侧 [26 条 reviewed-gold 标注](tests/eval/gold_labels/reviewed_gold.jsonl)
-（政策/商品/改写/近似干扰/无答案）现为 **21 条 `JUDGED` + 5 条 `EXCLUDED`**
-（`annotation_method=human`、`annotator=Xander`、语料 hash `a81ea7f3…`）。其中 21 条
+RAG 侧 [26 条 reviewed-gold 记录](tests/eval/gold_labels/reviewed_gold.jsonl)
+（政策/商品/改写/近似干扰/无答案）声明为 **21 条 `JUDGED` + 5 条 `EXCLUDED`**；
+但 provenance 仍为 `UNKNOWN_PROVENANCE`，`annotation_method=human` / `annotator=Xander`
+不可从仓库证据复现，因此不得称为人工标注、human JUDGED 或 gold。其中 21 条
 JUDGED 有 16 条可进入实际测量，5 条近似干扰因无确认相关文档被显式排除；Recall/NDCG
 仍不可报（`recall_eligible_query_count=0`）。同一语料 / Top-K=8 的
 [reviewed-gold 小集报告](artifacts/evaluation/rag-reviewed-gold/20261202T105057Z/report.json)：

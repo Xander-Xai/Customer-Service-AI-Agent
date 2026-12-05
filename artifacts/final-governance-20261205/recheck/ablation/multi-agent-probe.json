@@ -1,0 +1,47 @@
+{
+  "schema": "multi-agent-comparability-probe/v1",
+  "execution_mode_resolution": {
+    "stdout": "inline inline",
+    "stderr_tail": []
+  },
+  "mode_selection_samples": [
+    {
+      "query": "你好",
+      "complexity": 5,
+      "query_type": "greeting",
+      "fast_path": true,
+      "selected_mode": "sequential"
+    },
+    {
+      "query": "查一下订单状态",
+      "complexity": 30,
+      "query_type": "order_status",
+      "fast_path": false,
+      "selected_mode": "sequential"
+    },
+    {
+      "query": "订单退款问题，产品成分也要看，还要技术支持",
+      "complexity": 85,
+      "query_type": "complaint",
+      "fast_path": false,
+      "selected_mode": "hierarchical"
+    },
+    {
+      "query": "投诉你们的产品，退款也不处理，使用还出问题",
+      "complexity": 90,
+      "query_type": "complaint",
+      "fast_path": false,
+      "selected_mode": "hierarchical"
+    }
+  ],
+  "distinct_modes_observed": [
+    "hierarchical",
+    "sequential"
+  ],
+  "conclusion": "AGENT_EXECUTION_MODE is inline|queued (dispatch), not single|multi. Collaboration mode is selected from routing complexity/domain. There is no existing paired single/multi switch, so a fair paired ablation would require monkeypatching select_mode_name, which changes the orchestration under test. Recorded as not comparable with the current mechanism.",
+  "evidence": {
+    "execution_mode_contract": "tests/unit/test_execution_mode_contract.py",
+    "orchestrator": "collaboration/orchestrator.py::select_mode_name",
+    "graph_edge": "core/graph_builder.py:628"
+  }
+}
