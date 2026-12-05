@@ -36,7 +36,7 @@ claim production acceptance or human-confirmed model quality.
 | `BAD-CASES-20261206.md` | withdrawal gap, invalid fault test, label conflicts |
 | `HUMAN-REVIEW-PACKAGE-20261206.md` | consolidated human review entry point |
 | `METRICS-REGISTRY-20261206.csv` | reconciled metrics and resume_eligibility |
-| `RESUME-METRICS-RECOMMENDATION-20261206.md` | recommended resume metrics |
+| `METRICS-CITABILITY-RECOMMENDATION-20261206.md` | recommended resume metrics |
 | `review-index.json` | machine-readable review cohort index |
 
 Runtime evidence lives in `artifacts/final-governance-20261205/runtime/`.

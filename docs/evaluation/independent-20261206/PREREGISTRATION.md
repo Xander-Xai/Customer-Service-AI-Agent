@@ -11,7 +11,7 @@ observed by running the set.
 | Dataset SHA-256 | `7b62f089d55ab71c798afb122ec91d28769e8b6fb94c33f39b8b4715d86745b1` |
 | Rows | 94 |
 | Model | MiniMax-M3.1-Flash (`D_minimax`) |
-| Environment | `REAL_API_SYNTHETIC_ENV` (fixture ERP, no real ERP write) |
+| Environment | `REAL_API_SYNTHETIC_ENV` (historical report label, not an environment variable; fixture ERP, no real ERP write) |
 | Trials | 3 per case for stability; first trial also reported separately |
 
 The dataset hash and the code SHA at run time must be recorded in the report.

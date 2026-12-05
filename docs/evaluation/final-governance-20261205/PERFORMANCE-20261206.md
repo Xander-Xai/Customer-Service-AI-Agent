@@ -3,7 +3,7 @@
 Status: **DIAGNOSTIC / LOCALLY MEASURED — NOT PRODUCTION SLO**
 
 Model: MiniMax-M3.1-Flash (`D_minimax`), real provider. Environment:
-`REAL_API_SYNTHETIC_ENV` (fixture ERP, local host). Code:
+`REAL_API_SYNTHETIC_ENV` (historical report label, not an environment variable; fixture ERP, local host). Code:
 `5bab48e9ef127a4bde54a1aef09d98b7b6d282e5`.
 
 ## 1. Provider first-content-chunk TTFT
@@ -17,7 +17,7 @@ response-cache reuse is possible.
 |---:|---:|---:|---:|---:|---:|---:|
 | 1 | 8 | 8 | 6,203.7 ms | 8,046.5 ms | 8,015.1 ms | 0.131 req/s |
 | 2 | 8 | 7 | 6,594.6 ms | 10,743.7 ms | — | 0.19 req/s |
-| 4 | 8 | 7 | 5,974.5 ms | 13,682.0 ms | — | 0.26 req/s |
+| 4 | 8 | 7 | 5,974.5 ms | 13,682 ms | — | 0.26 req/s |
 | 8 | 8 | 8 | 7,258.6 ms | 13,460.6 ms | — | 0.39 req/s |
 
 Two requests (concurrency 2 #2, concurrency 4 #1) returned HTTP-200 streams
