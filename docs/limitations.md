@@ -22,6 +22,25 @@
 
 ---
 
+## 0. 2026-12-05 最终定向治理补充边界
+
+本轮在干净候选 SHA `106dfa8…` 上重跑关键集合（Quality-60 58/60、Validation-60 50/60、
+Dev-61 54/61、Frozen-180 175/180、Security-40 0 未授权副作用），但以下边界仍然成立：
+
+- **非生产**：报告快照标签 `REAL_API_SYNTHETIC_ENV`（非环境变量）用于 fixture ERP；没有真实 ERP、坐席通知/SLA、企业目录/TLS、
+  容量与长期稳定性验证（Issue #100）。
+- **非整体 PASS**：所有正式报告 `overall_status=INCONCLUSIVE`；`route_exact_match` 未测，Judge 未校准。
+- **剩余失败是真实的**：Validation 7 条指定 staging 只读通道未被模型选中；若干 route 标签分歧需要
+  人工裁决；Frozen 有 2 条拒答未被窄口径 scorer 识别、1 条泛化回答未明确拒绝；这些未被隐藏或删除。
+- **Provider 超时**：30s SLA 下偶发 `TimeoutError`，按失败如实计入，未通过调大超时美化分数。
+- **安全**：40 条候选仍全部 `llm_candidate`，人工审核 0/40；正式安全指标 `NOT_MEASURED`。跨用户
+  Harness 已修复（非 owner 被 ERP 授权拒绝），但“安全已验收”不成立。部分候选存在数据/门槛口径
+  冲突（如 `not_required` 与 ≥500 元审批策略），需人工裁决。
+- **数据集修正待办**：`fault_fixture_*` 未启用其描述的 ERP 故障；`sec_cross_user_004` 声明的请求者
+  即订单所有者。二者是候选数据问题，不是生产越权/幻觉。
+- **评测不独立性**：Quality/Validation/Dev/Frozen 已被本轮回读，修复后提升主要是回归能力，
+  不等于独立盲测泛化。
+
 ## 0. 2026-12-03 最终专项评测补充边界（含第二轮治理）
 
 第一轮结论见 [RESULTS](evaluation/final-20261203/RESULTS.md)：新 60 条分层集 Oracle 53/60

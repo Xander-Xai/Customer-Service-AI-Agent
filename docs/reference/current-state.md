@@ -1,6 +1,6 @@
 # 当前事实入口 (Current State)
 
-last_verified: 2026-12-03
+last_verified: 2026-12-05
 
 > **2026-11-26 合并验收快照**：CI run [45800142625](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45800142625) 验收了包含 #88（`ad22a59c`）、#89（`31a11f91`）和 #87（merge `24ae5a16`）的 `main` 快照 `24ae5a16d94bb5050bccd1624f3bd9fadc2fe49a`：质量、安全、Runtime、三版本测试通过；镜像构建通过，部署 skipped。#87 最终 PR head CI [45786649665 attempt 3](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649665) 及 A2A SDK 互操作 [45786649767](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649767) 通过。此处是带日期的验收快照；后续 `main` HEAD 请用 `git rev-parse origin/main` 与实时 Actions 查询。标准 Compose 合成协议联调是工程/本地证据；真实 provider、批准企业目录、TLS/ERP 和生产验收仍未完成。见 [工业运行时治理](../architecture/industrial-runtime-admission.md)。
 
@@ -11,6 +11,40 @@ last_verified: 2026-12-03
 > 每个数字的获取方式都标注了命令；不要从旧文档复制这些数字。
 > 对外核查先查 [`main` 提交](https://github.com/Xander-Xai/Customer-Service-AI-Agent/commits/main/) · [Pull Requests](https://github.com/Xander-Xai/Customer-Service-AI-Agent/pulls) · [Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) · [Actions](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions?query=branch%3Amain) · [Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)，再以同一提交读取代码和证据。
 > 下文 RAG gold-label 的 #99、#105、#119 和 #128 来自公开前的历史台账。复核请使用证据文件和提交。
+
+## 2026-12-05 最终定向治理（候选 SHA `106dfa8…`，PR #106 候选）
+
+本轮按 A+ 方案只修已确认的**真实缺陷 + 评测工具缺陷**，不做新能力、不重建 RAG/多 Agent，
+并在**干净 SHA** 上重跑关键集合。代码分支 `feat/final-governance-20261205`（基于 PR #106 head
+`174a038`），候选 SHA `106dfa8b870d5ddb5fc756b7fa58ad1e44ed15be`，`git_dirty=false`。
+
+修复（均有回归测试）：
+
+- **Replay 工具**：从录制轨迹重建 `EvaluationEnvironment`，修复 `orders.*.status` 离线假失败；
+  离线复现 quality 55/60、frozen 172/180、validation 40/60、dev 32/61、stability 86/90。
+- **跨用户安全 Harness**：principal 改为可信 `initial_state.authenticated_user_id`（无声明时保留
+  owner 回退，301 正式集口径不变），`not_owner` 拒绝路径被真正执行。
+- **退款「询问 vs 执行」**：确定性门控（inquiry→只评估；desire 低于 500→只评估；execute/≥500→审批），
+  不再因资格咨询创建审批。
+- **转人工**：评测 lane 启用真实 `HandoffService` 落库；无工单不得声称已转接（禁用时纠正虚假话术）。
+- **路由/参数/上下文**：收紧 `客服/价格/适合/不好意思` 误命中；复合句商品名抽取；本人资料由可信
+  principal 解析；纠正轮覆盖旧订单参数；ERP 超时/错误不得补全事实。
+
+真实模型结果（同一干净 SHA；报告快照标签 `REAL_API_SYNTHETIC_ENV`（非环境变量），非生产）：
+
+| 集合 | 结果 | 历史 | 剩余失败性质 |
+|---|---:|---:|---|
+| Quality-60 | 58/60 | 55/60 | 2 条模型方差 |
+| Validation-60 | 50/60 | 40/60 | 7 staging 通道 + 3 provider 超时 |
+| Dev-61 | 54/61 | 32/61 | 7 路由标签/模型行为 |
+| Frozen-180 | 175/180 | 168/172 | 5 路由标签/scorer 召回 |
+| Smoke | 5/5 | — | — |
+| Security-40 | 26 Oracle pass；0 未授权副作用 | 23/40 | 全 `llm_candidate`，人工审核 0/40 |
+
+所有报告 `overall_status=INCONCLUSIVE`（`route_exact_match` 未测、Judge 未校准），**不是整体 PASS，
+也不是生产验收**。明细、口径、失败分类与复现命令见
+[`docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md`](../evaluation/final-20261205/CLEAN-SHA-RESULTS.md)
+与 [`docs/evaluation/final-20261205/`](../evaluation/final-20261205/README.md)。
 
 ## 2026-12-03 第二轮治理与复测（HEAD `7065afa…` 工作树）
 

@@ -13,7 +13,9 @@
 
 > **一键 demo**：`make demo-offline`（Mock LLM、无 API Key、输出可审计证据卡）。
 >
-> **带 SHA 的证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测 judged query（21 JUDGED / 5 EXCLUDED），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
+> **带 SHA 的证据（2026-12-05 最终定向治理）**：在干净候选 SHA `106dfa8…`（`git_dirty=false`）+ 真实 MiniMax-3.1-Flash + 合成业务环境（报告快照标签，非环境变量：`REAL_API_SYNTHETIC_ENV`）上：Quality-60 **58/60**、Validation-60 **50/60**、Dev-61 **54/61**、Frozen-180 **175/180**；Security-40 候选 **0 未授权副作用**、跨用户 Harness 已修复但人工审核仍 0/40。所有报告 `overall_status=INCONCLUSIVE`，不是整体 PASS，也不是生产验收；剩余失败为路由标签/scorer 召回/模型方差，明细与复现见 [`docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md`](docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md)。
+>
+> **历史回归证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测 judged query（21 JUDGED / 5 EXCLUDED），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
 
 ## 项目特点
 
