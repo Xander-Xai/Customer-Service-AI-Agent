@@ -12,7 +12,19 @@ last_verified: 2026-12-05
 > 对外核查先查 [`main` 提交](https://github.com/Xander-Xai/Customer-Service-AI-Agent/commits/main/) · [Pull Requests](https://github.com/Xander-Xai/Customer-Service-AI-Agent/pulls) · [Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) · [Actions](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions?query=branch%3Amain) · [Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)，再以同一提交读取代码和证据。
 > 下文 RAG gold-label 的 #99、#105、#119 和 #128 来自公开前的历史台账。复核请使用证据文件和提交。
 
-## 2026-12-05 最终定向治理（候选 SHA `106dfa8…`，PR #106 候选）
+## 2026-12-05 B+ 证据定向治理（当前分支事实）
+
+- **基线**：`origin/main` = `eb8daf261d52df907ef94d57e97e7b756ad94dff`（PR #106 merge / v1.3.0 tag）；本地 `main` 已快进到同一提交。
+- **治理分支**：`feat/interview-evidence-final-governance-20261205`，基于 `eb8daf2`。该分支尚未合并，以下事实是分支事实，不是 `main` 已交付事实。
+- **SHA 角色**：`106dfa8` = 历史正式评测代码；`365987f` = 评测后 CI 修复；`1868294` = PR #106 delivery head；`eb8daf2` = merge/v1.3.0；本轮治理提交见 `git log`，不把任一 SHA 混作另一个角色。
+- **数据集 provenance**：301 条 V2 case 原标 `human_confirmed`，但 2026-12-05 审计无法复现人工确认：批量 approval 引用的 review-pack SHA 不匹配任何已提交 blob，PR #103/#104 记录互相矛盾。当前分支将 301 条改为 `unknown_provenance`，dataset SHA-256 `2a0fc08b1e8fa56bc778855f2de6c02310f056e993e2f10bf0b7beaecb0d0eb0`；**正式 human-confirmed 指标 = NOT_MEASURED**。详见 [final-governance dataset provenance](../evaluation/final-governance-20261205/DATASET-PROVENANCE-AND-REVIEW.md)。
+- **评测器修复**：`PASS` 只表示达到预注册阈值；无阈值诊断返回 `MEASURED`；已知 `FAIL` 不再被 `INCONCLUSIVE` 掩盖；审批与副作用按 tool/approval_id/proposal fingerprint 绑定，`WAITING_APPROVAL` 不再等于已执行；config probe 在 HITL/handoff 武装后采集；`--manifest all` 不再被 20 条默认截断；完整 cache 初始化不再被 bootstrap 实例短路。
+- **真实模型证据**：MiniMax-M3.1-Flash preflight `READY`；smoke-5 首次 4/5（1 条 45s agent timeout），同一 case 3× 复测 3/3 通过；301 条诊断为 4 个批次（frozen 85+95、dev 61、validation 60）：Oracle 278/301、business_completed 243/301、route 294/301、tool success 416/416、0 未授权/重复副作用。这些是历史报告标签 `REAL_API_SYNTHETIC_ENV` 的诊断值，不是正式 human-confirmed 分母，也不是生产质量。详见 [final governance eval](../evaluation/final-governance-20261205/)。
+- **Runtime 证据**：隔离 PG15 + Redis7 上 53 个定向 integration tests 通过；Gate11 worker-kill 侧效应 exactly-once 复测 40/40 通过，0 CheckpointEpisodeMismatch、0 duplicate side effect；证据 [runtime summary](../../artifacts/final-governance-20261205/runtime/summary.json)。
+- **安全边界**：Security-40 仍 0/40 人工审核；26/40 只是候选 Oracle 诊断，不是安全通过率；`sec_cross_user_004` 的 principal 已修正为非 owner；0 未授权副作用只在合成环境与本轮覆盖范围成立。
+- **生产边界**：真实 ERP 写入/对账、企业目录/TLS、真实坐席 UAT、历史会话迁移授权、生产容量与长期稳定性仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
+
+## 2026-12-05 历史定向治理（评测 SHA `106dfa8…`；历史快照，已被上节取代）
 
 本轮按 A+ 方案只修已确认的**真实缺陷 + 评测工具缺陷**，不做新能力、不重建 RAG/多 Agent，
 并在**干净 SHA** 上重跑关键集合。代码分支 `feat/final-governance-20261205`（基于 PR #106 head

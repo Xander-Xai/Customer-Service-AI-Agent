@@ -342,9 +342,7 @@ def test_business_completion_and_approval_are_separate_diagnostic_metrics():
         (malformed, malformed_trajectory, malformed_verdict),
         (paused, paused_trajectory, paused_verdict),
     ]
-    metrics = _aggregate(
-        [malformed, paused], results, planned_trials=2, human_confirmed_only=False
-    )
+    metrics = _aggregate([malformed, paused], results, planned_trials=2, human_confirmed_only=False)
     by_name = {metric.name: metric for metric in metrics}
 
     assert by_name["business_success_rate"].numerator == 1

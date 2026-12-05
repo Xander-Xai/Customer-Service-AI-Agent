@@ -1,3 +1,5 @@
+> **HISTORICAL SNAPSHOT (2026-06-16)**: this report predates the current `PRODUCTION NOT_VERIFIED` boundary. It is retained as history and must not be used as current production-readiness evidence.
+
 # 问题修复验证报告
 
 ## 📋 验证概览

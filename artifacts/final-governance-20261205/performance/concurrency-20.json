@@ -1,0 +1,52 @@
+{
+  "schema_version": "concurrency-measurement/v1",
+  "status": "ok",
+  "environment_note": "local runtime lane, deterministic provider, NOT production SLO; single uvicorn worker; dev backends: sqlite/memory; rate limit effectively disabled via RATE_LIMIT_MAX=1000000; not comparable to production multi-worker QPS",
+  "definition_note": "QPS = completed requests / tier wall time; success = HTTP 200 + done SSE event; timeout = per-request budget exceeded",
+  "started_at": "2026-12-05T20:38:44+0800",
+  "endpoint": "POST /api/chat/stream",
+  "requests_per_tier": 20,
+  "request_timeout_s": 60.0,
+  "provider": "RuleBasedLLM deterministic offline provider with scripted incremental async_invoke_stream (piece=6 chars, interval=10ms)",
+  "backends": {
+    "database": "sqlite (temp file, alembic migrations ran)",
+    "session_store": "memory",
+    "checkpoint": "memory",
+    "thread_lock": "memory",
+    "redis": "not required",
+    "qdrant": "in-process fallback / lexical channel"
+  },
+  "python": "3.10.12",
+  "tiers": [
+    {
+      "concurrency": 20,
+      "requests": 20,
+      "wall_s": 1.55,
+      "qps": 12.87,
+      "success": 20,
+      "success_rate": 1.0,
+      "timeouts": 0,
+      "timeout_rate": 0.0,
+      "latency_ms_p50": 1521.7,
+      "latency_ms_p95": 1552.8,
+      "latency_ms_p99": 1552.8,
+      "ttft_ms_p50": 1084.5,
+      "ttft_ms_p95": 1088.1,
+      "errors": {},
+      "sample_latencies_ms": [
+        1346.9,
+        1376.2,
+        1393.5,
+        1445.6,
+        1497.9,
+        1498.9,
+        1509.7,
+        1510.0,
+        1521.6,
+        1521.7
+      ]
+    }
+  ],
+  "skipped_tiers": [],
+  "total_wall_s": 1.7
+}

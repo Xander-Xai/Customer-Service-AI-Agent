@@ -1,3 +1,5 @@
+> **HISTORICAL SNAPSHOT — SUPERSEDED BY THE 2026-12-05 B+ GOVERNANCE AUDIT.** These results used old `human_confirmed` labels and old PASS semantics; formal human-confirmed metrics are now `NOT_MEASURED`. See `docs/evaluation/final-governance-20261205/`.
+
 # EVIDENCE-INDEX — 2026-12-05 最终评测原始证据索引
 
 > 持久化目的：真实模型原始报告此前只存在于 git-ignored 的 `artifacts/eval/final-20261205/`

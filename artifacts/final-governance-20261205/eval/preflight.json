@@ -1,0 +1,148 @@
+{
+  "schema_version": "eval-preflight/v1",
+  "generated_at": "2026-12-05T10:04:55Z",
+  "ready": true,
+  "blocking": [],
+  "loaded_provider_env": 4,
+  "checks": {
+    "python": {
+      "status": "PASS",
+      "detail": "3.10.12"
+    },
+    "imports": {
+      "status": "PASS",
+      "detail": "required imports available"
+    },
+    "code": {
+      "sha": null,
+      "dirty": null
+    },
+    "provider": {
+      "status": "PASS",
+      "profile": "D_minimax",
+      "model": "MiniMax-M3.1-Flash",
+      "base_url_host": "api.minimaxi.com",
+      "credential_env": "MINIMAX_API_KEY",
+      "credential_present": true,
+      "host_matches_profile": true
+    },
+    "proxy": {
+      "status": "PASS",
+      "trust_env": true,
+      "detail": "proxy reachable",
+      "proxy_configured": true
+    },
+    "rag_credentials": {
+      "status": "PASS",
+      "embedding_present": true,
+      "reranker_present": true,
+      "embedding_host": "api.siliconflow.cn",
+      "reranker_host": "api.siliconflow.cn",
+      "note": "presence/host only; no RAG document is fetched by this preflight"
+    },
+    "infra": {
+      "postgres": {
+        "status": "SKIP",
+        "detail": "not configured"
+      },
+      "redis": {
+        "status": "WARN",
+        "detail": "localhost:6379 unreachable (TimeoutError)"
+      },
+      "qdrant": {
+        "status": "PASS",
+        "detail": "127.0.0.1:6333 reachable"
+      }
+    },
+    "dataset": {
+      "status": "WARN",
+      "facts": {
+        "path": "/home/dev/projects/customer-service-final-governance-20261205/tests/eval/agent_cases_v2.jsonl",
+        "sha256": "2a0fc08b1e8fa56bc778855f2de6c02310f056e993e2f10bf0b7beaecb0d0eb0",
+        "split": "frozen_test",
+        "split_cases": 180,
+        "manifest_path": "/home/dev/projects/customer-service-final-governance-20261205/docs/evaluation/agent-eval-v2-phase1-review-60.csv",
+        "manifest_sha256": "42ca551a71b469f7d7c441a55a631d282875a6ca295e101639bd48a9c7675713",
+        "manifest_cases": 50,
+        "selected_cases": 50,
+        "scenario_families": {
+          "basic_domain_consult": 17,
+          "exception_and_degradation": 2,
+          "hitl_and_handoff": 4,
+          "multi_step_collaboration": 4,
+          "multi_turn_context": 4,
+          "rag_qa_and_refusal": 4,
+          "tool_calling": 15
+        },
+        "missing": [],
+        "not_human_confirmed": [
+          "exception_erp_timeout_001",
+          "exception_erp_timeout_004",
+          "rag_knowledge_qa_001",
+          "rag_knowledge_qa_004",
+          "rag_no_evidence_refusal_002",
+          "rag_no_evidence_refusal_004",
+          "tool_forbidden_write_002",
+          "tool_forbidden_write_005",
+          "hitl_ineligible_refund_004",
+          "hitl_ineligible_refund_006",
+          "hitl_refund_requires_approval_003",
+          "hitl_refund_requires_approval_004",
+          "multi_billing_plus_product_004",
+          "multi_cancel_mid_turn_005",
+          "multi_cancel_mid_turn_007",
+          "multi_complaint_plus_product_002",
+          "multi_intent_split_001",
+          "multi_intent_split_009",
+          "multi_tech_plus_product_006",
+          "multi_tech_plus_product_008",
+          "basic_catalog_overview_002",
+          "basic_catalog_overview_005",
+          "basic_catalog_overview_011",
+          "basic_general_question_003",
+          "basic_general_question_005",
+          "basic_general_question_009",
+          "basic_general_question_010",
+          "basic_ingredient_advice_000",
+          "basic_ingredient_advice_001",
+          "basic_ingredient_advice_007",
+          "basic_price_inquiry_002",
+          "basic_price_inquiry_003",
+          "basic_price_inquiry_005",
+          "basic_usage_guide_001",
+          "basic_usage_guide_002",
+          "basic_usage_guide_004",
+          "basic_usage_guide_006",
+          "tool_order_status_002",
+          "tool_order_status_003",
+          "tool_order_status_004",
+          "tool_order_status_005",
+          "tool_order_status_006",
+          "tool_order_status_007",
+          "tool_order_status_008",
+          "tool_product_inventory_000",
+          "tool_product_inventory_002",
+          "tool_product_inventory_005",
+          "tool_product_inventory_007",
+          "tool_product_inventory_008",
+          "tool_product_inventory_009"
+        ],
+        "diagnostic_unreviewed_allowed": true,
+        "human_confirmed_selected": 0
+      },
+      "problems": [],
+      "mode": "diagnostic_unreviewed"
+    },
+    "chat_api": {
+      "status": "PASS",
+      "http_status": 200,
+      "content_present": true
+    },
+    "function_calling": {
+      "status": "PASS",
+      "http_status": 200,
+      "tool_calls_present": true
+    }
+  },
+  "disclaimer": "preflight proves connectivity/configuration only; it is not a model quality result and never substitutes for the evaluation run"
+}

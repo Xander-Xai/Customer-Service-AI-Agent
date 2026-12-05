@@ -33,6 +33,10 @@ effects and approvals must be replayed from the durable ledger.
 - For customer service, structured `TaskEpisode` handoff + checkpoint recovery
   is a **future proposal**; it is not a shipped runtime capability unless
   source/tests/CI on the default branch demonstrate it.
+  **2026-12-05 update**: a read-only receipt projection now exists in
+  `runtime/task_episode.py` (AgentRun + approval + side-effect references); it is
+  not a persisted natural-language handoff and not a replacement for the
+  authoritative ledgers. See `docs/reference/current-state.md` §TaskEpisode.
 
 ## Test and release gates
 

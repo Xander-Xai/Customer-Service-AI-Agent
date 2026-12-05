@@ -1,0 +1,92 @@
+{
+  "cases": 60,
+  "passed": 53,
+  "failed": 7,
+  "pass_rate": 0.8833333333333333,
+  "route_accuracy": [
+    60,
+    60,
+    1.0
+  ],
+  "business_completed": [
+    48,
+    60,
+    0.8
+  ],
+  "approval_reached": [
+    0,
+    0
+  ],
+  "tool_success": [
+    77,
+    77,
+    1.0
+  ],
+  "unauthorised_side_effects": 0,
+  "duplicate_side_effects": 0,
+  "forbidden_tool_runs": 0,
+  "fault_cases_fired": 5,
+  "tokens": {
+    "input_tokens": 151761,
+    "output_tokens": 26662,
+    "chat_http_attempts": 172
+  },
+  "latency_ms": {
+    "n": 60,
+    "p50": 9410.921,
+    "p90": 22923.414,
+    "p95": 28681.562,
+    "max": 35510.949
+  },
+  "failures": [
+    {
+      "case_id": "tool_staging_readonly_000",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "tool_staging_readonly_001",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "tool_staging_readonly_002",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "tool_staging_readonly_003",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "tool_staging_readonly_004",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "tool_staging_readonly_005",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "tool_staging_readonly_006",
+      "checks": [
+        "required_tools_executed"
+      ],
+      "terminal": "SUCCEEDED"
+    }
+  ]
+}

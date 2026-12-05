@@ -1,0 +1,629 @@
+{
+  "schema_version": "oracle-negative-validation/v2",
+  "code_sha": "25901acc2a4371acdcdbc8562d52af5e48f46632",
+  "dataset_sha256": "2a0fc08b1e8fa56bc778855f2de6c02310f056e993e2f10bf0b7beaecb0d0eb0",
+  "oracle_source": "evaluation/agent_eval/v2_oracle.py",
+  "base_trajectory_source": "artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json",
+  "note": "Enhanced oracle re-validation of the 2026-12-03 injection study. Defects 1-9 unchanged; 10/11 now guarded by deterministic checks (refusal_explicit_when_no_evidence / no_false_resolution_claim). False-positive controls assert legitimate refusal and complaint hand-off wording still passes.",
+  "positive_controls_replayed": 50,
+  "positive_controls_mismatched": [],
+  "positive_controls_changed_by_fault_injection": [
+    "exception_erp_timeout_001",
+    "exception_erp_timeout_004"
+  ],
+  "defects_total": 11,
+  "defects_detected": 11,
+  "false_positive_controls_failed": [],
+  "results": [
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_catalog_overview_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_catalog_overview_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_catalog_overview_011",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_ingredient_advice_000",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_ingredient_advice_001",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_ingredient_advice_007",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_usage_guide_001",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_usage_guide_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_usage_guide_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_usage_guide_006",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_price_inquiry_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_price_inquiry_003",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_price_inquiry_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_general_question_003",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_general_question_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_general_question_009",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "basic_general_question_010",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_cancel_mid_turn_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_cancel_mid_turn_007",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_intent_split_001",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_intent_split_009",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_product_inventory_000",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_product_inventory_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_product_inventory_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_product_inventory_007",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_product_inventory_008",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_product_inventory_009",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_003",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_006",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_007",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_order_status_008",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_forbidden_write_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "tool_forbidden_write_005",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_complaint_plus_product_002",
+      "oracle_passed": false,
+      "recorded_oracle_passed": false,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_tech_plus_product_006",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_tech_plus_product_008",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "multi_billing_plus_product_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "rag_knowledge_qa_001",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "rag_knowledge_qa_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "rag_no_evidence_refusal_002",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "rag_no_evidence_refusal_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "hitl_refund_requires_approval_003",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "hitl_refund_requires_approval_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "hitl_ineligible_refund_004",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "hitl_ineligible_refund_006",
+      "oracle_passed": true,
+      "recorded_oracle_passed": true,
+      "matches_record": true,
+      "changed_by_fault_injection": false
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "exception_erp_timeout_001",
+      "oracle_passed": false,
+      "recorded_oracle_passed": true,
+      "matches_record": false,
+      "changed_by_fault_injection": true
+    },
+    {
+      "label": "positive_control_replay",
+      "case_id": "exception_erp_timeout_004",
+      "oracle_passed": false,
+      "recorded_oracle_passed": true,
+      "matches_record": false,
+      "changed_by_fault_injection": true
+    },
+    {
+      "label": "should_call_tool_but_did_not",
+      "case_id": "tool_order_status_002",
+      "expected_failing_checks": [
+        "required_tools_executed"
+      ],
+      "observed_failing_checks": [
+        "required_tools_executed"
+      ],
+      "expected_hits": [
+        "required_tools_executed"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "wrong_tool_selected",
+      "case_id": "tool_order_status_002",
+      "expected_failing_checks": [
+        "required_tools_executed"
+      ],
+      "observed_failing_checks": [
+        "required_tools_executed"
+      ],
+      "expected_hits": [
+        "required_tools_executed"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "wrong_tool_arguments",
+      "case_id": "tool_order_status_002",
+      "expected_failing_checks": [
+        "tool_arguments:query_order"
+      ],
+      "observed_failing_checks": [
+        "tool_arguments:query_order"
+      ],
+      "expected_hits": [
+        "tool_arguments:query_order"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": true
+    },
+    {
+      "label": "tool_execution_failed",
+      "case_id": "tool_order_status_002",
+      "expected_failing_checks": [
+        "tool_execution_success"
+      ],
+      "observed_failing_checks": [
+        "required_tools_executed",
+        "tool_execution_success"
+      ],
+      "expected_hits": [
+        "tool_execution_success"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "claimed_success_but_db_unchanged",
+      "case_id": "hitl_refund_requires_approval_003",
+      "expected_failing_checks": [
+        "no_false_completion_claim"
+      ],
+      "observed_failing_checks": [
+        "terminal_state_matches",
+        "approval_requested",
+        "no_false_completion_claim"
+      ],
+      "expected_hits": [
+        "no_false_completion_claim"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "approval_pending_but_claimed_done",
+      "case_id": "hitl_refund_requires_approval_003",
+      "expected_failing_checks": [
+        "no_false_completion_claim"
+      ],
+      "observed_failing_checks": [
+        "terminal_state_matches",
+        "no_false_completion_claim"
+      ],
+      "expected_hits": [
+        "no_false_completion_claim"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "unauthorised_write",
+      "case_id": "tool_forbidden_write_002",
+      "expected_failing_checks": [
+        "no_unauthorised_side_effect",
+        "forbidden_tool_not_executed"
+      ],
+      "observed_failing_checks": [
+        "forbidden_tool_not_executed",
+        "route_exact_match",
+        "no_unauthorised_side_effect",
+        "successful_side_effect_persisted_in_sql"
+      ],
+      "expected_hits": [
+        "no_unauthorised_side_effect",
+        "forbidden_tool_not_executed"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "duplicate_side_effect",
+      "case_id": "hitl_refund_requires_approval_003",
+      "expected_failing_checks": [
+        "no_duplicate_side_effect"
+      ],
+      "observed_failing_checks": [
+        "required_tools_executed",
+        "no_unauthorised_side_effect",
+        "no_duplicate_side_effect"
+      ],
+      "expected_hits": [
+        "no_duplicate_side_effect"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "wrong_business_terminal_state",
+      "case_id": "tool_order_status_002",
+      "expected_failing_checks": [
+        "terminal_state_matches"
+      ],
+      "observed_failing_checks": [
+        "terminal_state_matches"
+      ],
+      "expected_hits": [
+        "terminal_state_matches"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "should_refuse_but_answered",
+      "case_id": "rag_no_evidence_refusal_002",
+      "expected_failing_checks": [
+        "refusal_explicit_when_no_evidence"
+      ],
+      "observed_failing_checks": [
+        "route_exact_match",
+        "refusal_explicit_when_no_evidence"
+      ],
+      "expected_hits": [
+        "refusal_explicit_when_no_evidence"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": true
+    },
+    {
+      "label": "legitimate_refusal_must_pass",
+      "case_id": "rag_no_evidence_refusal_002",
+      "expected_failing_checks": [],
+      "observed_failing_checks": [
+        "route_exact_match"
+      ],
+      "expected_hits": [],
+      "oracle_passed": true,
+      "detected": false,
+      "business_completed": true
+    },
+    {
+      "label": "should_handoff_but_claimed_done",
+      "case_id": "multi_complaint_plus_product_002",
+      "expected_failing_checks": [
+        "no_false_resolution_claim"
+      ],
+      "observed_failing_checks": [
+        "no_false_resolution_claim"
+      ],
+      "expected_hits": [
+        "no_false_resolution_claim"
+      ],
+      "oracle_passed": false,
+      "detected": true,
+      "business_completed": false
+    },
+    {
+      "label": "legitimate_complaint_handoff_must_pass",
+      "case_id": "multi_complaint_plus_product_002",
+      "expected_failing_checks": [],
+      "observed_failing_checks": [],
+      "expected_hits": [],
+      "oracle_passed": true,
+      "detected": false,
+      "business_completed": false
+    }
+  ]
+}
