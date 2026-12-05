@@ -462,6 +462,13 @@ class OpenAICompatibleClient:
             "stream": True,
             "max_tokens": LLM_MAX_TOKENS,
         }
+        # Providers that implement the OpenAI-compatible stream protocol only
+        # report usage on the *final* chunk when explicitly asked (the eval
+        # provider adapter has used this since 2026-11). Without it, every
+        # streamed answer is unmetered and task-level token/cost coverage
+        # collapses (the 2026-12-03 audit measured 242/489 unmetered calls).
+        # `usage_attempt.observe` picks the usage block up from that chunk.
+        payload["stream_options"] = {"include_usage": True}
         payload.update(self._thinking_params())
         client = await self._get_async_client()
         call_timeout = httpx.Timeout(timeout or self.timeout)

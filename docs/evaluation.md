@@ -12,6 +12,33 @@
 
 ---
 
+## 0. 2026-12-03 第二轮：评测体系修复与真实模型复测（入口）
+
+第一轮冻结后，本轮针对评测器本身与已定位缺陷做了修复，并用真实 MiniMax-M3.1-Flash 复测：
+
+- **统计口径**：报告生成器输出逐 case pass 分布并做一致性断言；离线重放
+  `scripts/replay_eval_statistics.py`。第一轮稳定性叙述（“5 组三次全失败”）被更正为
+  2 组 0/3 + 3 组 2/3 + 1 组 1/3（原始数据本就自洽）。
+- **多轮指标**：从“无异常+非空回复”改为按家族的确定性断言（指代/订单继承、澄清后作答、
+  需求变更跟随、取消确认）；v2 manifest 的多轮分母全部为真实多轮样本。
+- **语义 Oracle**：新增假办结/假拒答/投诉承接护栏；11/11 注入缺陷检出，
+  50 条真实轨迹重放 0 失配，合法拒答/转人工 0 误判；MiniMax Judge 作为校准前诊断层。
+- **故障注入**：V2 harness 支持 `fixture_faults` 并校验“注入确实触达”，exception 家族
+  不再跑 happy path。
+- **计量**：流式补 `stream_options.include_usage`；真实探针与复测 trial usage 见证据。
+- **缓存**：实测词法模糊回退会跨事实错误命中（仅订单号不同也命中），默认改为精确缓存。
+- **性能**：真实 SSE TTFT（P50≈242ms）与本地并发 QPS 1→30 档已测量（非生产 SLO）。
+
+最终结果（真实模型 + 合成业务环境，报告快照标签 `REAL_API_SYNTHETIC_ENV`，非环境变量）：
+质量集 Oracle **55/60 = 0.9167**（门禁 PASS）、多轮 **15/15**、工具/参数 100%；
+稳定性 30×3 **pass³ 27/30**、business 85/90、多轮 29/30、usage 100%；
+A/B 有效模式差异仅 3 组且无多 Agent 收益；缓存精确 27.8% 无错误命中。
+总体 artifact 状态仍为 `INCONCLUSIVE`（`route_exact_match` 未测、Judge 未校准），
+**不是生产验证**。完整报告与 artifacts：[RETEST-20261203](evaluation/final-20261203/RETEST-20261203.md)、
+`artifacts/eval/final-20261203/17-final-frozen-20261203/`。
+
+---
+
 ## 1. 证据分级（本项目最重要的一个约定）
 
 | 级别 | 含义 | 本项目现状 |
@@ -51,6 +78,13 @@
 `artifacts/evaluation/` 是机器生成证据，`docs/reports/audit/` 是带日期的人工快照。
 当前可复查的 frozen-50 49/50 报告在 `artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`；
 它是 Oracle 用例通过率，不是业务办结。`docs/reference/current-state.md` 是可复查口径的唯一当前入口。
+
+2026-12-03 的最终专项评测（HEAD `7065afa…`）另立导航：
+[预注册](evaluation/final-20261203/PREREGISTRATION.md) → [可信度审计](evaluation/final-20261203/CREDIBILITY-AUDIT.md)
+→ [结果](evaluation/final-20261203/RESULTS.md) → [指标分级](evaluation/final-20261203/METRIC-GRADES.md) → [AI 辅助质检包](evaluation/final-20261203/QUALITY-REVIEW.md)
+→ 原始报告 `artifacts/eval/final-20261203/*/report.json`。该轮新增 60 条分层诊断集、
+20×3 稳定性、单/多 Agent 与 Fast Path 配对对照；不使用 frozen-50 分母，
+不把 `a18fe3c` 的历史数字写成 HEAD 的重新实测结果。
 
 ---
 

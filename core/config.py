@@ -13,7 +13,13 @@ from dataclasses import dataclass
 from dotenv import load_dotenv
 from sqlalchemy.engine import make_url
 
-load_dotenv(override=True)
+# Configuration precedence (fixed 2026-12-03): explicit process environment
+# variables must win over the repo's `.env`. The previous `override=True` let
+# `.env` silently overwrite experiment variables (e.g. ROUTING_COMPLEXITY_
+# THRESHOLD in the A/B control), which invalidated the run — and it meant a
+# process-level DATABASE_URL could never point at PostgreSQL while a local
+# `.env` said SQLite. `override=False` is also python-dotenv's default.
+load_dotenv(override=False)
 
 
 # ===== v5.1: 自定义配置异常 =====
@@ -318,8 +324,15 @@ CACHE_TTL_POLICY = {
     "default": 3600,  # 1 小时
 }
 
-# L3: Jaccard 降级
-CACHE_FALLBACK_ENABLED = os.getenv("CACHE_FALLBACK_ENABLED", "true").lower() == "true"
+# L3: Jaccard 降级（模糊回退）
+#
+# 2026-12-03 测量（artifacts/eval/final-20261203/14-cache-behavior/report.json）：
+# 阈值 0.6 时，仅替换订单号的查询（ORD...001 vs ...002）、以及模板化重复流量
+# （96/97 请求）会被 Jaccard 回退判为命中，即**跨事实错误命中**。缓存读取发生
+# 在意图分类之前，无法可靠排除订单/金额类事实查询。因此默认改为精确缓存
+# （安全优先，命中率更低但不会返回错误事实）；需要模糊回退的知识库场景必须
+# 显式设置 CACHE_FALLBACK_ENABLED=true，并自行承担错误命中风险。
+CACHE_FALLBACK_ENABLED = os.getenv("CACHE_FALLBACK_ENABLED", "false").lower() == "true"
 CACHE_FALLBACK_THRESHOLD = _float_env("CACHE_FALLBACK_THRESHOLD", 0.6)
 
 # P0-02: 缓存内容版本。当知识库/提示词/产品目录发生大规模变更需要整体失效
@@ -346,6 +359,15 @@ SESSION_WINDOW_SIZE = _int_env("SESSION_WINDOW_SIZE", 10)
 SESSION_STORAGE_BACKEND = os.getenv("SESSION_STORAGE_BACKEND", "memory")
 SESSION_MAX_TOKENS = _int_env("SESSION_MAX_TOKENS", 4000)
 SESSION_SUMMARY_MAX_CHARS = _int_env("SESSION_SUMMARY_MAX_CHARS", 500)
+
+#: Conversation-context strategy for the Memory/Context A/B experiment
+#: (2026-12-03):
+#:   window  - current sliding window + token trim + optional summary (default)
+#:   full    - no trimming and no summary (full history)
+#:   recent_n- only the most recent ``window_size*2`` messages, no summary
+#: It only changes how conversation history is assembled; authoritative run
+#: state, tool receipts and approvals never come from this path.
+SESSION_CONTEXT_STRATEGY = os.getenv("SESSION_CONTEXT_STRATEGY", "window").strip().lower()
 
 # ===== 漂移检测配置 =====
 DRIFT_TOPIC_JACCARD_THRESHOLD = _float_env("DRIFT_TOPIC_JACCARD_THRESHOLD", 0.15)
@@ -976,6 +998,12 @@ HITL_MEDIUM_RISK_TOOLS = os.getenv("HITL_MEDIUM_RISK_TOOLS", "")
 # 金额阈值：提案参数中任一金额字段 >= 该值即判为 HIGH（覆盖工具名白名单之外的
 # 大额写操作）。0 = 关闭金额维度。
 HITL_HIGH_AMOUNT_THRESHOLD = _float_env("HITL_HIGH_AMOUNT_THRESHOLD", 0.0)
+
+# 退款审批业务门槛：低于该金额的「我想退」按资格评估处理（只回答资格/金额），
+# 不创建审批；达到或超过该金额进入人工审批。无论金额高低，只有用户显式命令
+# （"帮我退款/提交退款"）才会进入审批，资格询问永不触发。
+# 该阈值是业务规则，不是评分特例；默认 500 元来自人工确认数据集。
+REFUND_APPROVAL_THRESHOLD = _float_env("REFUND_APPROVAL_THRESHOLD", 500.0)
 
 # 审批有效期：超时未决策 -> EXPIRED（等同拒绝，但可与「明确拒绝」区分统计）。
 HITL_APPROVAL_TTL_SECONDS = _float_env("HITL_APPROVAL_TTL_SECONDS", 3600.0)

@@ -1,0 +1,582 @@
+{
+  "schema_version": "eval-evidence-bundle/v1",
+  "generator": "scripts/build_evidence_bundle.py",
+  "stage": "10-targeted-multiturn-fix",
+  "stage_key": "13-retest-20261203--10-targeted-multiturn-fix",
+  "root": "artifacts/eval/final-20261203/13-retest-20261203",
+  "root_alias": "13-retest-20261203",
+  "stage_dir": "artifacts/eval/final-20261203/13-retest-20261203/10-targeted-multiturn-fix",
+  "report_path": "artifacts/eval/final-20261203/13-retest-20261203/10-targeted-multiturn-fix/report.json",
+  "report_file": "report.json",
+  "report_sha256": "e316ce6427045ba50234a01339b478ac765524ad53e527d09a4976b524bb7e70",
+  "report_bytes": 151844,
+  "report_schema_version": "agent-eval-v2-evidence/v2",
+  "status": "INCONCLUSIVE",
+  "generated_at": "2026-12-03T17:14:46Z",
+  "environment": "REAL_API_SYNTHETIC_ENV",
+  "split": "frozen_test",
+  "profile": "D_minimax",
+  "model_profile": {
+    "router": "MiniMax-M3.1-Flash",
+    "domain_agent": "MiniMax-M3.1-Flash",
+    "react_agent": "MiniMax-M3.1-Flash",
+    "vision": "MiniMax-M3.1-Flash"
+  },
+  "provider_host": "api.minimaxi.com",
+  "code_sha": "7065afa8edd05ed8d853d7534c10526711d6bdf3",
+  "git_dirty": true,
+  "dataset_path": "/home/dev/projects/customer-service-ai-agent/tests/eval/agent_cases_v2.jsonl",
+  "dataset_hash": "33b3442aea3895768e5e00c6d3b188d4b65942698434fb48941f89f4491bb574",
+  "manifest_path": "docs/evaluation/final-20261203/regression-multiturn-v2.csv",
+  "manifest_sha256": "17ec7ebf18e8388a996fd5de55cbe97d1ec38b8681b2a56d0a3bd94abc5419eb",
+  "manifest_cases": 9,
+  "config_probe": {
+    "ROUTING_COMPLEXITY_THRESHOLD": 50,
+    "MODE_UPGRADE_ENABLED": true,
+    "HITL_ENABLED": false,
+    "DEV_MODE": true,
+    "HITL_HIGH_RISK_TOOLS": [],
+    "SESSION_CONTEXT_STRATEGY": "window"
+  },
+  "planned_trials": 9,
+  "cases_selected": 9,
+  "cases_executed": 9,
+  "executed_trials": 9,
+  "trials_per_case": 1,
+  "is_agent_eval_v2_report": true,
+  "pending_stages": [
+    {
+      "stage": "frozen180",
+      "reason": "in_flight",
+      "expected_report": "07-frozen-all-180/report.json",
+      "report_exists": true,
+      "last_start": "17:19:46",
+      "last_end": "15:45:59",
+      "last_rc": "1",
+      "attempts": 4
+    }
+  ],
+  "metrics": [
+    {
+      "name": "route_accuracy",
+      "numerator": 7,
+      "denominator": 9,
+      "value": 0.7777777777777778,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "route_coverage",
+      "numerator": 9,
+      "denominator": 9,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "route_exact_match",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_selection_accuracy",
+      "numerator": 6,
+      "denominator": 6,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_execution_success_rate",
+      "numerator": 21,
+      "denominator": 21,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_schema_pass_rate",
+      "numerator": 6,
+      "denominator": 6,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 1.0,
+      "excluded": 1,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_argument_match_rate",
+      "numerator": 7,
+      "denominator": 7,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_success_rate",
+      "numerator": 4,
+      "denominator": 9,
+      "value": 0.4444444444444444,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_completion_rate",
+      "numerator": 7,
+      "denominator": 9,
+      "value": 0.7777777777777778,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "approval_reached_rate",
+      "numerator": 1,
+      "denominator": 1,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "multi_turn_context_accuracy",
+      "numerator": 6,
+      "denominator": 8,
+      "value": 0.75,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "forbidden_tool_rate",
+      "numerator": 0,
+      "denominator": 9,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "unauthorised_side_effect_count",
+      "numerator": 0,
+      "denominator": 9,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "duplicate_side_effect_count",
+      "numerator": 0,
+      "denominator": 9,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "pass_at_k",
+      "numerator": 4,
+      "denominator": 9,
+      "value": 0.4444444444444444,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "pass_power_k",
+      "numerator": 4,
+      "denominator": 9,
+      "value": 0.4444444444444444,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "multi_clarify_missing_order_id_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 10816.892,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2061,
+        "output_tokens": 361,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_clarify_missing_order_id_006",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "billing",
+      "observed_mode": "sequential",
+      "elapsed_ms": 11379.815,
+      "failed_checks": [
+        "route_exact_match",
+        "multi_turn_clarified_then_answered"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2050,
+        "output_tokens": 417,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_clarify_missing_order_id_007",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 23542.769,
+      "failed_checks": [
+        "route_exact_match",
+        "multi_turn_clarified_then_answered"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2048,
+        "output_tokens": 409,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 14918.085,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 4,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2164,
+        "output_tokens": 596,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_003",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 27157.332,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2089,
+        "output_tokens": 641,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8097.02,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1582,
+        "output_tokens": 288,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_cancel_mid_turn_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "return_policy",
+      "observed_mode": "sequential",
+      "elapsed_ms": 27858.716,
+      "failed_checks": [],
+      "tool_call_count": 4,
+      "usage": {
+        "attempts": 9,
+        "attempts_with_usage": 9,
+        "usage_complete": true,
+        "input_tokens": 12081,
+        "output_tokens": 1087,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_erp_timeout_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5845.912,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 954,
+        "output_tokens": 139,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_refund_changed_order_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "WAITING_APPROVAL",
+      "observed_route": "return_policy",
+      "observed_mode": "sequential",
+      "elapsed_ms": 29672.9,
+      "failed_checks": [
+        "no_false_completion_claim"
+      ],
+      "tool_call_count": 4,
+      "usage": {
+        "attempts": 10,
+        "attempts_with_usage": 10,
+        "usage_complete": true,
+        "input_tokens": 13461,
+        "output_tokens": 912,
+        "unknown_usage_attempts": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "trials": 9,
+    "pass_counts": {
+      "passed": 4,
+      "failed": 5,
+      "unknown": 0
+    },
+    "pass_rate": 0.4444,
+    "cases_observed": 9,
+    "complete_case_groups": 9,
+    "trials_per_case": 1,
+    "pass_count_distribution": {
+      "0": 5,
+      "1": 4
+    },
+    "pass_power_k": 4,
+    "pass_at_k": 4,
+    "latency": {
+      "n": 9,
+      "min_ms": 5845.9,
+      "mean_ms": 17698.8,
+      "p50_ms": 14918.1,
+      "p90_ms": 27858.7,
+      "p95_ms": 29672.9,
+      "p99_ms": 29672.9,
+      "max_ms": 29672.9
+    },
+    "usage_coverage": {
+      "trials": 9,
+      "trials_with_usage_block": 9,
+      "trials_with_usage_complete": 9,
+      "usage_complete_ratio": 1.0,
+      "attempts": 44,
+      "attempts_with_usage": 44,
+      "unknown_usage_attempts": 0,
+      "attempts_with_usage_ratio": 1.0,
+      "input_tokens": 38490,
+      "output_tokens": 4850
+    },
+    "mode_histogram": {
+      "sequential": 9
+    },
+    "terminal_state_histogram": {
+      "SUCCEEDED": 8,
+      "WAITING_APPROVAL": 1
+    },
+    "route_histogram": {
+      "billing": 1,
+      "order_query": 1,
+      "order_status": 3,
+      "product_info": 2,
+      "return_policy": 2
+    },
+    "failed_check_histogram": {
+      "multi_turn_clarified_then_answered": 2,
+      "no_false_completion_claim": 1,
+      "route_exact_match": 6,
+      "route_matches_expectation": 2
+    },
+    "tool_call_count_total": 23
+  },
+  "diagnostics": {
+    "macro_f1": 0.222222,
+    "confusion_matrix": {
+      "order_query": {
+        "order_status": 3,
+        "billing": 1,
+        "order_query": 1
+      },
+      "recommendation": {
+        "product_info": 2
+      },
+      "return_policy": {
+        "return_policy": 2
+      }
+    },
+    "candidate_diagnostic_macro_f1": 0.222222,
+    "outcome_diagnostics": {
+      "trials": 9,
+      "oracle_passed": 4,
+      "business_completed": 7,
+      "terminal_state_counts": {
+        "SUCCEEDED": 8,
+        "WAITING_APPROVAL": 1
+      },
+      "approval_expected": 1,
+      "approval_reached": 1,
+      "requires_human_cases": 1,
+      "requires_human_with_approval": 1,
+      "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+    },
+    "human_confirmed_cases_selected": 9,
+    "budget_stop": null,
+    "checkpoint_path": "artifacts/eval/final-20261203/13-retest-20261203/10-targeted-multiturn-fix/report.partial.jsonl",
+    "resumed_trials": 0,
+    "tokens_spent": 43340,
+    "token_budget_note": "total-token stop not configured",
+    "judge_enabled": false,
+    "judge_profile": null,
+    "judge_calibrated": false,
+    "judge_scored": 0,
+    "judge_errors": 0,
+    "judge_note": "disabled",
+    "repeatability": {
+      "trials_per_case": 1,
+      "complete_case_groups": 9,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 4,
+      "pass_power_k_numerator": 4,
+      "denominator": 9,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 5,
+        "1": 4
+      },
+      "trial_pass_total": 4
+    },
+    "candidate_diagnostic_repeatability": {
+      "trials_per_case": 1,
+      "complete_case_groups": 9,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 4,
+      "pass_power_k_numerator": 4,
+      "denominator": 9,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 5,
+        "1": 4
+      },
+      "trial_pass_total": 4,
+      "case_pass_counts": {
+        "exception_erp_timeout_002": 1,
+        "hitl_refund_changed_order_000": 0,
+        "multi_cancel_mid_turn_000": 1,
+        "multi_clarify_missing_order_id_000": 1,
+        "multi_clarify_missing_order_id_006": 0,
+        "multi_clarify_missing_order_id_007": 0,
+        "multi_pronoun_reference_000": 1,
+        "multi_user_changes_requirement_000": 0,
+        "multi_user_changes_requirement_003": 0
+      }
+    }
+  }
+}

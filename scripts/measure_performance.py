@@ -43,6 +43,7 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
 import platform
 import sys
 from pathlib import Path
@@ -88,6 +89,12 @@ def _code_provenance() -> dict:
 
 
 def _probe_llm() -> dict:
+    # The real-provider eval lane reads credentials from
+    # ``secrets/provider.env`` (MINIMAX_API_KEY / SILICONFLOW_API_KEY / ...),
+    # while the default `.env` lane deliberately keeps ``OPENAI_API_KEY`` as a
+    # placeholder. The previous gate only consulted that placeholder and
+    # therefore reported BLOCKED on an environment where real-model eval runs
+    # fine; probe the same credential chain the eval lane uses instead.
     try:
         from core.config import (
             LLM_PROVIDER,
@@ -95,10 +102,35 @@ def _probe_llm() -> dict:
             OPENAI_MODEL,
             evaluate_llm_api_key,
         )
+        from evaluation.agent_eval.provider_env import load_provider_env
 
+        load_provider_env()  # env vars still win over secrets/provider.env
+
+        candidates = (
+            ("MINIMAX_API_KEY", "D_minimax", "https://api.minimaxi.com/v1", "MiniMax-M3.1-Flash"),
+            ("SILICONFLOW_API_KEY", "real_provider", OPENAI_BASE_URL, OPENAI_MODEL),
+            ("AGENT_EVAL_REAL_PROVIDER_API_KEY", "real_provider", OPENAI_BASE_URL, OPENAI_MODEL),
+        )
+        for var_name, profile, base_url, model in candidates:
+            key = os.environ.get(var_name)
+            if key:
+                status = evaluate_llm_api_key(key)
+                if status.usable:
+                    return {
+                        "provider": LLM_PROVIDER,
+                        "credential_source": var_name,
+                        "profile": profile,
+                        "model": model,
+                        "base_url": base_url,
+                        "configured": True,
+                        "usable": True,
+                        "reason": f"credential {var_name} usable",
+                    }
+        # Fall back to the default-lane key judgement for a precise reason.
         status = evaluate_llm_api_key()
         return {
             "provider": LLM_PROVIDER,
+            "credential_source": "OPENAI_API_KEY",
             "model": OPENAI_MODEL,
             "base_url": OPENAI_BASE_URL,
             "configured": bool(status.configured),

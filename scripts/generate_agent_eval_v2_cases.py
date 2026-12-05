@@ -234,6 +234,11 @@ def build_cases(families: Sequence[Family], splits: dict[str, list[str]]) -> lis
                 "max_tokens": spec.max_tokens,
                 "timeout_seconds": spec.timeout_seconds,
                 "annotation_status": "llm_candidate",
+                # Emitted only when armed: a default-empty key would change
+                # every stored line although no case content changed. The
+                # field sits outside compute_content_hash, so armed rows keep
+                # the content hash the human review approved.
+                **({"fixture_faults": list(spec.fixture_faults)} if spec.fixture_faults else {}),
                 "reviewer": None,
                 "review_timestamp": None,
                 "split": split,

@@ -842,3 +842,93 @@ async def test_paired_routing_architecture_contract(
     assert all(role in result["response"] for role in gold)
     assert not result.get("degraded_reason")
     assert state["customer_query"] == query
+
+
+# ── 2026-12-03 回归：协调者降级不得抹掉子任务贡献 ──────────────────────
+
+
+class TestCoordinatorFallbackPreservesWorkers:
+    """multi_complaint_plus_product_002 的真实失败：协调者 LLM 失败降级到
+    RuleBasedLLM 固定模板（“感谢您对我们产品的关注”），该模板丢弃了投诉
+    承接内容，客户只收到通用产品建议。修复后：协调者输出命中降级标记时，
+    改用已完成的子任务回复，并显式记录 degraded_reason。"""
+
+    @pytest.mark.asyncio
+    async def test_canned_coordinator_response_replaced_by_workers(self):
+        bus, bb = _mock_bus(), _mock_bb()
+        mode = HierarchicalMode(bus=bus, bb=bb)
+        agents = {
+            # 协调者返回降级模板（RuleBasedLLM 的 product_info canned 回复）
+            "general_agent": _mock_agent("您好！感谢您对我们产品的关注。"),
+            "complaint_agent": _mock_agent("非常抱歉给您带来不便，我已记录您的投诉并转人工跟进。"),
+            "product_agent": _mock_agent("建议您先停用该产品。"),
+        }
+
+        result = await mode.execute(
+            agents,
+            _state("用了玫瑰水润精华液之后皮肤很不舒服，我要投诉，同时想问问有没有别的推荐。"),
+            {
+                "coordinator": "general_agent",
+                "sub_tasks": {"complaint_agent": "处理投诉", "product_agent": "查商品"},
+            },
+        )
+
+        assert "感谢您对我们产品的关注" not in result["response"]
+        assert "非常抱歉" in result["response"], result["response"]
+        assert result["degraded_reason"] == "hierarchical_coordinator_degraded"
+        assert "general_agent" in result["agents_used"]
+
+    @pytest.mark.asyncio
+    async def test_real_coordinator_response_unchanged(self):
+        bus, bb = _mock_bus(), _mock_bb()
+        mode = HierarchicalMode(bus=bus, bb=bb)
+        agents = {
+            "general_agent": _mock_agent("已安抚投诉并给出产品建议，均为真实汇总。"),
+            "complaint_agent": _mock_agent("投诉已承接。"),
+        }
+
+        result = await mode.execute(
+            agents,
+            _state("投诉"),
+            {"coordinator": "general_agent", "sub_tasks": {"complaint_agent": "处理投诉"}},
+        )
+
+        assert result["response"] == "已安抚投诉并给出产品建议，均为真实汇总。"
+        assert "degraded_reason" not in result
+
+    @pytest.mark.asyncio
+    async def test_escalation_flag_propagated_from_child(self):
+        bus, bb = _mock_bus(), _mock_bb()
+        mode = HierarchicalMode(bus=bus, bb=bb)
+        complaint = _mock_agent("投诉处理")
+        complaint.process_with_retry = AsyncMock(
+            return_value={"response": "投诉处理", "escalation_flag": True}
+        )
+        agents = {
+            "general_agent": _mock_agent("汇总"),
+            "complaint_agent": complaint,
+        }
+
+        result = await mode.execute(
+            agents,
+            _state("投诉"),
+            {"coordinator": "general_agent", "sub_tasks": {"complaint_agent": "处理投诉"}},
+        )
+
+        assert result.get("escalation_flag") is True
+
+    @pytest.mark.asyncio
+    async def test_parallel_mode_propagates_escalation_flag(self):
+        mode = ParallelMode()
+        agent = AsyncMock()
+        agent.process_with_retry = AsyncMock(
+            return_value={"response": "处理完成", "escalation_flag": True}
+        )
+
+        result = await mode.execute(
+            {"complaint_agent": agent},
+            _state(),
+            {"agent_list": ["complaint_agent"]},
+        )
+
+        assert result.get("escalation_flag") is True

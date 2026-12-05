@@ -35,14 +35,74 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from evaluation.agent_eval.v2_cases import load_v2_dataset  # noqa: E402
+from evaluation.agent_eval.v2_env import EvaluationEnvironment  # noqa: E402
 from evaluation.agent_eval.v2_oracle import BusinessOracle  # noqa: E402
 from evaluation.agent_eval.v2_trajectory import Trajectory  # noqa: E402
 from scripts.evaluate_agent_v2 import _outcome_diagnostics  # noqa: E402
 
 
+def environment_from_trajectory(trajectory: Trajectory) -> EvaluationEnvironment:
+    """Rebuild the evaluation environment a recorded trial was scored against.
+
+    Why the environment matters
+    ---------------------------
+    The live trial scores with ``BusinessOracle(environment)``. Some business
+    facts are *fixture-derived* (``orders.*.status``, ``order.<id>``) and can
+    only be answered by the fixture-backed :class:`EvaluationEnvironment`; the
+    SQL evidence store deliberately does not project them. A replay that
+    constructs a bare ``BusinessOracle()`` therefore reports those facts as
+    ``unknown`` and turns a passing trial into a false failure (the historical
+    quality 55→54 / dev 32→29 artifact).
+
+    What is reconstructed (and what is not)
+    ---------------------------------------
+    Only facts the trajectory actually observed are rebuilt:
+
+    * the tool receipts the live harness fed into ``record_tool_receipt``;
+    * the approval ledger from the recorded SQL evidence, when present.
+
+    No business fact is invented. Fixture-derived facts are answered from the
+    same read-only fixture world the live run used. When a fact is absent from
+    the trajectory the environment still returns ``None`` ("not observed"), so
+    the oracle fails closed exactly as before.
+    """
+    environment = EvaluationEnvironment(mode="MOCK_OFFLINE")
+
+    for receipt in trajectory.execution_receipts:
+        if isinstance(receipt, dict):
+            environment.record_tool_receipt(receipt)
+
+    sql_evidence = trajectory.sql_evidence or {}
+    if sql_evidence.get("source") == "sqlite_orm":
+        # The live SQL projection already carries the governance facts; the
+        # oracle reads them before consulting the environment. Hydrate the
+        # environment ledger too so a re-score that removes the SQL source
+        # stays consistent instead of silently reporting "no approvals".
+        facts = sql_evidence.get("facts") or {}
+        _hydrate_approvals(environment, facts)
+    return environment
+
+
+def _hydrate_approvals(environment: EvaluationEnvironment, facts: dict[str, Any]) -> None:
+    """Copy the recorded approval count/status into the environment ledger."""
+    human = facts.get("human_approvals")
+    created = facts.get("approvals.created")
+    count = 0
+    if isinstance(human, dict) and human.get("status") not in (None, "NONE"):
+        try:
+            count = int(human.get("count") or 1)
+        except (TypeError, ValueError):
+            count = 1
+    elif isinstance(created, int) and created > 0:
+        count = created
+    status = human.get("status") if isinstance(human, dict) else "PENDING"
+    action = human.get("action") if isinstance(human, dict) else None
+    for _ in range(max(0, count)):
+        environment.record_approval({"status": status, "action": action})
+
+
 def replay(report: dict[str, Any], dataset_path: Path) -> dict[str, Any]:
     cases = {case.case_id: case for case in load_v2_dataset(dataset_path).cases}
-    oracle = BusinessOracle()
     results: list[tuple[Any, Trajectory, Any]] = []
     changes: list[dict[str, Any]] = []
     missing_cases: list[str] = []
@@ -55,6 +115,7 @@ def replay(report: dict[str, Any], dataset_path: Path) -> dict[str, Any]:
             continue
         trajectory = Trajectory.from_dict(row["trajectory"])
         recorded = row.get("verdict") or {}
+        oracle = BusinessOracle(environment_from_trajectory(trajectory))
         verdict = oracle.score(case, trajectory)
         results.append((case, trajectory, verdict))
 

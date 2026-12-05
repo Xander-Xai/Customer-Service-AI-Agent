@@ -39,6 +39,9 @@ from core.config import (
     REDIS_URL as _CFG_REDIS_URL,
 )
 from core.config import (
+    SESSION_CONTEXT_STRATEGY as _CFG_CONTEXT_STRATEGY,
+)
+from core.config import (
     SESSION_ENCRYPTION_PLAINTEXT_COMPAT_REJECT as _CFG_PLAINTEXT_COMPAT_REJECT,
 )
 from core.config import (
@@ -509,12 +512,15 @@ class EnhancedSessionManager:
         window_size: int = 10,
         llm=None,
         max_tokens: int = None,
+        context_strategy: str | None = None,
         **storage_config,
     ):
         self.storage_backend = storage_backend
         self.storage_config = storage_config
         self.window_size = window_size
         self.max_tokens = max_tokens or _CFG_SESSION_MAX_TOKENS
+        # Memory/Context A/B strategy (2026-12-03). Default keeps prior behaviour.
+        self.context_strategy = (context_strategy or _CFG_CONTEXT_STRATEGY or "window").lower()
         self.llm = llm
         self.sessions: dict[str, dict[str, Any]] = {}
         self._create_count = 0  # v3.8 fix: explicit init (was hasattr dynamic)
@@ -918,6 +924,12 @@ class EnhancedSessionManager:
         if session is None:
             return []
         messages = session["messages"]
+
+        # Experiment strategies (default "window" = unchanged behaviour).
+        if self.context_strategy == "full":
+            return self._messages_to_context(messages)
+        if self.context_strategy == "recent_n":
+            return self._messages_to_context(messages[-(self.window_size * 2) :])
 
         if max_messages is None:
             max_messages = self.window_size * 2

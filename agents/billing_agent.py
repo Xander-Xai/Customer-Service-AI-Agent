@@ -81,6 +81,12 @@ _BILLING_TOOL_PROMPT = """你是{self_name}，专门负责{self_role}。
 回答要准确、专业。"""
 
 
+#: 本人资料查询（会员等级/地址/资料）。身份必须来自可信 principal，而非文本声明。
+_SELF_PROFILE_RE = re.compile(
+    r"我的(会员|等级|资料|地址|手机|信息|积分|账户)|会员等级|收货地址|我的账户"
+)
+
+
 class BillingAgent(BaseAgent):
     def __init__(self, llm=None):
         super().__init__(
@@ -93,7 +99,9 @@ class BillingAgent(BaseAgent):
     async def process(self, state: dict[str, Any]) -> dict[str, Any]:
         customer_query = state["customer_query"]
 
-        erp_data = await self._safe_erp_query(lambda: self._query_erp(customer_query), state=state)
+        erp_data = await self._safe_erp_query(
+            lambda: self._query_erp(customer_query, user_id=state.get("user_id")), state=state
+        )
         if erp_data:
             await self._write_blackboard("erp.order_data", erp_data, ttl=300)
 
@@ -126,8 +134,14 @@ class BillingAgent(BaseAgent):
             fallback_response=fallback_with_erp,
         )
 
-    async def _query_erp(self, query: str) -> str:
-        """ERP 订单/客户查询"""
+    async def _query_erp(self, query: str, user_id: str | None = None) -> str:
+        """ERP 订单/客户查询。
+
+        对「我的会员等级/地址」这类**本人资料**查询，身份来自可信的
+        ``user_id``（state，由请求边界写入），经权威 user→customer 映射解析出
+        本人的 customer_id，再走同一 ERP 授权边界查询。它绝不从用户文本推断
+        身份，因此不会扩大对他人的访问（越权仍被授权服务拒绝）。
+        """
         results = []
         customer_id = None
 
@@ -135,11 +149,17 @@ class BillingAgent(BaseAgent):
         if cid_match:
             customer_id = cid_match.group()
 
+        self_profile = bool(_SELF_PROFILE_RE.search(query)) and not cid_match
         order_match = re.search(r"ORD\d+", query)
         if order_match:
             orders = await self.erp.query_order(order_id=order_match.group())
         elif customer_id:
             orders = await self.erp.query_order(customer_id=customer_id)
+        elif self_profile and user_id:
+            # Authenticated self-service: resolve the caller's own id; do not
+            # page through other customers' orders.
+            customer_id = await self.erp.resolve_customer_by_user(user_id)
+            orders = []
         else:
             orders = await self.erp.query_order()
         for o in orders[:3]:

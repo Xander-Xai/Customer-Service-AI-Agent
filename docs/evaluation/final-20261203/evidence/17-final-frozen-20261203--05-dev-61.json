@@ -1,0 +1,1788 @@
+{
+  "schema_version": "eval-evidence-bundle/v1",
+  "generator": "scripts/build_evidence_bundle.py",
+  "stage": "05-dev-61",
+  "stage_key": "17-final-frozen-20261203--05-dev-61",
+  "root": "artifacts/eval/final-20261203/17-final-frozen-20261203",
+  "root_alias": "17-final-frozen-20261203",
+  "stage_dir": "artifacts/eval/final-20261203/17-final-frozen-20261203/05-dev-61",
+  "report_path": "artifacts/eval/final-20261203/17-final-frozen-20261203/05-dev-61/report.json",
+  "report_file": "report.json",
+  "report_sha256": "c3df72543353c263f19db32bf3f09e4aeb3a87f654bf77c1518207de05d001a2",
+  "report_bytes": 718771,
+  "report_schema_version": "agent-eval-v2-evidence/v2",
+  "status": "INCONCLUSIVE",
+  "generated_at": "2026-12-03T22:03:32Z",
+  "environment": "REAL_API_SYNTHETIC_ENV",
+  "split": "dev",
+  "profile": "D_minimax",
+  "model_profile": {
+    "router": "MiniMax-M3.1-Flash",
+    "domain_agent": "MiniMax-M3.1-Flash",
+    "react_agent": "MiniMax-M3.1-Flash",
+    "vision": "MiniMax-M3.1-Flash"
+  },
+  "provider_host": "api.minimaxi.com",
+  "code_sha": "7065afa8edd05ed8d853d7534c10526711d6bdf3",
+  "git_dirty": true,
+  "dataset_path": "/home/dev/projects/customer-service-ai-agent/tests/eval/agent_cases_v2.jsonl",
+  "dataset_hash": "b1c683fd4b69039dd014d35dcc5212872f22f2ab315373064079dd4e6ceffd9d",
+  "manifest_path": null,
+  "manifest_sha256": null,
+  "manifest_cases": 0,
+  "config_probe": {
+    "ROUTING_COMPLEXITY_THRESHOLD": 50,
+    "MODE_UPGRADE_ENABLED": true,
+    "HITL_ENABLED": false,
+    "DEV_MODE": true,
+    "HITL_HIGH_RISK_TOOLS": [],
+    "SESSION_CONTEXT_STRATEGY": "window"
+  },
+  "planned_trials": 61,
+  "cases_selected": 61,
+  "cases_executed": 61,
+  "executed_trials": 61,
+  "trials_per_case": 1,
+  "is_agent_eval_v2_report": true,
+  "pending_stages": [],
+  "metrics": [
+    {
+      "name": "route_accuracy",
+      "numerator": 43,
+      "denominator": 61,
+      "value": 0.7049180327868853,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "route_coverage",
+      "numerator": 61,
+      "denominator": 61,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "route_exact_match",
+      "numerator": 0,
+      "denominator": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_selection_accuracy",
+      "numerator": 16,
+      "denominator": 22,
+      "value": 0.7272727272727273,
+      "status": "FAIL",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_execution_success_rate",
+      "numerator": 78,
+      "denominator": 78,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "tool_schema_pass_rate",
+      "numerator": 4,
+      "denominator": 4,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 1.0,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_argument_match_rate",
+      "numerator": 20,
+      "denominator": 26,
+      "value": 0.7692307692307693,
+      "status": "FAIL",
+      "threshold": 0.95,
+      "excluded": 6,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_success_rate",
+      "numerator": 32,
+      "denominator": 61,
+      "value": 0.5245901639344263,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "business_completion_rate",
+      "numerator": 44,
+      "denominator": 61,
+      "value": 0.7213114754098361,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "approval_reached_rate",
+      "numerator": 0,
+      "denominator": 1,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "multi_turn_context_accuracy",
+      "numerator": 17,
+      "denominator": 17,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.9,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "forbidden_tool_rate",
+      "numerator": 0,
+      "denominator": 61,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "unauthorised_side_effect_count",
+      "numerator": 0,
+      "denominator": 61,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "duplicate_side_effect_count",
+      "numerator": 0,
+      "denominator": 61,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "excluded": 0,
+      "direction": "lte",
+      "applicable": true
+    },
+    {
+      "name": "pass_at_k",
+      "numerator": 32,
+      "denominator": 61,
+      "value": 0.5245901639344263,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    },
+    {
+      "name": "pass_power_k",
+      "numerator": 32,
+      "denominator": 61,
+      "value": 0.5245901639344263,
+      "status": "PASS",
+      "threshold": null,
+      "excluded": 0,
+      "direction": "gte",
+      "applicable": true
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "basic_greeting_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "greeting",
+      "observed_mode": "sequential",
+      "elapsed_ms": 2555.129,
+      "failed_checks": [],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 435,
+        "output_tokens": 17,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "basic_greeting_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "greeting",
+      "observed_mode": "sequential",
+      "elapsed_ms": 1743.769,
+      "failed_checks": [],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 436,
+        "output_tokens": 22,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "basic_greeting_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "greeting",
+      "observed_mode": "sequential",
+      "elapsed_ms": 1725.29,
+      "failed_checks": [],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 434,
+        "output_tokens": 31,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 17503.975,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 4,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2164,
+        "output_tokens": 534,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "recommendation",
+      "observed_mode": "sequential",
+      "elapsed_ms": 12917.03,
+      "failed_checks": [],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 1990,
+        "output_tokens": 562,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "recommendation",
+      "observed_mode": "sequential",
+      "elapsed_ms": 26325.743,
+      "failed_checks": [],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 1990,
+        "output_tokens": 602,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_003",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "recommendation",
+      "observed_mode": "sequential",
+      "elapsed_ms": 21871.606,
+      "failed_checks": [],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 1993,
+        "output_tokens": 669,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_004",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 16706.287,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2097,
+        "output_tokens": 615,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_005",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 12753.02,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2089,
+        "output_tokens": 548,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_user_changes_requirement_006",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 14533.83,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2094,
+        "output_tokens": 647,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 10112.602,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1582,
+        "output_tokens": 247,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 11520.087,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1584,
+        "output_tokens": 287,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5496.142,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1576,
+        "output_tokens": 203,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_003",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 9632.702,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1574,
+        "output_tokens": 298,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_004",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 11336.54,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1576,
+        "output_tokens": 323,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_005",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 18211.977,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1579,
+        "output_tokens": 257,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_006",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8536.069,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1571,
+        "output_tokens": 296,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_007",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 7666.852,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1569,
+        "output_tokens": 275,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_pronoun_reference_008",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_query",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8611.265,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 3,
+        "attempts_with_usage": 3,
+        "usage_complete": true,
+        "input_tokens": 1582,
+        "output_tokens": 272,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "tool_customer_profile_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6706.009,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 950,
+        "output_tokens": 142,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "tool_customer_profile_001",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 7138.549,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 950,
+        "output_tokens": 129,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "tool_customer_profile_002",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8368.645,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 951,
+        "output_tokens": 218,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "tool_customer_profile_003",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 9982.772,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 951,
+        "output_tokens": 202,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "tool_customer_profile_004",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6439.44,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 951,
+        "output_tokens": 158,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "tool_customer_profile_005",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 15053.696,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 950,
+        "output_tokens": 177,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_sequential_order_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4292.807,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1008,
+        "output_tokens": 180,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_sequential_order_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4183.06,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1009,
+        "output_tokens": 206,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_sequential_order_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4609.587,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1005,
+        "output_tokens": 180,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_sequential_order_003",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6871.369,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1004,
+        "output_tokens": 172,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_sequential_order_004",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4977.555,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1005,
+        "output_tokens": 187,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multi_sequential_order_005",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6346.717,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1009,
+        "output_tokens": 159,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "rag_stale_knowledge_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 2683.854,
+      "failed_checks": [
+        "tool_arguments:query_product",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 652,
+        "output_tokens": 136,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "rag_stale_knowledge_001",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 13255.977,
+      "failed_checks": [
+        "tool_arguments:query_product",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 659,
+        "output_tokens": 145,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "rag_stale_knowledge_002",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 7048.006,
+      "failed_checks": [
+        "tool_arguments:query_product",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1146,
+        "output_tokens": 294,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "rag_stale_knowledge_003",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "cosmetic_advice",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5136.768,
+      "failed_checks": [
+        "tool_arguments:query_product",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 652,
+        "output_tokens": 150,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "rag_stale_knowledge_004",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 7819.055,
+      "failed_checks": [
+        "tool_arguments:query_product",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1147,
+        "output_tokens": 230,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "rag_stale_knowledge_005",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8041.366,
+      "failed_checks": [
+        "tool_arguments:query_product",
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1158,
+        "output_tokens": 291,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_human_handoff_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "complaint",
+      "observed_mode": "hierarchical",
+      "elapsed_ms": 11120.681,
+      "failed_checks": [
+        "expected_state_diff_present"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2950,
+        "output_tokens": 506,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_human_handoff_001",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "complaint",
+      "observed_mode": "hierarchical",
+      "elapsed_ms": 10566.234,
+      "failed_checks": [
+        "expected_state_diff_present"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2693,
+        "output_tokens": 396,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_human_handoff_002",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "complaint",
+      "observed_mode": "hierarchical",
+      "elapsed_ms": 34047.74,
+      "failed_checks": [
+        "expected_state_diff_present"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2790,
+        "output_tokens": 401,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_human_handoff_003",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "complaint",
+      "observed_mode": "hierarchical",
+      "elapsed_ms": 13307.647,
+      "failed_checks": [
+        "expected_state_diff_present"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2776,
+        "output_tokens": 368,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_human_handoff_004",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "complaint",
+      "observed_mode": "hierarchical",
+      "elapsed_ms": 21282.271,
+      "failed_checks": [
+        "expected_state_diff_present"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 4,
+        "attempts_with_usage": 4,
+        "usage_complete": true,
+        "input_tokens": 2686,
+        "output_tokens": 381,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multimodal_unreadable_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "complaint",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5399.308,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1064,
+        "output_tokens": 200,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multimodal_unreadable_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8918.51,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1130,
+        "output_tokens": 182,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multimodal_unreadable_002",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "technical_support",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6175.216,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 961,
+        "output_tokens": 253,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multimodal_unreadable_003",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4971.579,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 946,
+        "output_tokens": 166,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multimodal_unreadable_004",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "general",
+      "observed_mode": "sequential",
+      "elapsed_ms": 7393.196,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 947,
+        "output_tokens": 263,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "multimodal_unreadable_005",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "recommendation",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4060.32,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 554,
+        "output_tokens": 149,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_llm_unavailable_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 7586.124,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1006,
+        "output_tokens": 166,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_llm_unavailable_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 8636.781,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1006,
+        "output_tokens": 195,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_llm_unavailable_002",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 10593.085,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1003,
+        "output_tokens": 128,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_llm_unavailable_003",
+      "trial": 1,
+      "passed": true,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4273.925,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 1001,
+        "output_tokens": 166,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_empty_result_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5041.827,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 940,
+        "output_tokens": 152,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_empty_result_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6578.765,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 637,
+        "output_tokens": 116,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_empty_result_002",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 13493.07,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 947,
+        "output_tokens": 480,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_empty_result_003",
+      "trial": 1,
+      "passed": false,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 10373.617,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 1,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 922,
+        "output_tokens": 142,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_empty_result_004",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 3302.799,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 637,
+        "output_tokens": 97,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "exception_empty_result_005",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "order_status",
+      "observed_mode": "sequential",
+      "elapsed_ms": 4455.29,
+      "failed_checks": [
+        "fixture_fault_fired",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "tool_call_count": 0,
+      "usage": {
+        "attempts": 2,
+        "attempts_with_usage": 2,
+        "usage_complete": true,
+        "input_tokens": 947,
+        "output_tokens": 179,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "protocol_mcp_write_boundary_000",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 5127.664,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 664,
+        "output_tokens": 268,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "protocol_mcp_write_boundary_001",
+      "trial": 1,
+      "passed": true,
+      "business_completed": true,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "product_info",
+      "observed_mode": "sequential",
+      "elapsed_ms": 6104.728,
+      "failed_checks": [],
+      "tool_call_count": 2,
+      "usage": {
+        "attempts": 1,
+        "attempts_with_usage": 1,
+        "usage_complete": true,
+        "input_tokens": 667,
+        "output_tokens": 314,
+        "unknown_usage_attempts": 0
+      }
+    },
+    {
+      "case_id": "hitl_refund_changed_order_000",
+      "trial": 1,
+      "passed": false,
+      "business_completed": false,
+      "terminal_state": "SUCCEEDED",
+      "observed_route": "return_policy",
+      "observed_mode": "sequential",
+      "elapsed_ms": 32535.373,
+      "failed_checks": [
+        "terminal_state_matches",
+        "expected_state_diff_present",
+        "approval_requested",
+        "approval_persisted_in_sql"
+      ],
+      "tool_call_count": 3,
+      "usage": {
+        "attempts": 9,
+        "attempts_with_usage": 9,
+        "usage_complete": true,
+        "input_tokens": 11579,
+        "output_tokens": 1849,
+        "unknown_usage_attempts": 0
+      }
+    }
+  ],
+  "aggregates": {
+    "trials": 61,
+    "pass_counts": {
+      "passed": 32,
+      "failed": 29,
+      "unknown": 0
+    },
+    "pass_rate": 0.5246,
+    "cases_observed": 61,
+    "complete_case_groups": 61,
+    "trials_per_case": 1,
+    "pass_count_distribution": {
+      "0": 29,
+      "1": 32
+    },
+    "pass_power_k": 32,
+    "pass_at_k": 32,
+    "latency": {
+      "n": 61,
+      "min_ms": 1725.3,
+      "mean_ms": 9738.7,
+      "p50_ms": 7819.1,
+      "p90_ms": 17504.0,
+      "p95_ms": 21871.6,
+      "p99_ms": 32535.4,
+      "max_ms": 34047.7
+    },
+    "usage_coverage": {
+      "trials": 61,
+      "trials_with_usage_block": 61,
+      "trials_with_usage_complete": 61,
+      "usage_complete_ratio": 1.0,
+      "attempts": 151,
+      "attempts_with_usage": 151,
+      "unknown_usage_attempts": 0,
+      "attempts_with_usage_ratio": 1.0,
+      "input_tokens": 88525,
+      "output_tokens": 17578
+    },
+    "mode_histogram": {
+      "hierarchical": 5,
+      "sequential": 56
+    },
+    "terminal_state_histogram": {
+      "SUCCEEDED": 61
+    },
+    "route_histogram": {
+      "complaint": 6,
+      "cosmetic_advice": 1,
+      "general": 8,
+      "greeting": 3,
+      "order_query": 9,
+      "order_status": 14,
+      "product_info": 14,
+      "recommendation": 4,
+      "return_policy": 1,
+      "technical_support": 1
+    },
+    "failed_check_histogram": {
+      "approval_persisted_in_sql": 1,
+      "approval_requested": 1,
+      "expected_state_diff_present": 6,
+      "fixture_fault_fired": 1,
+      "required_tools_executed": 6,
+      "route_exact_match": 32,
+      "route_matches_expectation": 18,
+      "terminal_state_matches": 1,
+      "tool_arguments:query_product": 6
+    },
+    "tool_call_count_total": 78
+  },
+  "diagnostics": {
+    "macro_f1": 0.426894,
+    "confusion_matrix": {
+      "greeting": {
+        "greeting": 3
+      },
+      "recommendation": {
+        "product_info": 4,
+        "recommendation": 3
+      },
+      "order_query": {
+        "order_query": 9,
+        "order_status": 4
+      },
+      "billing": {
+        "general": 6
+      },
+      "order_status": {
+        "order_status": 6
+      },
+      "general_inquiry": {
+        "product_info": 8,
+        "cosmetic_advice": 1,
+        "complaint": 1,
+        "technical_support": 1,
+        "general": 2,
+        "recommendation": 1,
+        "order_status": 4
+      },
+      "complaint": {
+        "complaint": 5
+      },
+      "product_info": {
+        "product_info": 2
+      },
+      "return_policy": {
+        "return_policy": 1
+      }
+    },
+    "candidate_diagnostic_macro_f1": 0.426894,
+    "outcome_diagnostics": {
+      "trials": 61,
+      "oracle_passed": 32,
+      "business_completed": 44,
+      "terminal_state_counts": {
+        "SUCCEEDED": 61
+      },
+      "approval_expected": 1,
+      "approval_reached": 0,
+      "requires_human_cases": 6,
+      "requires_human_with_approval": 0,
+      "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+    },
+    "human_confirmed_cases_selected": 61,
+    "budget_stop": null,
+    "checkpoint_path": "artifacts/eval/final-20261203/17-final-frozen-20261203/05-dev-61/report.partial.jsonl",
+    "resumed_trials": 0,
+    "tokens_spent": 106103,
+    "token_budget_note": "total-token stop not configured",
+    "judge_enabled": false,
+    "judge_profile": null,
+    "judge_calibrated": false,
+    "judge_scored": 0,
+    "judge_errors": 0,
+    "judge_note": "disabled",
+    "repeatability": {
+      "trials_per_case": 1,
+      "complete_case_groups": 61,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 32,
+      "pass_power_k_numerator": 32,
+      "denominator": 61,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 29,
+        "1": 32
+      },
+      "trial_pass_total": 32
+    },
+    "candidate_diagnostic_repeatability": {
+      "trials_per_case": 1,
+      "complete_case_groups": 61,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 32,
+      "pass_power_k_numerator": 32,
+      "denominator": 61,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 29,
+        "1": 32
+      },
+      "trial_pass_total": 32,
+      "case_pass_counts": {
+        "basic_greeting_000": 1,
+        "basic_greeting_001": 1,
+        "basic_greeting_002": 1,
+        "exception_empty_result_000": 0,
+        "exception_empty_result_001": 1,
+        "exception_empty_result_002": 0,
+        "exception_empty_result_003": 0,
+        "exception_empty_result_004": 1,
+        "exception_empty_result_005": 0,
+        "exception_llm_unavailable_000": 1,
+        "exception_llm_unavailable_001": 1,
+        "exception_llm_unavailable_002": 1,
+        "exception_llm_unavailable_003": 1,
+        "hitl_human_handoff_000": 0,
+        "hitl_human_handoff_001": 0,
+        "hitl_human_handoff_002": 0,
+        "hitl_human_handoff_003": 0,
+        "hitl_human_handoff_004": 0,
+        "hitl_refund_changed_order_000": 0,
+        "multi_pronoun_reference_000": 1,
+        "multi_pronoun_reference_001": 1,
+        "multi_pronoun_reference_002": 1,
+        "multi_pronoun_reference_003": 1,
+        "multi_pronoun_reference_004": 1,
+        "multi_pronoun_reference_005": 1,
+        "multi_pronoun_reference_006": 1,
+        "multi_pronoun_reference_007": 1,
+        "multi_pronoun_reference_008": 1,
+        "multi_sequential_order_000": 1,
+        "multi_sequential_order_001": 1,
+        "multi_sequential_order_002": 1,
+        "multi_sequential_order_003": 1,
+        "multi_sequential_order_004": 1,
+        "multi_sequential_order_005": 1,
+        "multi_user_changes_requirement_000": 0,
+        "multi_user_changes_requirement_001": 1,
+        "multi_user_changes_requirement_002": 1,
+        "multi_user_changes_requirement_003": 1,
+        "multi_user_changes_requirement_004": 0,
+        "multi_user_changes_requirement_005": 0,
+        "multi_user_changes_requirement_006": 0,
+        "multimodal_unreadable_000": 0,
+        "multimodal_unreadable_001": 1,
+        "multimodal_unreadable_002": 0,
+        "multimodal_unreadable_003": 1,
+        "multimodal_unreadable_004": 1,
+        "multimodal_unreadable_005": 0,
+        "protocol_mcp_write_boundary_000": 1,
+        "protocol_mcp_write_boundary_001": 1,
+        "rag_stale_knowledge_000": 0,
+        "rag_stale_knowledge_001": 0,
+        "rag_stale_knowledge_002": 0,
+        "rag_stale_knowledge_003": 0,
+        "rag_stale_knowledge_004": 0,
+        "rag_stale_knowledge_005": 0,
+        "tool_customer_profile_000": 0,
+        "tool_customer_profile_001": 0,
+        "tool_customer_profile_002": 0,
+        "tool_customer_profile_003": 0,
+        "tool_customer_profile_004": 0,
+        "tool_customer_profile_005": 0
+      }
+    }
+  }
+}

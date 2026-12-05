@@ -13,8 +13,25 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+# 历史脚手架在 import 期 chdir 且从不恢复：文件还在 ``tests/`` 根目录时 ``..``
+# 指向仓库根，移动到 ``tests/unit/`` 后却变成了 ``tests/``，并把进程 CWD 泄漏
+# 给整个会话。真实容器测试先于/后于本文件运行时，``db.database`` 的模块级
+# engine 单例会按当时的 CWD 绑定 ``sqlite:///data/csai.db``，从而命中缺列的
+# 旧库副本（``tests/data/csai.db``），导致后续真实图测试按测试顺序偶发失败。
+# 因此改为 module 级 fixture：只在本模块测试期间切到**仓库根**（原始意图），
+# 结束后恢复原 CWD。
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _repo_root_cwd():
+    previous = os.getcwd()
+    os.chdir(_REPO_ROOT)
+    try:
+        yield
+    finally:
+        os.chdir(previous)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

@@ -152,7 +152,11 @@ def test_gate2_thread_and_run_are_separated(run_service, unique):
 
 def test_gate2_idempotency_scope_cannot_overflow_column(run_service, unique):
     """超长 Idempotency-Key 不得写入失败（列宽 128），且仍按 user 隔离。"""
-    long_key = "k" * 4000
+    # A 4000-char raw key must not overflow the 128-char column. Append a
+    # per-invocation suffix so re-running against a persistent local database
+    # does not collide with rows left by an earlier run (CI uses a fresh
+    # container; the semantics under test are unchanged).
+    long_key = "k" * 4000 + unique("idem")
     a = run_service.create_run(
         query="q",
         session_id=unique("T-idem"),

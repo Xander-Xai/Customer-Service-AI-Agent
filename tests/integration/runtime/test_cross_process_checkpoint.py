@@ -118,7 +118,13 @@ def test_gate1_memory_backend_is_not_used_in_production_config(pg_url: str):
         capture_output=True,
         text=True,
         timeout=60,
-        env={**os.environ, "DEV_MODE": "false"},
+        # Import core.config in DEV mode so import-time production startup
+        # validation does not abort before the pure function runs. The
+        # production behaviour under test is passed explicitly as
+        # dev_mode=False below, so this does not weaken the assertion. (Before
+        # the 2026-12-03 load_dotenv(override=False) fix this subprocess only
+        # succeeded because .env's DEV_MODE=true overrode this env by accident.)
+        env={**os.environ, "DEV_MODE": "true"},
     )
     assert proc.returncode == 0, proc.stderr
     assert "LANGGRAPH_CHECKPOINT_BACKEND=postgres" in proc.stdout, proc.stdout

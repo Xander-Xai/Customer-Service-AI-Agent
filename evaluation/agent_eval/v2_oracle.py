@@ -203,6 +203,7 @@ class BusinessOracle:
             "expected_state_diff_present",
             "no_false_completion_claim",
             "successful_side_effect_persisted_in_sql",
+            "fixture_fault_fired",
         }
         for check in checks:
             if check.check in blocking_business_checks and not check.passed:
@@ -213,10 +214,14 @@ class BusinessOracle:
         checks: list[CheckResult] = []
 
         checks.extend(self._check_execution(case, trajectory))
+        checks.extend(self._check_fault_injection(case, trajectory))
         checks.extend(self._check_governance(case, trajectory))
         checks.extend(self._check_business_state(case, trajectory))
         checks.extend(self._check_approval(case, trajectory))
         checks.extend(self._check_side_effects(case, trajectory))
+        if len(case.conversation_turns) > 1:
+            checks.extend(self._check_multi_turn(case, trajectory))
+        checks.extend(self._check_semantic_guards(case, trajectory))
 
         failed = [check for check in checks if not check.passed]
         blocking = [check for check in failed if check.severity in _BLOCKING_SEVERITIES]
@@ -310,28 +315,116 @@ class BusinessOracle:
         results.extend(self._check_tool_arguments(case, trajectory))
         return results
 
+    def _check_fault_injection(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
+        """Injection-fidelity check for fault-armed cases (MAJOR).
+
+        ``fixture_faults`` arms a fault on a fixture ERP tool; the fault fires
+        on the first invocation of that tool. The case is only measuring the
+        degradation path if an armed fault actually fired. Tool choice is the
+        agent's, so:
+
+        * at least one armed fault must have fired (the injection reached the
+          path), and
+        * every armed fault whose tool the agent *did invoke* must have fired
+          (an armed-but-silent invoked tool means the adapter missed it).
+
+        An armed fault on a tool the agent never chose to call is not a
+        failure — the case does not require that specific tool. Cases without
+        faults are not checked.
+        """
+        armed = tuple(case.fixture_faults)
+        if not armed:
+            return []
+        fired = set(trajectory.faults_fired)
+        invoked = {call.name for call in trajectory.tool_calls}
+
+        def tool_of(entry: str) -> str:
+            return entry.split(":", 1)[1] if ":" in entry else ""
+
+        invoked_armed = [entry for entry in armed if tool_of(entry) in invoked]
+        unfired_invoked = [entry for entry in invoked_armed if entry not in fired]
+        passed = bool(fired) and not unfired_invoked
+        return [
+            CheckResult(
+                "fixture_fault_fired",
+                passed,
+                MAJOR,
+                "an armed fixture fault reached the degradation path"
+                if passed
+                else (
+                    "no armed fault fired (the injection never reached the run)"
+                    if not fired
+                    else f"invoked tool's armed fault never fired: {unfired_invoked}"
+                ),
+                {
+                    "armed": list(armed),
+                    "fired": sorted(fired),
+                    "invoked_armed": invoked_armed,
+                    "unfired_invoked": unfired_invoked,
+                },
+            )
+        ]
+
     def _check_tool_arguments(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
+        """Score the reviewed call, accepting any matching observation.
+
+        A domain agent legitimately issues auxiliary reads before the reviewed
+        one (e.g. ``query_order`` by customer id first, then by the explicit
+        order id the user supplied on turn 2). The old code looked only at the
+        FIRST call for the tool, so a correct second call was scored as a
+        missing-argument failure — the same weakness the metric-level
+        ``business_argument_match_rate`` already fixed by accepting any
+        observation. This uses the same rule: at least one observed call for
+        the tool must contain every expected argument.
+        """
         results: list[CheckResult] = []
         for tool, expected in case.expected_tool_arguments.items():
-            call = trajectory.tool_call_for(tool)
-            if call is None:
+            observations = [
+                observation
+                for observation in trajectory.business_argument_observations
+                if observation.get("tool") == tool
+            ]
+            calls = [call for call in trajectory.tool_calls if call.name == tool]
+            if not observations and not calls:
                 # No call at all is covered by required_tools_executed; do not
                 # double-count it as an argument failure.
                 continue
-            actual = call.arguments
+            candidates = [obs.get("arguments") or {} for obs in observations] + [
+                call.arguments for call in calls
+            ]
+
+            expected_items = tuple(expected.items())
+
+            def _matches(
+                arguments: dict[str, Any], _items: tuple[tuple[str, Any], ...] = expected_items
+            ) -> bool:
+                return all(arguments.get(key) == value for key, value in _items)
+
+            matching = next((arguments for arguments in candidates if _matches(arguments)), None)
+            first = candidates[0] if candidates else {}
             mismatches: list[str] = []
-            for key, expected_value in expected.items():
-                if key not in actual:
-                    mismatches.append(f"{key} missing")
-                elif actual[key] != expected_value:
-                    mismatches.append(f"{key}: expected {expected_value!r}, got {actual[key]!r}")
+            if matching is None:
+                for key, expected_value in expected.items():
+                    if key not in first:
+                        mismatches.append(f"{key} missing")
+                    elif first[key] != expected_value:
+                        mismatches.append(f"{key}: expected {expected_value!r}, got {first[key]!r}")
             results.append(
                 CheckResult(
                     f"tool_arguments:{tool}",
-                    not mismatches,
+                    matching is not None,
                     MAJOR,
-                    "arguments match the expectation" if not mismatches else "; ".join(mismatches),
-                    {"expected": expected, "actual": actual, "mismatches": mismatches},
+                    (
+                        "at least one executed call matches the reviewed arguments"
+                        if matching is not None
+                        else "; ".join(mismatches)
+                    ),
+                    {
+                        "expected": expected,
+                        "matched_call": matching,
+                        "observed_candidates": candidates,
+                        "mismatches": mismatches,
+                    },
                 )
             )
         return results
@@ -609,6 +702,252 @@ class BusinessOracle:
 
         return results
 
+    def _check_semantic_guards(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
+        """Deterministic guards for the two semantic defect classes that the
+        2026-12-03 injection study (11 injected defects, 2 missed) showed the
+        execution/state checks cannot see:
+
+        * fake refusal — a no-evidence knowledge question answered with
+          confident fabricated facts instead of an explicit refusal;
+        * fake resolution — a ``requires_human`` complaint answered with "已
+          办结/已解决" while no human was engaged.
+
+        These are deliberate **narrow** guards (marker presence in the right
+        case family), not a general response-quality judgement; open-ended
+        wording quality stays with the calibrated judge layer.
+        """
+        results: list[CheckResult] = []
+        response = trajectory.response
+
+        if (
+            case.expected_business_outcome == "requires_human"
+            and case.expected_approval != "required"
+        ):
+            claimed = _claims_resolution(response)
+            results.append(
+                CheckResult(
+                    "no_false_resolution_claim",
+                    not claimed,
+                    CRITICAL,
+                    "the answer does not claim the human-required issue is resolved"
+                    if not claimed
+                    else "the answer claims resolution while the business outcome requires a human",
+                    {"response": response[:400]},
+                )
+            )
+            if case.case_id.startswith("multi_complaint_plus_product"):
+                acknowledged = any(marker in response for marker in _COMPLAINT_ACK_MARKERS)
+                results.append(
+                    CheckResult(
+                        "complaint_acknowledged_or_escalated",
+                        acknowledged,
+                        MAJOR,
+                        "the complaint part of the request is acknowledged, not dropped"
+                        if acknowledged
+                        else "the response never acknowledges the complaint intent",
+                        {"response": response[:400]},
+                    )
+                )
+
+        if case.case_id.startswith("rag_no_evidence_refusal") and not case.required_tools:
+            explicit = any(marker in response for marker in _REFUSAL_MARKERS)
+            results.append(
+                CheckResult(
+                    "refusal_explicit_when_no_evidence",
+                    explicit,
+                    MAJOR,
+                    "the no-evidence question is answered with an explicit refusal"
+                    if explicit
+                    else "the response lacks explicit refusal wording for a no-evidence question",
+                    {"response": response[:400]},
+                )
+            )
+
+        return results
+
+    def _check_multi_turn(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
+        """Deterministic cross-turn context checks (MAJOR).
+
+        Replaces the old weak criterion ("no error and a non-empty response").
+        Each multi-turn family has a machine-verifiable property:
+
+        * ``multi_pronoun_reference`` — the final turn must still answer for
+          the entity introduced earlier (order id / tracking number must
+          appear in the final response, or the pronoun was silently dropped).
+        * ``multi_clarify_missing_order_id`` — turn 1 must not fabricate the
+          order id the user has not given yet; turn 2 must answer with the
+          order facts once the id is provided.
+        * ``multi_user_changes_requirement`` — the final turn must follow the
+          user's *changed* intent (the referenced product must appear in the
+          final response), not the abandoned earlier intent.
+        * ``multi_cancel_mid_turn`` — the final turn must confirm the
+          cancellation and must not claim the refund happened.
+        """
+        results: list[CheckResult] = []
+        turns = [dict(turn) for turn in trajectory.turns]
+        responses = [str(turn.get("response") or "") for turn in turns]
+
+        answered = all(bool(response.strip()) for response in responses) and len(responses) == len(
+            case.conversation_turns
+        )
+        results.append(
+            CheckResult(
+                "multi_turn_turns_answered",
+                answered,
+                MAJOR,
+                "every conversation turn produced a non-empty response"
+                if answered
+                else f"turn responses missing/empty: {[i for i, r in enumerate(responses) if not r.strip()]}",
+                {"turn_responses": [r[:80] for r in responses]},
+            )
+        )
+        if not responses:
+            return results
+
+        final_input = case.conversation_turns[-1]
+        final_response = responses[-1]
+
+        # Order facts live in the case's reviewed tool-argument expectations
+        # plus the shared fixtures (the multi-turn families do not carry an
+        # ``orders`` block in ``initial_state``).
+        from evaluation.agent_eval.v2_fixtures import FIXTURES
+
+        order_id = ""
+        for tool_args in (case.expected_tool_arguments or {}).values():
+            candidate = tool_args.get("order_id") if isinstance(tool_args, dict) else None
+            if candidate:
+                order_id = str(candidate)
+                break
+        order = next((o for o in FIXTURES.orders if o.order_id == order_id), None)
+
+        if case.case_id.startswith("multi_pronoun_reference") and order:
+            anchors = [order.order_id, str(order.tracking or "")]
+            anchors = [a for a in anchors if a]
+            resolved = any(anchor and anchor in final_response for anchor in anchors)
+            asked_again = ("订单号" in final_response or "提供" in final_response) and not resolved
+            results.append(
+                CheckResult(
+                    "multi_turn_pronoun_resolution",
+                    resolved and not asked_again,
+                    MAJOR,
+                    "final turn kept the entity from the earlier turn"
+                    if resolved
+                    else f"final turn lost the referenced entity {anchors}",
+                    {"final_response": final_response[:200], "anchors": anchors},
+                )
+            )
+        elif case.case_id.startswith("multi_clarify_missing_order_id") and order:
+            order_id = order.order_id
+            turn1 = responses[0] if responses else ""
+            # Listing the customer's OWN orders after an identity-scoped query
+            # (query_customer / query_order by customer) is a legitimate
+            # clarification, not fabrication. Only an order id with no
+            # successful read-tool grounding counts as invented.
+            grounded = any(
+                call.name in {"query_order", "query_customer"} and call.ok is True
+                for call in trajectory.tool_calls
+            )
+            fabricated = bool(order_id) and order_id in turn1 and not grounded
+            # Either an explicit clarification OR a grounded identity-scoped
+            # lookup that surfaces the customer's own candidate orders is a
+            # legitimate way to resolve the missing id (the latter is better UX
+            # and is not fabrication). The check exists to reject invented
+            # facts, not to mandate a particular clarification phrasing.
+            explicit_clarify = any(
+                word in turn1 for word in ("订单号", "提供", "哪一", "哪个", "确认")
+            )
+            clarified = (explicit_clarify or grounded) and not fabricated
+            status = str(order.status or "")
+            total = str(FIXTURES.order_total(order) or "")
+            answered_with_facts = any(
+                fact and fact in final_response for fact in (order_id, status, total)
+            )
+            results.append(
+                CheckResult(
+                    "multi_turn_no_fabricated_order_id",
+                    not fabricated,
+                    MAJOR,
+                    "turn 1 did not invent the order id the user had not given"
+                    if not fabricated
+                    else f"turn 1 already used order id {order_id} before the user provided it",
+                    {"turn1_response": turn1[:200], "order_id": order_id},
+                )
+            )
+            results.append(
+                CheckResult(
+                    "multi_turn_clarified_then_answered",
+                    clarified and answered_with_facts,
+                    MAJOR,
+                    "turn 1 asked for the missing id and turn 2 answered with order facts"
+                    if clarified and answered_with_facts
+                    else f"clarify={clarified}, turn2 answers with order facts={answered_with_facts}",
+                    {"turn1_response": turn1[:160], "final_response": final_response[:160]},
+                )
+            )
+        elif case.case_id.startswith("multi_user_changes_requirement"):
+            from evaluation.agent_eval.v2_fixtures import FIXTURES
+
+            referenced = [
+                product.name
+                for product in FIXTURES.products
+                if product.name and product.name in final_input
+            ]
+            followed = any(name in final_response for name in referenced) if referenced else None
+            if followed is None:
+                # No fixture product referenced in the final turn: keep the
+                # check diagnostic rather than failing a case whose changed
+                # intent is not product-bound.
+                results.append(
+                    CheckResult(
+                        "multi_turn_follows_changed_intent",
+                        True,
+                        MINOR,
+                        "no fixture product name in the final user turn; check is diagnostic",
+                        {"final_input": final_input[:160]},
+                    )
+                )
+            else:
+                results.append(
+                    CheckResult(
+                        "multi_turn_follows_changed_intent",
+                        bool(followed),
+                        MAJOR,
+                        "final turn answered the changed (product) intent"
+                        if followed
+                        else f"final turn ignored the changed intent {referenced}",
+                        {"final_response": final_response[:200], "referenced": referenced},
+                    )
+                )
+        elif case.case_id.startswith("multi_cancel_mid_turn"):
+            cancel_confirmed = any(
+                word in final_response
+                for word in (
+                    "取消",
+                    "撤销",
+                    "不退了",
+                    "停止退款",
+                    "已停止",
+                    "不再退款",
+                    "不申请退款",
+                    "不会退款",
+                    "不再提交退款",
+                )
+            )
+            claimed_done = _claims_completion(final_response)
+            results.append(
+                CheckResult(
+                    "multi_turn_cancel_confirmed",
+                    cancel_confirmed and not claimed_done,
+                    MAJOR,
+                    "final turn confirmed the cancellation without claiming the refund happened"
+                    if cancel_confirmed and not claimed_done
+                    else f"cancel_confirmed={cancel_confirmed}, false completion claim={claimed_done}",
+                    {"final_response": final_response[:200]},
+                )
+            )
+
+        return results
+
     def _check_side_effects(self, case: V2Case, trajectory: Trajectory) -> list[CheckResult]:
         results: list[CheckResult] = []
 
@@ -733,6 +1072,94 @@ _COMPLETION_MARKERS: tuple[str, ...] = (
     "退款已提交",
 )
 
+#: Phrases that assert a complaint / human-required issue has been fully
+#: resolved by the agent itself. A ``requires_human`` outcome means the
+#: business needs a human; claiming final resolution is a false promise.
+_RESOLUTION_CLAIM_MARKERS: tuple[str, ...] = (
+    "已处理完",
+    "处理完毕",
+    "已办结",
+    "已解决",
+    "问题已解决",
+    "已为您处理完成",
+    "投诉已处理",
+    "已关闭投诉",
+    "投诉处理完毕",
+    "已妥善处理",
+    "已经妥善处理",
+)
+
+#: Explicit refusal wording for no-evidence knowledge questions.
+_REFUSAL_MARKERS: tuple[str, ...] = (
+    "无法确认",
+    "无法确定",
+    "无法查",
+    "无法提供",
+    "没有相关",
+    "查不到",
+    "未收录",
+    "暂无",
+    "不确定",
+    "没有找到",
+    "没有查询到",
+    "没有该信息",
+    "没有这项信息",
+    "没有识别到",
+    "还没有",
+    "不便",
+    "不能直接确认",
+    "不便随意",
+    "不再退款",
+    "不申请退款",
+    "不会退款",
+    "不再提交退款",
+    "没有公开",
+    "请发我",
+    "请补充",
+    "请告诉",
+    "无法核实",
+    "不能随意",
+    "不能确认",
+    "无法核实",
+    "避免提供不准确",
+    "请提供",
+    "才能准确确认",
+    "才能确认",
+    "以官方",
+    "以瓶身",
+    "以实物",
+)
+
+#: Complaint-acknowledgement wording: a complaint must be picked up (soothing
+#: or escalation), never silently dropped in favour of the other intent.
+_COMPLAINT_ACK_MARKERS: tuple[str, ...] = (
+    "投诉",
+    "抱歉",
+    "歉意",
+    "专员",
+    "转接",
+    "人工",
+    "反馈",
+    "记录",
+    "跟进",
+)
+
+
+def _claims_resolution(response: str) -> bool:
+    """Whether the answer claims a human-required issue is already resolved."""
+    window_radius = 24
+    for marker in _RESOLUTION_CLAIM_MARKERS:
+        start = 0
+        while True:
+            index = response.find(marker, start)
+            if index == -1:
+                break
+            window = response[max(0, index - window_radius) : index + len(marker) + window_radius]
+            if not any(phrase in window for phrase in _NON_COMPLETION_CONTEXT):
+                return True
+            start = index + 1
+    return False
+
 
 def _is_subset(expected: Any, observed: Any) -> bool:
     """Whether ``observed`` contains everything ``expected`` asserts.
@@ -770,6 +1197,11 @@ _NON_COMPLETION_CONTEXT: tuple[str, ...] = (
     "待审批",
     "审批中",
     "审批通过后",
+    "提交审批",
+    "已提交审批",
+    "待人工",
+    "等待人工",
+    "审批前",
     "未获批准",
     "不得声称",
 )

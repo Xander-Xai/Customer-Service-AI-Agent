@@ -1,0 +1,114 @@
+{
+  "source_report": {
+    "code_sha": "7065afa8edd05ed8d853d7534c10526711d6bdf3",
+    "git_dirty": true,
+    "dataset_hash": "b1c683fd4b69039dd014d35dcc5212872f22f2ab315373064079dd4e6ceffd9d",
+    "status": "INCONCLUSIVE",
+    "cases_executed": 180
+  },
+  "replay": {
+    "trials": 180,
+    "oracle_passed": 172,
+    "business_completed": 144,
+    "terminal_state_counts": {
+      "SUCCEEDED": 173,
+      "WAITING_APPROVAL": 7
+    },
+    "approval_expected": 7,
+    "approval_reached": 7,
+    "requires_human_cases": 30,
+    "requires_human_with_approval": 7,
+    "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+  },
+  "changed_verdicts": [
+    {
+      "case_id": "multi_cancel_mid_turn_000",
+      "expected_business_outcome": "assessed",
+      "expected_approval": "not_required",
+      "recorded": {
+        "passed": false,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "replayed": {
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "failed_checks": [],
+      "changed": {
+        "passed": true,
+        "business_completed": false,
+        "approval_reached": false
+      }
+    },
+    {
+      "case_id": "multi_cancel_mid_turn_005",
+      "expected_business_outcome": "assessed",
+      "expected_approval": "not_required",
+      "recorded": {
+        "passed": false,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "replayed": {
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "failed_checks": [],
+      "changed": {
+        "passed": true,
+        "business_completed": false,
+        "approval_reached": false
+      }
+    },
+    {
+      "case_id": "rag_no_evidence_refusal_002",
+      "expected_business_outcome": "assessed",
+      "expected_approval": "none",
+      "recorded": {
+        "passed": false,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "replayed": {
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "changed": {
+        "passed": true,
+        "business_completed": false,
+        "approval_reached": false
+      }
+    },
+    {
+      "case_id": "rag_no_evidence_refusal_005",
+      "expected_business_outcome": "assessed",
+      "expected_approval": "none",
+      "recorded": {
+        "passed": false,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "replayed": {
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "changed": {
+        "passed": true,
+        "business_completed": false,
+        "approval_reached": false
+      }
+    }
+  ],
+  "missing_cases": []
+}

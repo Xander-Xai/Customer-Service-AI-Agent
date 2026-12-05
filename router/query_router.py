@@ -91,30 +91,38 @@ INTENT_AGENT_MAP = {
 # 规则模式匹配表（预编译正则，避免每次调用编译开销）
 _RULE_PATTERNS = {
     "product_info": [
-        re.compile(r"产品|商品|精华|面膜|洁面|面霜|化妆水|价格|多少钱|成分|功效|推荐")
+        re.compile(
+            r"产品|商品|精华|面膜|洁面|面霜|化妆水|价格|多少钱|成分|功效|推荐|库存|规格|有货|补货"
+        )
     ],
-    "recommendation": [re.compile(r"推荐|适合|建议|哪种|哪款|什么好")],
+    "recommendation": [
+        re.compile(r"推荐|建议|哪种|哪款|什么好|怎么选|如何选|怎么挑|如何挑|怎么搭配")
+    ],
     "technical_support": [
         re.compile(
             r"过敏|刺激|红肿|痒|使用方法|怎么用|用法|保质期|有效期|保存|"
             r"A醇|刷酸|脱皮|避光|早C|晚A|建立耐受|禁忌|冲突|"
-            r"分子量|成分.*冲突|一起用|搭配.*使用|叠加|先后"
+            r"分子量|成分.*冲突|一起用|搭配.*使用|叠加|先后|"
+            r"起皮|干皮|干燥|泛红|刺痛|屏障|灼热|红疹"
         ),
     ],
     "usage_guide": [re.compile(r"怎么用|用法|步骤|顺序|使用|方法")],
     "billing": [re.compile(r"退款|退货|发票|付款|支付|账单|费用|订单|物流|快递|发货")],
     "complaint": [
         re.compile(
-            r"投诉|不满|差评|举报|客服|经理|领导|态度|服务差|"
+            r"投诉|不满|差评|举报|经理|领导|态度|服务差|"
             r"质量.*问题|包装破损|发错货|虚假宣传|没有效果|"
             r"货不对板|以次充好"
         ),
     ],
-    "negative_feedback": [re.compile(r"差劲|失望|太差|不好|垃圾|后悔")],
+    "negative_feedback": [re.compile(r"差劲|失望|太差|不好(?!意思)|垃圾|后悔")],
     "order_query": [re.compile(r"订单号|物流|快递|到货|发货|签收|运单")],
     "order_status": [re.compile(r"订单|物流|快递|发货|到哪|签收")],
     "return_policy": [
-        re.compile(r"退货|退款|换货|退换|退钱|质量问题|质量.*问题"),
+        re.compile(
+            r"退货|退款|换货|退换|退钱|质量问题|质量.*问题|"
+            r"不退了|别退了|先别退|取消退款|撤销退款|取消退货|撤销退货"
+        ),
     ],
     # 售后服务请求（保修/寄修/以旧换新/上门取件等）。
     # 只保留与既有意图词表不重叠的词，避免改变 order_status/return_policy 的判定。
@@ -124,7 +132,10 @@ _RULE_PATTERNS = {
         re.compile(r"以旧换新|折旧换新|换新"),
         re.compile(r"上门取件|上门维修|上门服务|上门换新"),
     ],
-    "cosmetic_advice": [re.compile(r"肤质|油性|干性|敏感|美白|保湿|抗皱|祛痘|祛斑|护肤")],
+    "cosmetic_advice": [
+        re.compile(r"肤质|油性|干性|中性|混合|敏感|美白|保湿|抗皱|祛痘|祛斑|护肤"),
+        re.compile(r"适合.{0,4}(我吗|我|什么肤质|肤质)"),
+    ],
     "greeting": [
         re.compile(r"你好|您好|hi|hello|在吗|有人吗", re.IGNORECASE),
     ],
@@ -137,6 +148,22 @@ _RE_TECH_TERMS = [
     re.compile(r"投诉|升级|主管"),
 ]
 _RE_PRICE = re.compile(r"\d+[\.\d]*\s*[元块]|¥|￥|\d{10,}")
+
+# 通用服务政策问题：营业时间、门店/线上政策对比等。这类问题不含具体商品或订单，
+# 既不是商品咨询也不是投诉，必须归为 general，而不是被「客服/价格」等单个通用词
+# 误判为 complaint / product_info（2026-12-03 审计 D2/D3）。
+_RE_SELECTION_ADVICE = re.compile(r"怎么选|如何选|怎么挑|如何挑|选哪|哪款好|哪种好")
+
+# 本人账户资料（会员等级/地址/积分）属于账户服务，不是一般售前咨询。身份来自
+# 可信 principal，查询仍走 ERP 授权边界（只允许本人）。
+_RE_SELF_PROFILE = re.compile(
+    r"我的(会员|等级|资料|地址|手机|信息|积分|账户)|会员等级|收货地址|我的账户|个人资料"
+)
+
+_RE_SERVICE_POLICY = re.compile(
+    r"客服.{0,8}(几点|上班|营业|时间|电话|联系方式)"
+    r"|(门店|线上|线下).{0,8}(价格|一样|统一|相同|政策)"
+)
 
 # 意图优先级（同分时高优先级意图胜出，数值越小越优先）
 # 投诉 > 账单 > 技术 > 订单 > 售后 > 产品 > 肤质 > 推荐 > 通用
@@ -176,6 +203,44 @@ class QueryRouter:
         # 先执行规则分类（纯同步，几乎无开销）
         rule_result = self._rule_classify_and_score(query, conversation_context)
         rule_type, rule_scores, complexity = rule_result
+
+        # 本人账户资料查询 -> 账户/账单专家（再由可信 principal 解析本人）。
+        if _RE_SELF_PROFILE.search(query):
+            return RoutingResult(
+                query_type="billing",
+                agent_name="billing_agent",
+                complexity=complexity,
+                fast_path=complexity < self.complexity_threshold,
+                confidence=0.9,
+                raw_llm_result="rule_shortcut",
+                scene="售后支持",
+            )
+
+        # 「选购建议」类请求（怎么选/如何挑）优先归为 recommendation，即使句子里
+        # 含具体商品名（那不是查商品资料，而是询问如何选择）。
+        if _RE_SELECTION_ADVICE.search(query):
+            return RoutingResult(
+                query_type="recommendation",
+                agent_name="sales_agent",
+                complexity=complexity,
+                fast_path=complexity < self.complexity_threshold,
+                confidence=0.9,
+                raw_llm_result="rule_shortcut",
+                scene="售前咨询",
+            )
+
+        # 通用服务政策问题（营业时间/门店与线上政策）优先归为 general：单个
+        # 「客服」「价格」通用词不足以证明这是投诉或商品咨询。
+        if _RE_SERVICE_POLICY.search(query):
+            return RoutingResult(
+                query_type="general",
+                agent_name="general_agent",
+                complexity=complexity,
+                fast_path=complexity < self.complexity_threshold,
+                confidence=0.9,
+                raw_llm_result="rule_shortcut",
+                scene="通用",
+            )
 
         # v5.4: 路由捷径 — 规则高置信时跳过 LLM 路由调用
         # 判定条件：唯一意图命中（confidence >= 0.75 即可，规则分类本身很精准）

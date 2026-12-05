@@ -311,3 +311,23 @@ async def test_after_sales_service_intent_reaches_aftersales_agent():
         assert result.query_type == "after_sales_service", query
         assert result.agent_name == "aftersales_agent", query
         assert result.raw_llm_result in ("no_llm", "rule_shortcut"), query
+
+
+@pytest.mark.asyncio
+async def test_self_profile_queries_route_to_the_account_agent():
+    """「我的会员等级/地址」is account service, not a generic inquiry."""
+    from router.query_router import QueryRouter
+
+    router = QueryRouter(llm=None)
+    result = await router.route("我是林女士，帮我查一下我的会员等级和地址。")
+    assert result.query_type == "billing"
+    assert result.agent_name == "billing_agent"
+
+
+@pytest.mark.asyncio
+async def test_bad_minor_word_does_not_trigger_negative_feedback():
+    from router.query_router import QueryRouter
+
+    router = QueryRouter(llm=None)
+    result = await router.route("不好意思说错了，是ORD20260101009能退吗？")
+    assert result.query_type != "negative_feedback"

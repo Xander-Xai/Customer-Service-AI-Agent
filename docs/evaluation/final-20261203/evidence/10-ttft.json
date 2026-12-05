@@ -1,0 +1,2591 @@
+{
+  "schema_version": "eval-evidence-bundle/v1",
+  "generator": "scripts/build_evidence_bundle.py",
+  "stage": "10-ttft",
+  "stage_key": "10-ttft",
+  "root": "artifacts/eval/final-20261203/10-ttft",
+  "root_alias": "10-ttft",
+  "stage_dir": "artifacts/eval/final-20261203/10-ttft",
+  "report_path": "artifacts/eval/final-20261203/10-ttft/report.json",
+  "report_file": "report.json",
+  "report_sha256": "35ffc84030dfdea2ea2dad5aeea1f7a60b56225644dadf8448c0d56c703bf4e7",
+  "report_bytes": 48878,
+  "report_schema_version": "ttft-measurement/v1",
+  "status": "ok",
+  "generated_at": "2026-12-03T21:23:09+0800",
+  "environment": {
+    "app": "api.app_factory:app (real FastAPI, uvicorn subprocess)",
+    "provider": "RuleBasedLLM (deterministic, offline; scripted async_invoke_stream: piece=4 chars, interval=20ms)",
+    "backends": {
+      "database": "sqlite (temp file, alembic migrations ran)",
+      "session_store": "memory",
+      "checkpoint": "memory",
+      "thread_lock": "memory",
+      "redis": "not required (cache degrades in-process)",
+      "qdrant": "in-process fallback / lexical channel"
+    },
+    "python": "3.10.12",
+    "endpoint": "POST /api/chat/stream",
+    "transport": "real TCP via uvicorn (httpx client)"
+  },
+  "split": null,
+  "profile": null,
+  "model_profile": null,
+  "provider_host": null,
+  "code_sha": null,
+  "git_dirty": null,
+  "dataset_path": null,
+  "dataset_hash": null,
+  "manifest_path": null,
+  "manifest_sha256": null,
+  "manifest_cases": null,
+  "config_probe": null,
+  "planned_trials": null,
+  "cases_selected": null,
+  "cases_executed": null,
+  "executed_trials": null,
+  "trials_per_case": null,
+  "is_agent_eval_v2_report": false,
+  "pending_stages": [],
+  "report_summary": {
+    "schema_version": "ttft-measurement/v1",
+    "status": "ok",
+    "definition_note": "TTFT = first user-visible chunk event",
+    "environment_note": "local runtime lane, deterministic provider, NOT production SLO",
+    "sample_count": 40,
+    "started_at": "2026-12-03T21:23:09+0800",
+    "wall_s": 41.7,
+    "requests": 40,
+    "failed_requests": 0,
+    "environment": {
+      "app": "api.app_factory:app (real FastAPI, uvicorn subprocess)",
+      "provider": "RuleBasedLLM (deterministic, offline; scripted async_invoke_stream: piece=4 chars, interval=20ms)",
+      "backends": {
+        "database": "sqlite (temp file, alembic migrations ran)",
+        "session_store": "memory",
+        "checkpoint": "memory",
+        "thread_lock": "memory",
+        "redis": "not required (cache degrades in-process)",
+        "qdrant": "in-process fallback / lexical channel"
+      },
+      "python": "3.10.12",
+      "endpoint": "POST /api/chat/stream",
+      "transport": "real TCP via uvicorn (httpx client)"
+    },
+    "verdict": {
+      "streaming_mode": "incremental"
+    },
+    "summary": {
+      "n_ok": 40,
+      "ttft_ms": {
+        "p50": 241.8,
+        "p95": 260.4,
+        "min": 41.3,
+        "max": 944.2,
+        "mean": 168.1
+      },
+      "first_event_ms": {
+        "p50": 12.6,
+        "p95": 21.6
+      },
+      "total_ms": {
+        "p50": 1031.2,
+        "p95": 1429.5
+      },
+      "chunk_count_mean": 43.2,
+      "incremental_request_share": 1.0
+    },
+    "sample_event_sequence": [
+      {
+        "type": "status"
+      },
+      {
+        "type": "progress"
+      },
+      {
+        "type": "status"
+      },
+      {
+        "type": "status"
+      },
+      {
+        "type": "status"
+      },
+      {
+        "type": "status"
+      },
+      {
+        "type": "status"
+      },
+      {
+        "type": "agent_switch"
+      },
+      {
+        "type": "chunk",
+        "len": 4
+      },
+      {
+        "type": "chunk",
+        "len": 4
+      },
+      {
+        "type": "chunk",
+        "len": 4
+      },
+      {
+        "type": "chunk",
+        "len": 4
+      },
+      {
+        "type": "chunk",
+        "len": 4
+      },
+      {
+        "type": "chunk",
+        "len": 4
+      }
+    ]
+  },
+  "samples": [
+    {
+      "http_status": 200,
+      "response_headers_ms": 750.7,
+      "first_event_ms": 751.0,
+      "ttft_ms": 944.2,
+      "total_ms": 1891.4,
+      "chunk_count": 47,
+      "content_chars": 187,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 0
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.2,
+      "first_event_ms": 12.5,
+      "ttft_ms": 44.0,
+      "total_ms": 1024.6,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 1
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 13.0,
+      "first_event_ms": 13.3,
+      "ttft_ms": 244.5,
+      "total_ms": 1046.6,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 2
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 10.6,
+      "first_event_ms": 10.8,
+      "ttft_ms": 42.1,
+      "total_ms": 809.5,
+      "chunk_count": 38,
+      "content_chars": 149,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 3
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.4,
+      "first_event_ms": 12.6,
+      "ttft_ms": 248.8,
+      "total_ms": 964.4,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 4
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.7,
+      "first_event_ms": 11.9,
+      "ttft_ms": 245.3,
+      "total_ms": 1049.5,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 5
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.7,
+      "first_event_ms": 13.0,
+      "ttft_ms": 243.8,
+      "total_ms": 1432.7,
+      "chunk_count": 57,
+      "content_chars": 227,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 6
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.8,
+      "first_event_ms": 12.0,
+      "ttft_ms": 43.3,
+      "total_ms": 1027.1,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 7
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 14.5,
+      "first_event_ms": 15.0,
+      "ttft_ms": 244.4,
+      "total_ms": 1046.3,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 8
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.7,
+      "first_event_ms": 12.0,
+      "ttft_ms": 41.3,
+      "total_ms": 775.5,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 9
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 15.9,
+      "first_event_ms": 17.0,
+      "ttft_ms": 47.9,
+      "total_ms": 991.1,
+      "chunk_count": 47,
+      "content_chars": 187,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 10
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.1,
+      "first_event_ms": 11.4,
+      "ttft_ms": 42.2,
+      "total_ms": 1028.7,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 11
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.4,
+      "first_event_ms": 12.6,
+      "ttft_ms": 242.7,
+      "total_ms": 1054.7,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 12
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 19.2,
+      "first_event_ms": 19.7,
+      "ttft_ms": 58.1,
+      "total_ms": 834.7,
+      "chunk_count": 38,
+      "content_chars": 149,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 13
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 21.1,
+      "first_event_ms": 21.6,
+      "ttft_ms": 260.4,
+      "total_ms": 984.9,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 14
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.8,
+      "first_event_ms": 11.9,
+      "ttft_ms": 242.2,
+      "total_ms": 1042.4,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 15
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 14.0,
+      "first_event_ms": 14.5,
+      "ttft_ms": 245.4,
+      "total_ms": 1385.4,
+      "chunk_count": 57,
+      "content_chars": 227,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 16
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.9,
+      "first_event_ms": 12.2,
+      "ttft_ms": 44.2,
+      "total_ms": 1023.8,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 17
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 10.6,
+      "first_event_ms": 10.9,
+      "ttft_ms": 241.9,
+      "total_ms": 1040.1,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 18
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.3,
+      "first_event_ms": 11.5,
+      "ttft_ms": 42.2,
+      "total_ms": 757.7,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 19
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.1,
+      "first_event_ms": 11.3,
+      "ttft_ms": 41.9,
+      "total_ms": 981.9,
+      "chunk_count": 47,
+      "content_chars": 187,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 20
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.4,
+      "first_event_ms": 11.7,
+      "ttft_ms": 42.4,
+      "total_ms": 1031.2,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 21
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.2,
+      "first_event_ms": 12.7,
+      "ttft_ms": 243.0,
+      "total_ms": 1040.0,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 22
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.4,
+      "first_event_ms": 11.6,
+      "ttft_ms": 43.0,
+      "total_ms": 802.0,
+      "chunk_count": 38,
+      "content_chars": 149,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 23
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.9,
+      "first_event_ms": 13.2,
+      "ttft_ms": 245.3,
+      "total_ms": 999.7,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 24
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.3,
+      "first_event_ms": 12.7,
+      "ttft_ms": 248.4,
+      "total_ms": 1073.2,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 25
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 14.6,
+      "first_event_ms": 14.9,
+      "ttft_ms": 246.7,
+      "total_ms": 1429.5,
+      "chunk_count": 57,
+      "content_chars": 227,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 26
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 13.9,
+      "first_event_ms": 14.2,
+      "ttft_ms": 48.6,
+      "total_ms": 1052.6,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 27
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.2,
+      "first_event_ms": 12.4,
+      "ttft_ms": 246.5,
+      "total_ms": 1053.6,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 28
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.7,
+      "first_event_ms": 12.0,
+      "ttft_ms": 42.7,
+      "total_ms": 792.1,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 29
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.5,
+      "first_event_ms": 12.8,
+      "ttft_ms": 45.2,
+      "total_ms": 991.8,
+      "chunk_count": 47,
+      "content_chars": 187,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 30
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.3,
+      "first_event_ms": 12.7,
+      "ttft_ms": 43.8,
+      "total_ms": 1040.8,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 31
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.9,
+      "first_event_ms": 12.1,
+      "ttft_ms": 247.1,
+      "total_ms": 1061.5,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 32
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 15.4,
+      "first_event_ms": 15.6,
+      "ttft_ms": 48.4,
+      "total_ms": 871.3,
+      "chunk_count": 38,
+      "content_chars": 149,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 33
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 12.9,
+      "first_event_ms": 13.1,
+      "ttft_ms": 246.1,
+      "total_ms": 973.9,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 34
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.1,
+      "first_event_ms": 11.5,
+      "ttft_ms": 241.8,
+      "total_ms": 1045.8,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 35
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 28.1,
+      "first_event_ms": 28.7,
+      "ttft_ms": 262.1,
+      "total_ms": 1408.3,
+      "chunk_count": 57,
+      "content_chars": 227,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 36
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 14.5,
+      "first_event_ms": 14.8,
+      "ttft_ms": 45.5,
+      "total_ms": 1033.4,
+      "chunk_count": 49,
+      "content_chars": 194,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 37
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.4,
+      "first_event_ms": 11.7,
+      "ttft_ms": 242.4,
+      "total_ms": 1043.9,
+      "chunk_count": 40,
+      "content_chars": 158,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 38
+    },
+    {
+      "http_status": 200,
+      "response_headers_ms": 11.7,
+      "first_event_ms": 12.0,
+      "ttft_ms": 43.8,
+      "total_ms": 759.7,
+      "chunk_count": 36,
+      "content_chars": 144,
+      "event_seq_sample": [
+        {
+          "type": "status"
+        },
+        {
+          "type": "progress"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "status"
+        },
+        {
+          "type": "agent_switch"
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        },
+        {
+          "type": "chunk",
+          "len": 4
+        }
+      ],
+      "done": true,
+      "index": 39
+    }
+  ]
+}

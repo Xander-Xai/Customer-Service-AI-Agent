@@ -1,0 +1,75 @@
+{
+  "schema_version": "eval-evidence-bundle/v1",
+  "generator": "scripts/build_evidence_bundle.py",
+  "stage": "09-usage-probe",
+  "stage_key": "09-usage-probe",
+  "root": "artifacts/eval/final-20261203/09-usage-probe",
+  "root_alias": "09-usage-probe",
+  "stage_dir": "artifacts/eval/final-20261203/09-usage-probe",
+  "report_path": "artifacts/eval/final-20261203/09-usage-probe/evidence.json",
+  "report_file": "evidence.json",
+  "report_sha256": "85add496dd251283acf538f8f2f9029bda17be6c21b21c6ea5971c7f32388be9",
+  "report_bytes": 1104,
+  "report_schema_version": "provider-usage-probe/v1",
+  "status": null,
+  "generated_at": null,
+  "environment": null,
+  "split": null,
+  "profile": null,
+  "model_profile": null,
+  "provider_host": null,
+  "code_sha": null,
+  "git_dirty": null,
+  "dataset_path": null,
+  "dataset_hash": null,
+  "manifest_path": null,
+  "manifest_sha256": null,
+  "manifest_cases": null,
+  "config_probe": null,
+  "planned_trials": null,
+  "cases_selected": null,
+  "cases_executed": null,
+  "executed_trials": null,
+  "trials_per_case": null,
+  "is_agent_eval_v2_report": false,
+  "pending_stages": [],
+  "report_summary": {
+    "schema_version": "provider-usage-probe/v1",
+    "base_url": "https://api.minimaxi.com/v1",
+    "model": "MiniMax-M3.1-Flash",
+    "without_stream_options": {
+      "with_stream_options": false,
+      "status": 200,
+      "chunk_count": 3,
+      "elapsed_s": 7.46
+    },
+    "with_stream_options": {
+      "with_stream_options": true,
+      "status": 200,
+      "chunk_count": 4,
+      "usage": {
+        "total_tokens": 209,
+        "total_characters": 0,
+        "prompt_tokens": 206,
+        "completion_tokens": 3,
+        "completion_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "elapsed_s": 2.82
+    },
+    "production_client_stream_usage_snapshot": {
+      "chat_http_attempts": 1,
+      "attempts_with_usage": 1,
+      "unknown_usage_attempts": 0,
+      "input_tokens": 206,
+      "output_tokens": 12,
+      "usage_complete": true
+    },
+    "conclusion": "provider reports a usage chunk only when stream_options.include_usage is sent; llm/client.py now sends it, so streamed answers are metered"
+  },
+  "samples": []
+}

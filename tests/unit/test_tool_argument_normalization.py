@@ -77,3 +77,88 @@ async def test_query_inventory_without_id_or_name_does_not_scan_everything():
     result = await registry.execute("query_inventory", {"product_id": "", "keyword": ""})
     assert "无法查询" in str(result)
     assert adapter.inventory_calls == []
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (
+            "订单ORD20260101001到哪了？顺便说说玫瑰水润精华液适合什么肤质。",
+            "玫瑰水润精华液",
+        ),
+        (
+            "订单ORD20260101003到哪了？顺便说说玻尿酸保湿面膜适合什么肤质。",
+            "玻尿酸保湿面膜",
+        ),
+        (
+            "订单ORD20260101009到哪了？顺便说说玻尿酸补水面膜（10片装）适合什么肤质。",
+            "玻尿酸补水面膜（10片装）",
+        ),
+        ("玫瑰水润精华液的旧包装活动规则现在还生效吗", "玫瑰水润精华液"),
+        ("视黄醇紧致晚霜的旧包装活动规则现在还生效吗", "视黄醇紧致晚霜"),
+        (
+            "哦我说的是10片装那款，玻尿酸补水面膜（10片装）",
+            "玻尿酸补水面膜（10片装）",
+        ),
+    ],
+)
+def test_normalize_extracts_product_from_compound_sentences(raw, expected):
+    """A multi-intent sentence must yield the product name, not the sentence.
+
+    This is the shared root cause behind the frozen ``multi_intent_split`` and
+    dev ``rag_stale_knowledge`` argument failures.
+    """
+    assert normalize_product_keyword(raw) == expected
+
+
+@pytest.mark.unit
+def test_normalize_keeps_value_when_no_product_phrase_is_confident():
+    # No product token: must not invent a fragment or drop the original.
+    assert normalize_product_keyword("我这里信号不好") == "我这里信号不好"
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("tool", "raw_args", "text", "expected_order"),
+    [
+        (
+            "query_order",
+            {"order_id": "ORD20260101025"},
+            "不好意思说错了，是ORD20260101009能退吗？",
+            "ORD20260101009",
+        ),
+        (
+            "staging_refund",
+            {"order_id": "ORD20260101010", "amount": 586},
+            "等一下，改成退订单ORD20260101011，金额按那笔订单算。",
+            "ORD20260101011",
+        ),
+        ("query_order", {"order_id": "ORD20260101025"}, "ORD20260101025能退吗？", "ORD20260101025"),
+    ],
+)
+def test_correction_overrides_a_stale_order_id(tool, raw_args, text, expected_order):
+    from tools.argument_normalization import normalize_order_arguments
+
+    result = normalize_order_arguments(tool, raw_args, text)
+    assert result["order_id"] == expected_order
+
+
+@pytest.mark.unit
+def test_correction_does_not_touch_non_order_tools():
+    from tools.argument_normalization import normalize_order_arguments
+
+    args = {"keyword": "面膜"}
+    assert normalize_order_arguments("query_product", args, "不是X是ORD20260101009") == args
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("想入手玫瑰水润精华液，有什么建议吗？", "玫瑰水润精华液"),
+        ("准备买一款玻尿酸保湿面膜", "玻尿酸保湿面膜"),
+    ],
+)
+def test_normalize_strips_purchase_intent_fillers(raw, expected):
+    assert normalize_product_keyword(raw) == expected

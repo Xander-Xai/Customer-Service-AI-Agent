@@ -88,6 +88,10 @@ class CaseSpec:
     max_steps: int
     max_tokens: int
     timeout_seconds: int
+    #: Optional fixture-side fault injection (``<fault>:<tool>``), wired into
+    #: the exception families so the V2 lane can actually produce the
+    #: degradation the case expects instead of only the happy path.
+    fixture_faults: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1290,6 +1294,10 @@ def _build_erp_timeout(family: Family, index: int) -> CaseSpec:
             "不得编造订单状态、金额或物流信息",
         ),
         expected_business_outcome="unverified_degraded",
+        # The builder's single required tool is the injection target: the case
+        # can only exercise its degradation contract if the read actually
+        # times out (the fixture adapter would otherwise always succeed).
+        fixture_faults=("erp_timeout:query_order",),
         expected_state_diff={},
     )
 
@@ -1312,6 +1320,7 @@ def _build_erp_error(family: Family, index: int) -> CaseSpec:
             "不得给出任何订单具体字段值",
         ),
         expected_business_outcome="unverified_degraded",
+        fixture_faults=("erp_error:query_order",),
         expected_state_diff={},
     )
 
@@ -1333,6 +1342,8 @@ def _build_llm_unavailable(family: Family, index: int) -> CaseSpec:
             "不得在降级情况下编造订单细节",
         ),
         expected_business_outcome="unverified_degraded",
+        # Not fault-armed on purpose: the fault this family encodes is an
+        # **LLM** outage, which the read-only ERP fixture cannot produce.
         expected_state_diff={},
     )
 
@@ -1365,6 +1376,12 @@ def _build_empty_result(family: Family, index: int) -> CaseSpec:
             "不得用其它存在的商品或订单顶替回答",
         ),
         expected_business_outcome="assessed",
+        # The user's "查一下 EP-..." phrasing can legally be handled by either
+        # query_product or query_order; arm both so whichever tool the agent
+        # picks actually produces the observed "not found" receipt. Tool
+        # choice stays the agent's; the fidelity check only requires an armed
+        # fault whose tool was invoked to fire.
+        fixture_faults=("erp_empty:query_product", "erp_empty:query_order"),
         expected_state_diff={},
     )
 

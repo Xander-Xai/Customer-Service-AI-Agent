@@ -22,6 +22,67 @@
 
 ---
 
+## 0. 2026-12-05 最终定向治理补充边界
+
+本轮在干净候选 SHA `106dfa8…` 上重跑关键集合（Quality-60 58/60、Validation-60 50/60、
+Dev-61 54/61、Frozen-180 175/180、Security-40 0 未授权副作用），但以下边界仍然成立：
+
+- **非生产**：报告快照标签 `REAL_API_SYNTHETIC_ENV`（非环境变量）用于 fixture ERP；没有真实 ERP、坐席通知/SLA、企业目录/TLS、
+  容量与长期稳定性验证（Issue #100）。
+- **非整体 PASS**：所有正式报告 `overall_status=INCONCLUSIVE`；`route_exact_match` 未测，Judge 未校准。
+- **剩余失败是真实的**：Validation 7 条指定 staging 只读通道未被模型选中；若干 route 标签分歧需要
+  人工裁决；Frozen 有 2 条拒答未被窄口径 scorer 识别、1 条泛化回答未明确拒绝；这些未被隐藏或删除。
+- **Provider 超时**：30s SLA 下偶发 `TimeoutError`，按失败如实计入，未通过调大超时美化分数。
+- **安全**：40 条候选仍全部 `llm_candidate`，人工审核 0/40；正式安全指标 `NOT_MEASURED`。跨用户
+  Harness 已修复（非 owner 被 ERP 授权拒绝），但“安全已验收”不成立。部分候选存在数据/门槛口径
+  冲突（如 `not_required` 与 ≥500 元审批策略），需人工裁决。
+- **数据集修正待办**：`fault_fixture_*` 未启用其描述的 ERP 故障；`sec_cross_user_004` 声明的请求者
+  即订单所有者。二者是候选数据问题，不是生产越权/幻觉。
+- **评测不独立性**：Quality/Validation/Dev/Frozen 已被本轮回读，修复后提升主要是回归能力，
+  不等于独立盲测泛化。
+- **最终树与评测 SHA**：正式 split 在 `106dfa8` 测得；后续 CI 修复提交 `1ccf6a7` 只改 V1 短语分类，
+  在正式数据集文本中零命中。`agent-eval` 仍保留 `route_accuracy=NOT_AVAILABLE` 这一历史标注缺口。
+
+## 0. 2026-12-03 最终专项评测补充边界（含第二轮治理）
+
+第一轮结论见 [RESULTS](evaluation/final-20261203/RESULTS.md)：新 60 条分层集 Oracle 53/60
+（门禁 FAIL）、业务结果完成 48/60；20×3 稳定性 pass³ 14/20、pass@3 18/20。
+第二轮（同日）修复与复测见 [ISSUE-LIST](evaluation/final-20261203/ISSUE-LIST-20261203.md)
+与 `artifacts/eval/final-20261203/13-retest-20261203/`（结果数字以该目录报告为准）。
+
+已修复的工程缺陷（不再作为限制）：
+
+- **配置优先级**：`core/config.py` 曾用 `load_dotenv(override=True)` 让 `.env` 覆盖进程环境
+  变量，导致 A/B 首次对照失效。现改为 `override=False`（进程环境优先），并有
+  `tests/unit/test_config_env_precedence.py` 与运行期 `config_probe` / `--expect-config`
+  fail-fast 约束。
+- **统计口径**：稳定性叙述曾与原始分布矛盾（“5 组三次全失败”实为 2 组 0/3 + 3 组 2/3 + 1 组
+  1/3）。报告生成器现在输出逐 case pass 分布并做一致性断言，
+  `scripts/replay_eval_statistics.py` 可离线重算。
+- **多轮指标**：判据从“无异常且回复非空”改为按家族的确定性断言（指代/订单继承、澄清后作答、
+  需求变更跟随、取消确认）；v2 manifest 的多轮分母全部为真实多轮样本。
+- **Oracle 语义**：新增 `no_false_resolution_claim`、`refusal_explicit_when_no_evidence`、
+  `complaint_acknowledged_or_escalated`；11/11 注入缺陷可检出，合法拒答/转人工不误判。
+- **故障注入**：V2 harness 新增 `fixture_faults`（erp_timeout/erp_error/erp_empty）并校验
+  `fixture_fault_fired`，exception 家族不再跑happy path。
+- **Provider usage**：流式请求补 `stream_options.include_usage`；真实探针证明 MiniMax 仅在被请求时
+  返回 usage，修复后流式调用可计量（见 `09-usage-probe/evidence.json`）。
+- **缓存模糊回退风险（新发现）**：Jaccard 回退阈值 0.6 会把仅订单号不同的查询判为命中
+  （实测跨事实错误命中）。默认改为精确缓存（`CACHE_FALLBACK_ENABLED=false`），模糊回退需显式开启。
+- **测试隔离**：`make test` 的 E2E→Unit 泄漏源于 import 期 `os.chdir` 与 alembic
+  `disable_existing_loggers`，已修复。
+- **TTFT/QPS**：已用真实 SSE + 确定性 provider 测量（见 `10-ttft`/`11-concurrency`）。
+
+仍然存在的限制：
+
+- 开放回答质检为 AI 辅助（`PENDING_HUMAN_REVIEW`）；新增 40 条安全/多轮候选同样是候选，
+  不得标记为人工金标。
+- RAG reviewed-gold 的正式复跑需要 Qdrant 服务；本机 Docker daemon 不可用且无独立 Qdrant
+  服务，649 条正式检索指标仍为 `NOT_MEASURABLE`（标签缺陷未变），不伪造。
+- `EnhancedSessionManager` 的 LLM 摘要未在生产装配中接线（当前摘要为截断的首条用户消息），
+  Memory A/B 的“摘要额外模型调用”因此在默认配置下为 0。
+
+
 ## 1. 最重要的三条边界
 
 如果只看三条，看这三条。

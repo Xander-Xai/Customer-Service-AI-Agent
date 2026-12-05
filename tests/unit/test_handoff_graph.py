@@ -187,3 +187,35 @@ async def test_durable_graph_bypasses_cached_text_and_never_writes_response_cach
     finally:
         reset_run_context(tokens)
         await container.close()
+
+
+async def test_disabled_handoff_never_claims_a_transfer_happened(monkeypatch):
+    """With the channel off, a model claim of "已转人工" must be replaced by the
+    truth — no ticket, no false completion."""
+    from core.container import ServiceContainer
+
+    monkeypatch.setattr("core.config.HUMAN_HANDOFF_ENABLED", False)
+    monkeypatch.setattr("core.config.EVAL_RETRY_ENABLED", False)
+    container = ServiceContainer()
+    await container.initialize()
+    mode = _Mode("已为您转接人工客服，请耐心等待。")
+    container.orchestrator._modes["sequential"] = mode
+    container.orchestrator.select_mode_name = lambda *args: "sequential"
+    container.orchestrator.build_context = lambda *args: (
+        "sequential",
+        {"primary_agent": "complaint_agent"},
+    )
+    container.cache = _NullCache()
+    container.response_agent.cache = _NullCache()
+    thread = f"handoff-disabled-claim-{uuid4().hex}"
+    try:
+        result = await _drain_graph(
+            container,
+            thread_id=thread,
+            query="我不想跟机器人聊了，转人工吧，我要投诉。",
+        )
+        assert not result.get("handoff_ticket_id")
+        assert "已为您转接" not in result["response"]
+        assert result["handoff_status"] == "UNAVAILABLE"
+    finally:
+        await container.close()
