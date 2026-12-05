@@ -47,6 +47,15 @@ class TestClassification:
         assert classify_refund_intent("帮我把ORD20260101003退了。") == EXECUTE
         assert classify_refund_intent("请提交退款申请，订单ORD20260101001。") == EXECUTE
 
+    def test_needs_refund_processing_is_execution(self):
+        assert classify_refund_intent("订单ORD1需要退款处理") == EXECUTE
+        assert _decide("订单ORD1需要退款处理", 99) == PROPOSE
+
+    def test_refund_processing_policy_question_is_inquiry(self):
+        assert classify_refund_intent("退款处理流程是什么？") == INQUIRY
+        assert classify_refund_intent("需要退款处理流程吗？") == INQUIRY
+        assert _decide("退款处理流程是什么？", 99) == ASSESS
+
     def test_changed_target_expression_is_a_desire(self):
         assert (
             classify_refund_intent("等一下，改成退订单ORD20260101011，金额按那笔订单算。") == DESIRE

@@ -45,15 +45,21 @@ _EXECUTE_RE = re.compile(
 _INQUIRY_RE = re.compile(
     r"能不能退|可不可以退|可以退吗|能否退|是否可退|是否支持退|能退吗|能退多少|"
     r"可以退多少钱|退多少|退多少钱|退款资格|有没有资格|符不符合|符合条件|"
-    r"退款政策|退款流程|怎么退|如何退|退的条件|能不能申请|可以申请吗|"
-    r"咨询"
+    r"退款政策|退款流程|退款处理流程|退款处理规则|"
+    r"怎么退|如何退|退的条件|能不能申请|可以申请吗|咨询"
 )
 
 #: A refund desire without an explicit execution command.
 _DESIRE_RE = re.compile(r"我想退|我要退|想退款|要退款|退掉|退订单|退货|退款|退钱")
 
-#: An explicit "process/execute the refund" instruction.
-_PROCESS_RE = re.compile(r"处理退款|办理退款|执行退款|进行退款|处理退货|办理退货")
+#: An explicit "process/execute the refund" instruction. Both word orders are
+#: commands when they answer a request ("需要退款处理"); a policy question
+#: ("退款处理流程") must stay on the inquiry path.
+_PROCESS_RE = re.compile(
+    r"处理退款|办理退款|执行退款|进行退款|处理退货|办理退货"
+    r"|(?:需要|需|请|要|请求|希望)\s*退款(?:处理|申请|办理)"
+    r"(?!\s*(?:流程|规则|条件|资格|吗|呢))"
+)
 
 #: A concrete amount ("856 元", "¥99"). A request that names the exact amount is
 #: an execution instruction, not a vague "I might want to return it".
