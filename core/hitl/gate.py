@@ -239,6 +239,11 @@ async def run_approval_gate(state: dict[str, Any], config: Any, container: Any) 
                 user_id=state.get("user_id"),
                 agent=action.get("agent"),
             )
+            # Carry the immutable proposal identity into the execution result
+            # so an evaluator can bind an executed side effect to *this*
+            # approval (same run, tool and proposal), not any approval in the
+            # run. It is a hash, not the raw proposal.
+            action["_proposal_fingerprint"] = record.get("proposal_fingerprint")
             # APPROVED is terminal in the ledger but *resumable*: the executor
             # resumes it with Command(resume=decision). Only withdrawn,
             # rejected or expired records can never produce a decision.
@@ -318,12 +323,14 @@ async def execute_approved_actions(
         verdict = str(decision.get("decision", "")).strip().lower()
         tool_name = str(action.get("tool") or "")
         approval_id = str(action.get("_approval_id") or "")
+        proposal_fingerprint = str(action.get("_proposal_fingerprint") or "")
 
         if verdict not in ("approve", "edit"):
             results.append(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "rejected",
                     "decision": verdict or "missing",
                     "reason": decision.get("reason", ""),
@@ -352,6 +359,7 @@ async def execute_approved_actions(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "error",
                     "error": "ToolNotDeclaredSideEffect",
                 }
@@ -380,6 +388,7 @@ async def execute_approved_actions(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "executed",
                     "decision": verdict,
                     "result": result,
@@ -395,6 +404,7 @@ async def execute_approved_actions(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "error",
                     "error": type(e).__name__,
                     "detail": str(e)[:500],

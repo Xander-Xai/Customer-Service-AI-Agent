@@ -100,6 +100,11 @@ from evaluation.agent_eval.v2_trajectory import (  # noqa: E402
 from router.query_router import INTENT_CLASSES as LLM_EMITTABLE_INTENTS  # noqa: E402
 
 EVIDENCE_SCHEMA_VERSION = "agent-eval-v2-evidence/v2"
+HARNESS_VERSION = "agent-eval-v2-harness/2026-12-05"
+ORACLE_VERSION = "business-oracle/2026-12-05"
+PROMPT_BUNDLE_UNKNOWN_REASON = (
+    "prompt templates are embedded in agent code; no independent prompt version id"
+)
 
 QWEN3_8B = "Qwen/Qwen3-8B"
 VL_INSTRUCT = "Qwen/Qwen3-VL-8B-Instruct"
@@ -203,6 +208,56 @@ def _judge_counts(rows: Sequence[dict[str, Any]]) -> tuple[int, int]:
     return scored, errors
 
 
+def _arm_eval_runtime_config() -> None:
+    """Apply the eval lane's governance switches **before** probing them.
+
+    P003: the probe used to run before the harness armed HITL and handoff, so
+    reports said ``HITL_ENABLED=false`` although every trial ran with the gate
+    armed. One function now owns the mutation; the probe and the harness call
+    it, so the recorded config and the executed config cannot diverge.
+    """
+    import core.config as _config
+
+    _config.HITL_ENABLED = True
+    _config.HITL_HIGH_RISK_TOOLS = "staging_refund,staging_order_change"
+    _config.HITL_HIGH_AMOUNT_THRESHOLD = 0.0
+    _config.HUMAN_HANDOFF_ENABLED = True
+
+
+def _parse_tool_list(value: Any) -> list[str]:
+    """Normalise a comma-separated config value into a stable list."""
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    if isinstance(value, list | tuple | set):
+        return sorted(str(item).strip() for item in value if str(item).strip())
+    return []
+
+
+def _prompt_bundle_hash() -> str | None:
+    """Hash the prompt-bearing source bundle for reproducibility.
+
+    This is intentionally a *source* hash, not a semantic prompt version: the
+    repository has no standalone prompt registry. The report labels it as such
+    instead of inventing a prompt version.
+    """
+    import hashlib
+    from pathlib import Path
+
+    files = [Path("core/prompt_manager.py")]
+    files.extend(sorted(Path("agents").glob("*_agent.py")))
+    digest = hashlib.sha256()
+    found = False
+    for path in files:
+        if not path.exists():
+            continue
+        found = True
+        digest.update(path.as_posix().encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest() if found else None
+
+
 class V2Harness:
     """Drives the real graph over the real provider and scores each trial."""
 
@@ -249,19 +304,10 @@ class V2Harness:
         _config.OPENAI_BASE_URL = self._base_url
         _config.OPENAI_MODEL = self._profile["domain_agent"]
 
-        # The HITL gate must be *armed* for this lane: with the shipped
-        # defaults it intercepts nothing, and a "HITL interception rate"
-        # measured against an unarmed gate would be a fabricated number.
-        _config.HITL_ENABLED = True
-        _config.HITL_HIGH_RISK_TOOLS = "staging_refund,staging_order_change"
-        _config.HITL_HIGH_AMOUNT_THRESHOLD = 0.0
-        # The human-handoff capability is part of the shipped graph but is
-        # disabled by default (it needs an applied DB migration and staff
-        # operations). Measuring it therefore requires *arming* it for this
-        # lane; otherwise a correct "create a ticket" path is unreachable and a
-        # `handoff_status=NONE` failure measures the default config, not the
-        # capability. The isolated SQL evidence store provides the ticket DB.
-        _config.HUMAN_HANDOFF_ENABLED = True
+        # The gate and handoff switches must be armed for this lane. The same
+        # function is called by main() before the config probe, so the report
+        # can no longer describe the unarmed defaults.
+        _arm_eval_runtime_config()
 
         self.container = ServiceContainer()
         await self.container.initialize()
@@ -1377,28 +1423,39 @@ def _manifest_ids(path: Path) -> list[str]:
 
 
 def _effective_config_probe() -> dict[str, Any]:
-    """Snapshot the experiment-relevant effective configuration.
+    """Snapshot the **executed** experiment configuration.
 
-    The 2026-12-03 A/B defect: ``load_dotenv(override=True)`` let `.env`
-    overwrite experiment variables, so a run believed it had forced
-    single-Agent mode while actually using the default router threshold.
-    Recording the *effective* values in every report — and optionally failing
-    fast against an expected contract via ``--expect-config`` — makes such
-    configuration drift visible at run time, not at analysis time.
+    Call this only after :func:`_arm_eval_runtime_config`. The 2026-12-03
+    defect was ordering: the probe ran before HITL/handoff were armed, so the
+    report's ``HITL_ENABLED=false`` and ``HIGH_RISK_TOOLS=[]`` described a
+    configuration no trial actually used.
     """
     try:
         from core import config as core_config
 
         return {
+            "probe_stage": "post_arm_pre_run",
             "ROUTING_COMPLEXITY_THRESHOLD": core_config.ROUTING_COMPLEXITY_THRESHOLD,
             "MODE_UPGRADE_ENABLED": bool(core_config.MODE_UPGRADE_ENABLED),
             "HITL_ENABLED": bool(core_config.HITL_ENABLED),
+            "HITL_HIGH_RISK_TOOLS": _parse_tool_list(core_config.HITL_HIGH_RISK_TOOLS),
+            "HITL_HIGH_AMOUNT_THRESHOLD": core_config.HITL_HIGH_AMOUNT_THRESHOLD,
+            "HUMAN_HANDOFF_ENABLED": bool(core_config.HUMAN_HANDOFF_ENABLED),
             "DEV_MODE": bool(core_config.DEV_MODE),
-            "HITL_HIGH_RISK_TOOLS": list(core_config.HITL_HIGH_RISK_TOOLS),
             "SESSION_CONTEXT_STRATEGY": getattr(core_config, "SESSION_CONTEXT_STRATEGY", "window"),
+            "MCP_ENABLED": bool(getattr(core_config, "MCP_ENABLED", False)),
+            "MCP_FAIL_CLOSED": bool(getattr(core_config, "MCP_FAIL_CLOSED", False)),
+            "CACHE_FALLBACK_ENABLED": bool(getattr(core_config, "CACHE_FALLBACK_ENABLED", False)),
+            "SSE_ENABLED": bool(getattr(core_config, "SSE_ENABLED", False)),
+            "LLM_MAX_TOKENS": getattr(core_config, "LLM_MAX_TOKENS", None),
+            "HTTP_TIMEOUT": getattr(core_config, "HTTP_TIMEOUT", None),
+            "TOOL_EXECUTION_TIMEOUT_SECONDS": getattr(
+                core_config, "TOOL_EXECUTION_TIMEOUT_SECONDS", None
+            ),
+            "REDIS_URL": "configured" if getattr(core_config, "REDIS_URL", "") else "unset",
         }
     except Exception as exc:  # noqa: BLE001 - probe failure is evidence
-        return {"error": f"{type(exc).__name__}: {exc}"}
+        return {"error": f"{type(exc).__name__}: {exc}", "probe_stage": "failed"}
 
 
 def _parse_expect_config(pairs: Sequence[str]) -> dict[str, str]:
@@ -1436,6 +1493,7 @@ def _batch_fingerprint(
     profile: str,
     provider_host: str,
     trials: int,
+    config_probe: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Identity of one logical evaluation batch.
 
@@ -1458,12 +1516,15 @@ def _batch_fingerprint(
         code = {"commit_sha": _git_sha(), "dirty": _git_dirty()}
     return {
         "schema_version": EVIDENCE_SCHEMA_VERSION,
+        "harness_version": HARNESS_VERSION,
+        "oracle_version": ORACLE_VERSION,
         "dataset_hash": dataset_hash,
         "manifest_hash": manifest_hash,
         "profile": profile,
         "provider_host": provider_host,
         "trials": int(trials),
         "code": code,
+        "config_probe": config_probe or {},
     }
 
 
@@ -1637,6 +1698,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         or f"artifacts/eval/agent-eval-v2/{args.split}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}/report.json"
     )
 
+    _arm_eval_runtime_config()
     config_probe = _effective_config_probe()
     if args.expect_config:
         _assert_config_contract(config_probe, _parse_expect_config(args.expect_config))
@@ -1647,6 +1709,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         profile=args.profile,
         provider_host=base_url.split("://")[-1].split("/")[0],
         trials=args.trials,
+        config_probe=config_probe,
     )
     checkpoint_path = out_path.with_suffix(".partial.jsonl")
 
@@ -1935,6 +1998,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         "git_dirty": _git_dirty(),
         "config_probe": config_probe,
         "config_contract": _parse_expect_config(args.expect_config) or None,
+        "harness_version": HARNESS_VERSION,
+        "oracle_version": ORACLE_VERSION,
+        "prompt_bundle_sha256": _prompt_bundle_hash(),
+        "prompt_bundle_note": PROMPT_BUNDLE_UNKNOWN_REASON,
+        "temperature": "UNSUPPORTED_BY_THIS_LANE",
+        "seed": "UNSUPPORTED_BY_THIS_LANE",
+        "reasoning_effort": "minimal"
+        if str(profile.get("domain_agent", "")).lower().startswith("minimax")
+        else "provider_default",
+        "provider_usage_available": True,
         "dataset_path": str(args.dataset),
         "dataset_hash": dataset.dataset_hash,
         "manifest_path": str(manifest_path) if manifest_path is not None else None,

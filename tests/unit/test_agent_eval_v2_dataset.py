@@ -308,13 +308,19 @@ def test_committed_dataset_matches_the_acceptance_quotas():
     assert report["split_counts"] == SPLIT_SIZES
 
 
-def test_current_reviewed_content_is_human_confirmed():
-    """The current reviewed dataset, unlike its stale predecessor, is confirmed."""
+def test_current_content_provenance_is_not_treated_as_human_confirmed():
+    """P005: the 2026-12-05 audit could not reproduce the claimed human review.
+
+    The historical reviewer fields are retained as a record, but a blanket
+    timestamp citing a non-reproducible review-pack SHA is not proof of
+    per-case human adjudication. The rows therefore must not enter formal
+    human-confirmed denominators.
+    """
     dataset = load_v2_dataset(DATASET_PATH)
-    assert dataset.human_confirmed_count() == 301
+    assert dataset.human_confirmed_count() == 0
     for case in dataset.cases:
-        assert case.annotation_status == "human_confirmed"
-        assert case.reviewer == "Xander-Xai"
+        assert case.annotation_status == "unknown_provenance"
+        assert not case.is_human_confirmed
 
 
 def test_current_approvals_are_bound_to_each_case_content_hash():

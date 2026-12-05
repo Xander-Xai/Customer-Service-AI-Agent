@@ -556,7 +556,18 @@ def parse_case(payload: dict[str, Any], line_no: int) -> V2Case:
         )
 
     annotation_status = _require_str(payload, "annotation_status", line_no)
-    valid_status = ("llm_candidate", "synthetic", "human_confirmed", "rejected")
+    valid_status = (
+        "llm_candidate",
+        "synthetic",
+        "human_confirmed",
+        "rejected",
+        # Provenance classes added by the 2026-12-05 governance audit: a
+        # stored reviewer field alone is not proof that a human adjudicated
+        # the case. These statuses keep the historical record while excluding
+        # the row from formal human-confirmed denominators.
+        "unknown_provenance",
+        "draft_unverified",
+    )
     if annotation_status not in valid_status:
         raise DatasetError(f"line {line_no}: annotation_status {annotation_status!r} invalid")
 
