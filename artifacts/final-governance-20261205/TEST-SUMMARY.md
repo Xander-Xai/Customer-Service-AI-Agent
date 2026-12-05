@@ -6,7 +6,7 @@
 | Security tests | **31 passed** | `security-tests.log` |
 | Targeted runtime/HITL | **53 passed** | `runtime/summary.json` |
 | Gate11 worker-kill | **40/40 passed**, 0 mismatch, 0 duplicate | `runtime/summary.json` |
-| Oracle negative controls | **11/11 defects**, 50/50 controls stable | `eval/oracle-negative.json` |
+| Oracle negative controls | **11/11 defects**; 50 replayed, 48 unchanged + 2 expected fault-injection changes, 0 unexpected mismatch | `eval/oracle-negative.json` |
 | Real-Redis cache | cross-fact false hit reproduced | `performance/cache-behavior.json` |
 | Local deterministic concurrency | 1/5/10/20 tiers, success 1.0 | `performance/concurrency*.json` |
 | Docs audit | **OK, 106 docs** | `audit-docs.log` |

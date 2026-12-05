@@ -1,13 +1,14 @@
 # Dataset Provenance and Review Audit — 2026-12-05
 
-Status: **UNKNOWN_PROVENANCE / DRAFT_UNVERIFIED (recommendation); no formal labels edited**
-Snapshot / check time: `2026-12-05T09:30:54Z` (UTC)
+Status: **UNKNOWN_PROVENANCE confirmed; formal labels relabelled; human review not performed**
+Initial snapshot: `2026-12-05T09:30:54Z` (UTC); final branch update: `2026-12-05T20:50Z`
 Branch: `feat/interview-evidence-final-governance-20261205`
-HEAD: `eb8daf261d52df907ef94d57e97e7b756ad94dff`
+HEAD: `ebbf87c9fa349af17470a824e5f8e9cdbb750dd7`
 
-This document records a provenance finding only. It does **not** edit
-`tests/eval/agent_cases_v2.jsonl` or any formal label, and it does **not** claim
-that any human review occurred. Candidate labels are **not** gold.
+This document records a provenance finding and the resulting branch action: the
+301 formal cases were changed from `human_confirmed` to `unknown_provenance`.
+It does **not** claim that any human review occurred. Candidate labels are
+**not** gold.
 
 ---
 
@@ -15,7 +16,7 @@ that any human review occurred. Candidate labels are **not** gold.
 
 | Artifact | Rows | SHA-256 (current working tree) |
 |---|---:|---|
-| `tests/eval/agent_cases_v2.jsonl` (formal V2) | 301 | `b1c683fd4b69039dd014d35dcc5212872f22f2ab315373064079dd4e6ceffd9d` |
+| `tests/eval/agent_cases_v2.jsonl` (formal V2, final branch) | 301 | `2a0fc08b1e8fa56bc778855f2de6c02310f056e993e2f10bf0b7beaecb0d0eb0` (`unknown_provenance`) |
 | `tests/eval/agent_cases_v3_candidates.jsonl` (security/experimental candidates) | 40 | `3325c73bcbc22bf831d9b68c3b753fef6b8c492f295f3688b996812c0af1adc3` (after P006 fix and sec_cross_user_004 principal fix) |
 | `tests/eval/agent_cases_v2_approvals.json` | 301 | `8e645e0eb9be2b592ddc390f31beab3cae924892d9d9312977e9b52011e9e8bb` |
 | `tests/eval/gold_labels/reviewed_gold.jsonl` | 26 | `d60a3d7aa53aacb654534a0ca94c2c6847593718870f711469788bb47f818181` |
@@ -28,7 +29,7 @@ Historical blobs of `tests/eval/agent_cases_v2.jsonl`:
 |---|---|---|---:|---|
 | `65d0792fa3a126da…` | `866cdba` (#94) | 300 | all `human_confirmed` |
 | `42083d18a9e6c2a8…` | `a18fe3c` (#104) | 301 | all `human_confirmed` |
-| `b1c683fd4b69039d…` | `2fb345a` (current) | 301 | all `human_confirmed` |
+| `b1c683fd4b69039d…` | `2fb345a` (historical) | 301 | all `human_confirmed` (superseded) |
 
 Note: the approval note's cited review-pack SHA `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`
 matches **none** of the committed dataset blobs above.
@@ -149,7 +150,7 @@ until the owners below sign per-case (or per-batch with a reproducible artifact)
 ## 5. Required owner decisions (do not fabricate in the meantime)
 
 1. **Formal 301 — batch approval:** Produce the reproducible review-pack artifact with SHA
-   `cfe59b…` (or re-review the current `b1c683fd…`), then record per-case or per-batch acceptance
+   `cfe59b…` (or re-review the current `2a0fc08b…`), then record per-case or per-batch acceptance
    with a reviewer attestation and hash binding. Until then the formal route/business denominators
    are `NOT_MEASURED`.
 2. **RAG 26 — provenance:** Either produce the missing human adjudication record or set the 26 rows
@@ -167,8 +168,9 @@ until the owners below sign per-case (or per-batch with a reproducible artifact)
 `fault_fixture_001/002/004` (and `fault_fixture_003`) previously nested `fixture_faults` inside
 `initial_state`, where the harness never reads it. In the current working tree the key is top-level
 on all four rows, the nested key is gone, `content_hash` was recomputed, and
-`load_v2_dataset` accepts all 40 candidates with 0 hash mismatches. This is an **uncommitted**
-working-tree change; it must be committed/reviewed before it is treated as delivered. See
+`load_v2_dataset` accepts all 40 candidates with 0 hash mismatches. This change is **committed** in the governance branch (`25901ac`); the final
+v3 candidate SHA-256 is `3325c73…`. A targeted real-model fault rerun remains
+open and is tracked separately. See
 `docs/evaluation/final-governance-20261205/` siblings for the dispute files.
 
 ---

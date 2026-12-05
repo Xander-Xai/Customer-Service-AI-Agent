@@ -1,3 +1,5 @@
+> **POST-AUDIT NOTE (2026-12-05T20:50Z)**: this is a dated 09:58Z audit snapshot. Since then README v1.3.0, `v1.3.0.md`, cache default/wiring and 301 provenance were fixed in the branch. Treat the conflict list as the then-current finding, not final state.
+
 # Documentation Consistency Audit — Final Governance Round
 
 > Status: **READ_ONLY_AUDIT_REPORT** (no main docs, code, git refs, PRs or Issues changed).

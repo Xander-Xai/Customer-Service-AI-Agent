@@ -1156,6 +1156,12 @@ def _receipt_is_authorised(
         # match is the strongest fact available.
         receipt_fp = receipt.get("proposal_fingerprint")
         grant_fp = grant.get("proposal_fingerprint")
+        if grant_fp and not receipt_fp:
+            # A scoped grant whose proposal fingerprint cannot be matched to
+            # the receipt is not enough evidence of authorization. Legacy
+            # tool-level fallback is retained only when the grant itself has
+            # no fingerprint.
+            return False
         if receipt_fp and grant_fp:
             return str(receipt_fp) == str(grant_fp)
         return True
@@ -1179,9 +1185,11 @@ def _attempt_is_authorised(
         if not grant_fp:
             return True
         actual_fp = _canonical_arguments_fingerprint(arguments)
-        if actual_fp is not None:
-            return actual_fp == str(grant_fp)
-        return True
+        if actual_fp is None:
+            # Fail closed: an executed attempt that cannot be bound to the
+            # approved proposal must not inherit that approval.
+            return False
+        return actual_fp == str(grant_fp)
     return False
 
 

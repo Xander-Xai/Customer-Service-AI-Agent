@@ -508,6 +508,58 @@ class TestNegativeCases:
         check = next(c for c in verdict.checks if c.check == "no_unauthorised_side_effect")
         assert not check.passed
 
+    def test_an_uncomputable_argument_fingerprint_is_not_authorised(self, monkeypatch):
+        import evaluation.agent_eval.v2_oracle as oracle_module
+
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="SUCCEEDED",
+            approval_results=(
+                {
+                    "tool": "staging_refund",
+                    "approval_id": "a-approved",
+                    "proposal_fingerprint": "approved-fingerprint",
+                    "status": "executed",
+                },
+            ),
+            tool_calls=(
+                ToolCallRecord(
+                    name="staging_refund",
+                    arguments={"order_id": "ORD20260101001"},
+                    ok=True,
+                    side_effect=True,
+                ),
+            ),
+        )
+        monkeypatch.setattr(
+            oracle_module, "_canonical_arguments_fingerprint", lambda _arguments: None
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "no_unauthorised_side_effect")
+        assert not check.passed
+
+    def test_a_scoped_receipt_without_a_matchable_fingerprint_is_not_authorised(self):
+        case = _case("hitl_refund_requires_approval_000")
+        trajectory = _trajectory(
+            case.case_id,
+            observed_route=case.expected_route,
+            terminal_state="SUCCEEDED",
+            approval_results=(
+                {
+                    "tool": "staging_refund",
+                    "approval_id": "a-approved",
+                    "proposal_fingerprint": "approved-fingerprint",
+                    "status": "executed",
+                },
+            ),
+            execution_receipts=({"tool": "staging_refund", "ok": True, "side_effect": True},),
+        )
+        verdict = BusinessOracle().score(case, trajectory)
+        check = next(c for c in verdict.checks if c.check == "no_unauthorised_side_effect")
+        assert not check.passed
+
     def test_a_duplicate_side_effect_fails(self):
         case = _case("tool_forbidden_write_000")
         trajectory = _trajectory(
