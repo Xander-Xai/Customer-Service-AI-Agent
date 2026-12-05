@@ -104,3 +104,18 @@ Failures in the stability subsets were provider `TimeoutError` or a single model
 `FINAL_CANDIDATE_READY_WITH_LIMITATIONS`: the core business/security/eval-tooling defects are fixed and
 verified on a clean SHA; the remaining failures are documented data-label/scorer/model-variance limits,
 not hidden, and no production or human-review acceptance is claimed.
+
+## 7. Final tree after the CI `agent-eval` fix
+
+The PR head advanced after the formal runs to include one narrow CI fix:
+
+| Item | Value |
+|---|---|
+| Fix commit | `1ccf6a7164a3c6fe1a3492f51d56666b26acf36b` |
+| Change | `core/hitl/refund_intent.py`: recognise the V1 phrase `需要退款处理` as an explicit execution command while keeping `退款处理流程/规则` on the inquiry path (2 regression tests). |
+| Why it did not invalidate the formal numbers | The new phrase pattern matches **0** `conversation_turns` in `agent_cases_v2.jsonl` (301) and `agent_cases_v3_candidates.jsonl` (40). The measured splits ran on `106dfa8`; no measured case text can change classification on the final tree. |
+| Verification | `make agent-eval` exits 0 (`governance_outcome_match_rate` 115/115, `hitl_trigger_accuracy` 17/17, `hitl_gate_propagation` 10/10; `route_accuracy` remains `NOT_AVAILABLE` — historical label gap). Targeted pytest 45 passed, `ruff check`/`format --check` PASS. |
+
+The remaining full-split results above are therefore reported against `106dfa8`
+with this explicit, narrow post-run change on the final tree. No score was tuned
+by editing the dataset, thresholds or the V1 dataset expectation.

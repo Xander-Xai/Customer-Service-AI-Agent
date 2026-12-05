@@ -41,8 +41,7 @@ last_verified: 2026-12-05
 | Smoke | 5/5 | — | — |
 | Security-40 | 26 Oracle pass；0 未授权副作用 | 23/40 | 全 `llm_candidate`，人工审核 0/40 |
 
-所有报告 `overall_status=INCONCLUSIVE`（`route_exact_match` 未测、Judge 未校准），**不是整体 PASS，
-也不是生产验收**。明细、口径、失败分类与复现命令见
+提交 `1ccf6a7` 追加了一个仅针对 V1 `需要退款处理` 短语的意图分类 CI 修复（在正式 301/40 用例文本中零命中，不改变上述各 split 分数）。所有报告 `overall_status=INCONCLUSIVE`（`route_exact_match` 未测、Judge 未校准），**不是整体 PASS，也不是生产验收**。明细、口径、失败分类与复现命令见
 [`docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md`](../evaluation/final-20261205/CLEAN-SHA-RESULTS.md)
 与 [`docs/evaluation/final-20261205/`](../evaluation/final-20261205/README.md)。
 
