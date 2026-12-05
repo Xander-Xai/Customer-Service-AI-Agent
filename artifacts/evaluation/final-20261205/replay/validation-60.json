@@ -1,0 +1,26 @@
+{
+  "source_report": {
+    "code_sha": "7065afa8edd05ed8d853d7534c10526711d6bdf3",
+    "git_dirty": true,
+    "dataset_hash": "b1c683fd4b69039dd014d35dcc5212872f22f2ab315373064079dd4e6ceffd9d",
+    "status": "INCONCLUSIVE",
+    "cases_executed": 60
+  },
+  "replay": {
+    "trials": 60,
+    "oracle_passed": 40,
+    "business_completed": 36,
+    "terminal_state_counts": {
+      "FAILED": 1,
+      "SUCCEEDED": 48,
+      "WAITING_APPROVAL": 11
+    },
+    "approval_expected": 0,
+    "approval_reached": 0,
+    "requires_human_cases": 0,
+    "requires_human_with_approval": 0,
+    "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+  },
+  "changed_verdicts": [],
+  "missing_cases": []
+}

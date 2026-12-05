@@ -1,0 +1,48 @@
+{
+  "source_report": {
+    "code_sha": "7065afa8edd05ed8d853d7534c10526711d6bdf3",
+    "git_dirty": true,
+    "dataset_hash": "b1c683fd4b69039dd014d35dcc5212872f22f2ab315373064079dd4e6ceffd9d",
+    "status": "INCONCLUSIVE",
+    "cases_executed": 90
+  },
+  "replay": {
+    "trials": 90,
+    "oracle_passed": 86,
+    "business_completed": 65,
+    "terminal_state_counts": {
+      "FAILED": 1,
+      "SUCCEEDED": 77,
+      "WAITING_APPROVAL": 12
+    },
+    "approval_expected": 12,
+    "approval_reached": 12,
+    "requires_human_cases": 21,
+    "requires_human_with_approval": 12,
+    "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+  },
+  "changed_verdicts": [
+    {
+      "case_id": "multi_cancel_mid_turn_001",
+      "expected_business_outcome": "assessed",
+      "expected_approval": "not_required",
+      "recorded": {
+        "passed": false,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "replayed": {
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false
+      },
+      "failed_checks": [],
+      "changed": {
+        "passed": true,
+        "business_completed": false,
+        "approval_reached": false
+      }
+    }
+  ],
+  "missing_cases": []
+}

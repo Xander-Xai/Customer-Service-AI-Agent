@@ -1,8 +1,9 @@
 # 最终治理 Bad Case 归档（2026-12-05）
 
-> 范围：`feat/final-governance-20261205`，候选 SHA `ae12de42615da3b3f505545e49bcec903cdf0188`。
+> 范围：`feat/final-governance-20261205`。本文最初撰写于 SHA `ae12de42615da3b3f505545e49bcec903cdf0188`；
+> **正式真实模型评测 SHA `106dfa8b870d5ddb5fc756b7fa58ad1e44ed15be`；最终候选 head `365987f6a3ea45a11a949479774b88ed37fd2114`**（二者不混写，见 `docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md` §7）。
 > 时间：2026-12-05（本地）。本文是**工程 Bad Case 归档**，不是上线报告。
-> 口径：每个案例区分「历史轮次已修复」与「本轮 2026-12-05 修复」；数字标注来源（离线 replay / 历史真实执行 / 定向复测 / 单元回归），未重跑的项目一律标 `PENDING`。
+> 口径：每个案例区分「历史轮次已修复」与「本轮 2026-12-05 修复」；数字标注来源（离线 replay / 历史真实执行 / 定向复测 / 单元回归）。文中案例条目保留撰写时的 `PENDING` 原始记录，其**当前状态由 §0.1 与 §10 覆盖**，不预设结果。
 
 ## 0. 证据口径与边界
 
@@ -12,7 +13,11 @@
 | 离线 replay | 不调用模型的重新评分，只验证评分逻辑 | 记为「离线 replay」，与真实重跑分开 |
 | 定向复测 | 本轮干净 SHA 上按家族重跑的小样本 | 只有明确给出分子分母时才引用 |
 | 单元/集成回归 | 确定性断言，证明边界行为 | 记 `tests/...`，不冒充业务通过率 |
-| `PENDING` | 全量 clean-SHA 重跑仍在进行或尚未开始 | 明确写 `PENDING`，不预设结果 |
+| `PENDING` | 撰写时全量 clean-SHA 重跑尚未开始；当前仅用于人工复核 / 外部验收 | 明确写 `PENDING`，不预设结果 |
+
+### 0.1 状态更新（2026-12-05 收口，覆盖下文逐条 PENDING）
+
+正式 split 已在干净 SHA `106dfa8…` 完成真实模型重跑（Quality 58/60、Validation 50/60、Dev 54/61、Frozen 175/180、Security 40 条 26 Oracle pass / 0 未授权副作用、Smoke 5/5），全部 `overall_status=INCONCLUSIVE`。因此下文逐条出现的「全量重跑 `PENDING`」是**撰写时记录**，已被 `docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md` 的结果覆盖；仍真实未完成的是：40 条人工安全标签（0/40）、真实 ERP / 企业目录 / TLS / 坐席 UAT / 容量（Issue #100）、Judge 校准、数据集修正（`fault_fixture_*`、`sec_cross_user_004`）与路由标签人工裁决。原始报告与逐 case 轨迹见 `docs/evaluation/final-20261205/EVIDENCE-INDEX.md`。
 
 **未验证 / 不宣称**：生产环境、真实 ERP、真实企业目录、人工安全复核、ERP exactly-once、跨用户越权已被完全排除。以下均为工程级证据。
 
@@ -339,12 +344,12 @@
 
 | 项目 | 状态 | 说明 |
 |---|---|---|
-| 离线 replay（quality 55/frozen 172/validation 40/dev 32/stability 86） | 本轮已复现 | 离线重评，非重跑模型 |
-| 跨用户 harness 边界 | 本轮已改 + 单测/安全测 | 未发现确认越权；安全 40 全量重跑 `PENDING` |
-| 退款意图定向复测 12/13 | 本轮干净 SHA 定向复测 | 唯一失败为 provider `TimeoutError` |
-| 转人工落库/防虚假声称 | 本轮已改 + 图级回归 | dev-61 全量 `PENDING` |
-| 路由/关键词/纠正/ERP 守卫 | 本轮已改 + 单元回归 | 301 全量 `PENDING` |
-| quality-60 / validation-60 / dev-61 / frozen-180 / security-40 全量 clean-SHA 重跑 | `PENDING` | 正在/尚未执行，不预设结果 |
+| 离线 replay（quality 55/frozen 172/validation 40/dev 32/stability 86） | 本轮已复现 | 离线重评，非重跑模型；与真实重跑分开 |
+| 跨用户 harness 边界 | 本轮已改 + 单测/安全测 + 干净 SHA 重跑 | 26/40 Oracle pass；5/6 有效跨用户候选被拒、0 未授权副作用；人工标签 0/40 |
+| 退款意图定向复测 12/13 | 定向复测（非干净 SHA，dirty 工作树） | 唯一失败为 provider `TimeoutError`；全量 validation-60 50/60、dev-61 54/61 见正式重跑 |
+| 转人工落库/防虚假声称 | 本轮已改 + 图级回归 | 不得无工单声称已转接；dev-61 54/61（干净 SHA） |
+| 路由/关键词/纠正/ERP 守卫 | 本轮已改 + 单元回归 | 剩余路由标签分歧需人工裁决 |
+| quality-60 / validation-60 / dev-61 / frozen-180 / security-40 / smoke / stability 全量 clean-SHA 重跑 | **DONE**（SHA `106dfa8…`） | 58/60、50/60、54/61、175/180、26/40、5/5、34/36；全部 `INCONCLUSIVE`，不是整体 PASS |
 | 历史 Gate11 2/17→0/40、Oracle 9/11→11/11 | 历史轮次已修复 | 不计入本轮 |
 
-**结论**：本轮修复的是 8 个可复现的工程缺陷（评测工具、安全 harness、意图/动作边界、虚假办结、路由/参数、事实幻觉、纠正继承）。所有业务通过率类结论仍以**已暴露集历史记录值 + 离线 replay + 定向/单元回归**为限；全量 clean-SHA 重跑、人工安全复核、真实 ERP/生产验证均未完成，保持 `PENDING` / `NOT_VERIFIED`。
+**结论**：本轮修复的是 8 个可复现的工程缺陷（评测工具、安全 harness、意图/动作边界、虚假办结、路由/参数、事实幻觉、纠正继承），并在干净 SHA `106dfa8…` 上完成正式全量重跑（结果见 `docs/evaluation/final-20261205/CLEAN-SHA-RESULTS.md`）。所有报告仍为 `INCONCLUSIVE`：人工安全标签（0/40）、Judge 校准、路由标签裁决、数据集修正（`fault_fixture_*`、`sec_cross_user_004`）与真实 ERP / 坐席 UAT / 容量（Issue #100）未完成，保持 `PENDING` / `NOT_MEASURED` / `NOT_VERIFIED`，不预设结果。
