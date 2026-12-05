@@ -93,6 +93,7 @@ without ledger protection (`core/hitl/gate.py:297`).
 | Crash before execution | `test_crash_before_execution_leaves_run_parked_without_side_effect` | 0 side effects; run parks (W1) |
 | Unclaimed side-effect tool under governance | `classify_risk(side_effect=True)` → HIGH | gated |
 | `HITL_ENABLED=true` with empty HIGH rules | `validate_hitl_settings` | refuse to start |
+| production state type is `AgentState` TypedDict (`core/graph_builder.py::StateGraph(AgentState)`), not bare `dict` | `tests/integration/runtime/test_hitl_langgraph_interrupt.py::_GateState` (explicit assertion pins the production state shape) | completed run no longer reports `__interrupt__`; `StateGraph(dict)` turns the whole state into one channel, merges `__interrupt__` back and parks the run (UNKNOWN: hazard not yet in remote docs) |
 
 Run them: `make runtime-e2e` (103 tests) + `make agent-eval-contract`
 (`test_hitl_real_graph_gate.py`).
