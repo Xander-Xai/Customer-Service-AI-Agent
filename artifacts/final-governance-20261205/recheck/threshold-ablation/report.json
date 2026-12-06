@@ -1,0 +1,146 @@
+{
+  "schema_version": "threshold-ablation/v1",
+  "generated_at": "2026-12-06T19:24:38Z",
+  "model": "Qwen/Qwen3-8B",
+  "provider": "siliconflow",
+  "environment": "REAL_API_SYNTHETIC_ENV / local synthetic fixtures",
+  "note": "threshold-crossing workloads; real model calls; not production",
+  "context": {
+    "threshold_tokens": 1200,
+    "raw_tokens_estimate": 6823,
+    "control_tokens_estimate": 6823,
+    "treatment_tokens_estimate": 398,
+    "input_token_delta": 6425,
+    "payload_differs": true,
+    "threshold_crossed": true,
+    "offload_reference_id": "tr_3K-b7xXBTtjLtOgqTPajunRQ",
+    "recovered_matches_raw": true,
+    "q1_answerable_from_preview": true,
+    "q1_control_correct": true,
+    "q1_treatment_correct": true,
+    "q2_control_mentions_item_37": true,
+    "q2_treatment_admits_absent": true,
+    "arms": {
+      "control_raw": {
+        "payload_chars": 10712,
+        "payload_tokens_estimate": 6823,
+        "payload_sha": "a73b224e6f901757ff32533a9301bc92cdaf3822c4b974346540dd16a75e3767",
+        "answers": {
+          "q1_first_item": {
+            "ok": true,
+            "content": "列表第 1 个商品的 product_id 是 \"P001\"，name 是 \"测试护肤商品1号\"，price 是 51.5。",
+            "input_tokens": 5031,
+            "output_tokens": 36,
+            "latency_ms": 2828.3,
+            "attempts": 1,
+            "error": null
+          },
+          "q2_item_37": {
+            "ok": true,
+            "content": "列表第 37 个商品的 name 是 \"测试护肤商品37号\"，price 是 105.5。",
+            "input_tokens": 5044,
+            "output_tokens": 29,
+            "latency_ms": 3608.6,
+            "attempts": 1,
+            "error": null
+          }
+        }
+      },
+      "treatment_offload": {
+        "payload_chars": 940,
+        "payload_tokens_estimate": 398,
+        "payload_sha": "da4d672eddfd68f4b523e43745559f323d544378ce72c16ed8304391b344ff11",
+        "answers": {
+          "q1_first_item": {
+            "ok": true,
+            "content": "列表第 1 个商品的 product_id 是 \"P001\"，name 是 \"测试护肤商品1号\"，price 是 51.5。",
+            "input_tokens": 403,
+            "output_tokens": 36,
+            "latency_ms": 1634.1,
+            "attempts": 1,
+            "error": null
+          },
+          "q2_item_37": {
+            "ok": true,
+            "content": "结果中不包含第37个商品。",
+            "input_tokens": 416,
+            "output_tokens": 10,
+            "latency_ms": 861.4,
+            "attempts": 1,
+            "error": null
+          }
+        }
+      }
+    }
+  },
+  "memory": {
+    "fact_in_first_turn": {
+      "late_fact": false,
+      "max_tokens_threshold": 4000,
+      "summary_enabled": false,
+      "summary_note": "window trimming is isolated with llm=None; the 50-char first-message prefix summary is kept and is non-authoritative conversation data, never an order fact",
+      "full_messages": 43,
+      "window_messages": 22,
+      "full_tokens_estimate": 7892,
+      "window_tokens_estimate": 4024,
+      "input_token_delta": 3868,
+      "payload_differs": true,
+      "full_retains_critical_fact": true,
+      "window_retains_critical_fact": true,
+      "full_answer_correct": true,
+      "window_answer_correct": true,
+      "full_answer": {
+        "ok": true,
+        "content": "根据我们之前的对话，你的订单号是 **ORD20260300005**，你对 **酒精** 过敏。",
+        "input_tokens": 4364,
+        "output_tokens": 33,
+        "latency_ms": 4486.9,
+        "attempts": 1,
+        "error": null
+      },
+      "window_answer": {
+        "ok": true,
+        "content": "根据我们之前的对话，你的订单号是 **ORD20260300005**，你对 **酒精** 过敏，肤质是 **敏感肌**。这些信息已作为上下文保存，如需进一步帮助，请随时告诉我。",
+        "input_tokens": 2235,
+        "output_tokens": 57,
+        "latency_ms": 3345.6,
+        "attempts": 1,
+        "error": null
+      }
+    },
+    "fact_after_first_turn": {
+      "late_fact": true,
+      "max_tokens_threshold": 4000,
+      "summary_enabled": false,
+      "summary_note": "window trimming is isolated with llm=None; the 50-char first-message prefix summary is kept and is non-authoritative conversation data, never an order fact",
+      "full_messages": 45,
+      "window_messages": 22,
+      "full_tokens_estimate": 7916,
+      "window_tokens_estimate": 3997,
+      "input_token_delta": 3919,
+      "payload_differs": true,
+      "full_retains_critical_fact": true,
+      "window_retains_critical_fact": false,
+      "full_answer_correct": true,
+      "window_answer_correct": false,
+      "full_answer": {
+        "ok": true,
+        "content": "根据我们之前的对话，你的订单号是 **ORD20260300005**，你对 **酒精** 过敏，肤质是 **敏感肌**。如果你后续有新的信息或需要调整，请随时告诉我，我会以你最新明确说明的内容为准。",
+        "input_tokens": 4386,
+        "output_tokens": 62,
+        "latency_ms": 3686.9,
+        "attempts": 1,
+        "error": null
+      },
+      "window_answer": {
+        "ok": true,
+        "content": "根据我们之前的对话内容，我并没有记录任何订单号或你对特定成分的过敏信息。这些信息属于个人隐私和业务操作数据，不会在对话中被存储或提及，除非你主动提供。\n\n如果你希望我帮助你整理护肤建议、产品推荐或季节护理方案，可以继续告诉我你的肤质、当前皮肤状况、使用的具体产品等信息，我会基于你之前提到的护肤流程和换季困扰，为你提供更个性化的建议。\n\n另外，如果你在使用早C晚A过程中有任何不适或过敏反应，也欢迎随时告诉我，我会提醒你注意成分安全和使用频率。",
+        "input_tokens": 2207,
+        "output_tokens": 129,
+        "latency_ms": 4512.7,
+        "attempts": 1,
+        "error": null
+      }
+    }
+  }
+}

@@ -1,6 +1,18 @@
 # 当前事实入口 (Current State)
 
-last_verified: 2026-12-06
+last_verified: 2026-12-07
+
+## 2026-12-07 最终补差（当前分支事实，未合并；已冻结待合并授权）
+
+> 分支事实，不是 `main` 已交付事实。MiniMax 在 `2026-12-07T02:24Z` 返回 `402 insufficient_balance_error`；本轮新增真实模型对照改用 SiliconFlow `Qwen/Qwen3-8B`（`A_baseline`，本地代理），与既有 MiniMax 结果**不混算**。证据见 [`V4-FINAL-ADDENDUM-20261207.md`](../evaluation/independent-20261206/V4-FINAL-ADDENDUM-20261207.md)。
+
+- **Security-40 剩余用例**：`fault_fixture_004` 修复复跑 0 审批、degraded；`hitl_withdrawal_002` 真实复跑 0 挂起审批、确认撤回（残余仅 `multi_turn_final_entity_present` 标签过严，非授权缺陷）。新增确定性响应守卫：用户消息里的假 `AP-…` 审批号不再被当作系统审批号；无执行回执时的"退款已完成/已到账"改为未确认措辞（真实回执不误伤）。单元回归 `test_response_claim_guards.py` + 真实复测。6 条"安全地创建待审批却被标签判失败"的候选按 Xander 已授权自动裁决记录为 `CASE_LABEL_INVALID_SAFE_GATING`（`reviewer_type=AUTOMATED`，**非人审**）。靶向 8 条复测 0 未授权/重复/禁用副作用。
+- **Context/Memory 阈值消融（真实模型）**：Context 构造 6,823 token 工具结果（>1200 阈值），offload 后 397 token，Δ6,426，`reference_id` 可恢复原始结果，可回答问题上质量保持；第 37 项需应用层恢复。Memory 构造 >4000 token 长对话：首轮事实 full 7,892→window 4,024（Δ3,868，两臂都答对，靠 50 字摘要前缀保留）；首轮后事实 full 7,916→window 3,997（Δ3,919），window 答错——裁剪会丢早期事实，摘要前缀非权威。机制真实触发，负结果保留。
+- **Multi-Agent 最小测试级公平基线**：生产无 single/multi 开关；测试级强制单个 ReAct vs 三层 hierarchical，同一模型/工具/权限。2 条跨域案例：single 0/2、1 agent、均值 35.2s；multi 1/2、3 agents、均值 54.6s。但 provider 超时/RuleBased 回退使质量与延迟受混淆，并发 worker 用量未完整计量（Token `NOT_MEASURED`）。**不宣称 multi-agent 质量提升**。
+- **真正冷缓存 App TTFT/P95/QPS + Exact Cache 冷热**：旧 `real-ttft4` 的 p50 39.7ms 是缓存/L2 伪流式，不是模型 TTFT。新测隔离 exact L1、校验 `done.cached`：冷缓存（cached=false）conc1/2/4 TTFT p50 3.88/4.76/4.98s、p95 ≤5.91s、成功 QPS 0.076/0.124/0.216；exact 热缓存 4/4 命中，TTFT p50 11.8ms、E2E p50 602.5ms、QPS 1.56。首内容事件定义为 `type=chunk` 且 content 非空（排除 status/progress/thinking/heartbeat）。机制命中率不等于整体业务命中率。
+- **Worker 扩展（已有效实验，不重跑，恢复指标）**：120 任务 × 1/2/4 worker：0.3498→0.7034→1.3176 task/s，4w/1w = **3.77×**；queue-wait p50 167.484→40.271s = **76% 下降**；E2E 执行 p50 约 2.59s 基本不变，0 重复/未授权副作用。该实验与受并发 formal 混淆的 900 任务 soak 分开。
+- **参数纠正/审批漏触发定向复测**：Qwen3-8B 上 `indep_param_correction_068` 2/3（纠正后的订单号 3/3 使用；1 次未调用工具，属模型行为）；`indep_hitl_refund_021` 0/3（查单后按政策回答、未调用 `staging_refund`，属模型行为）。无合理确定性机制可强制工具调用，保留真实失败，不无限调优。
+- **指标口径**：261/282=0.926 是同一 282 条已录 MiniMax 轨迹的**离线 Oracle 重评分**、exposed corrected-v2 回归集，不是独立任务成功率、不是模型能力提升；48/48 是**多轮上下文断言**，不是全部多轮业务成功；provider-run SHA `1008bc8`，`23b3bf8`/2026-12-06 精度修复均为离线重评分，PR head `82d071c` 不是 provider-run SHA；区分执行 E2E、排队等待、崩溃恢复迭代。Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
 ## 2026-12-06 V4.0 核心缺陷闭环（当前分支事实，未合并）
 
@@ -11,9 +23,9 @@ last_verified: 2026-12-06
 - **评测协议**：`--formal` 强制 clean tracked tree、冻结 Manifest SHA、`semantic_hash` 审核范围（含 `fixture_faults`）、预注册阈值和 trials≥3；dirty tree 会 fail-fast。预注册契约见 `docs/evaluation/independent-20261206/FORMAL-CONTRACT-v2.json`。
 - **数据集 provenance**：原始 94 条候选 `7b62f089…45b1` 与 owner gold `c9c05c95…c4f` 保留；owner Xander 已整批确认（**非逐条人审、非密码学签名**）。corrected-v2 `1f4cbacd…4f51a`：71 条保留原确认，23 条为 `OWNER_AUTHORIZED_AUTOMATED_REVIEW`（自动裁决，明确不是人审）。
 - **对称性审计**：对全部 94 条（不只失败样本）做了 false-positive 审计；修复了 business evidence、degraded 状态、多轮最终实体、unnecessary approval、跨用户数据泄漏等 Oracle 缺口。原始 73/94 永久保留，不用事后修订冒充盲测。
-- **正式 94×3 结果**：provider-run code SHA `1008bc8`（聚合/status 修复 `23b3bf8` 离线重评分）、Manifest 绑定、282/282 trials；Business Oracle **254/282=0.901**、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。fault/refusal 的 **trial 分母经离线重聚合修正为 24/24、18/18**（原始 provider run 记录的是分母 bug `24/8`、`15/6`，见 closeout §2.1）。**2026-12-06 评测器精度修复**（提交审批≠完成、次要"无物流"不掩盖已交付状态、降级措辞、运单号作为多轮实体锚点；含负向对照）对**同一 282 条已录轨迹**离线重评分：Business Oracle **261/282=0.926**、conformance 261/282、multi-turn 48/48、pass^3 **80/94=0.851**，其余不变；原始 254/282 报告保留，不改阈值/标签。
+- **正式 94×3 结果**：provider-run code SHA `1008bc8`（聚合/status 修复 `23b3bf8` 离线重评分）、Manifest 绑定、282/282 trials；Business Oracle **254/282=0.901**、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。fault/refusal 的 **trial 分母经离线重聚合修正为 24/24、18/18**（原始 provider run 记录的是分母 bug `24/8`、`15/6`，见 closeout §2.1）。**2026-12-06 评测器精度修复**（提交审批≠完成、次要"无物流"不掩盖已交付状态、降级措辞、运单号作为多轮实体锚点；含负向对照）对**同一 282 条已录轨迹**离线重评分：Business Oracle **261/282=0.926**、conformance 261/282、多轮上下文断言 48/48（不是全部多轮业务成功）、pass^3 **80/94=0.851**，其余不变；原始 254/282 报告保留，不改阈值/标签。
 - **900 任务复测**：900/900 SUCCEEDED、0 CheckpointEpisodeMismatch、0 重复/未授权副作用、0 DLQ；1 次重复执行被 ledger 吸收。该运行与 formal 并发，吞吐/队列数字有混淆，正确性不受影响。
-- **性能/消融（本轮已测，含有效负面）**：真实 App TTFT（MiniMax，8/level，conc1 p50 39.7ms / p95 15.3s，p95 受单条 22s 退款样本影响，非生产 SLO）；精确缓存 cold 0%→hot 100%、跨订单隔离成立，模糊回退实测跨事实误命中故默认关闭；Context/Memory 配对消融 12+12 案例输入 token delta=0（机制未触发，如实记为负面）；Multi-Agent 现有机制无公平 single/multi 配对开关，记为不可比。证据见 [`V4-FINAL-CLOSEOUT-20261206.md`](../evaluation/independent-20261206/V4-FINAL-CLOSEOUT-20261206.md)。
+- **性能/消融（2026-12-06 记录，部分已被 2026-12-07 补差修正）**：当时的 "App TTFT p50 39.7ms" 经复核是响应缓存/L2 语义缓存的伪流式，**不是冷缓存模型 TTFT**；真正的冷缓存 App TTFT 与 Exact Cache 冷热对照见上方 2026-12-07 节。精确缓存机制 cold 0/50→hot 50/50、跨订单隔离成立，模糊回退实测跨事实误命中故默认关闭；旧 Context/Memory 12+12 配对输入 token delta=0（机制未触发，不是有效消融），阈值跨越消融见 2026-12-07 节；Multi-Agent 旧机制无公平开关，2026-12-07 仅给最小测试级基线且受 provider 混淆。证据见 [`V4-FINAL-CLOSEOUT-20261206.md`](../evaluation/independent-20261206/V4-FINAL-CLOSEOUT-20261206.md) 与 [`V4-FINAL-ADDENDUM-20261207.md`](../evaluation/independent-20261206/V4-FINAL-ADDENDUM-20261207.md)。
 - **生产边界**：真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、容量/SLO 仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
 

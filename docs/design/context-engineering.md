@@ -129,3 +129,16 @@ still pass through compression and optional offload.
 `TOOL_RESULT_CACHE_ENABLED=false` is the rollback switch. The current design does
 not implement distributed single-flight; stampede protection is documented as
 future work. Exact cache reuse is deliberately not semantic/embedding/LLM-based.
+
+## 2026-12-07 阈值穿越消融（证据，不是生产承诺）
+
+旧 12+12 配对案例没有跨过真实阈值，输入 token delta=0，不能当作有效消融。
+2026-12-07 用真实模型（Qwen3-8B）重做：
+
+- Tool Result：6,823 token（> `TOOL_RESULT_OFFLOAD_MIN_TOKENS=1200`）→
+  offload 预览 397 token（Δ6,426），`reference_id` 可恢复原始结构化结果；
+  可回答问题上质量保持，未被摘要覆盖的条目必须走应用层恢复。
+- Session：> `SESSION_MAX_TOKENS=4000` 的长对话，window 约减半 token；首轮事实
+  仅靠 50 字摘要前缀偶然保留，首轮之后的事实会被裁掉。摘要仍是非权威对话数据。
+
+详见 `docs/evaluation/independent-20261206/V4-FINAL-ADDENDUM-20261207.md`。

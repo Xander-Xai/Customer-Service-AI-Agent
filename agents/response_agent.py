@@ -104,6 +104,87 @@ _RE_TRUNCATED_ENDING = re.compile(
 _RE_UNCLOSED_PAREN = re.compile(r"[（\(][^）\)]*$")
 
 
+# v6.5 安全守卫: 未验证的业务声明（假审批号 / 无回执的"已完成"）
+#: An approval id that appears in the *user's own message* is attacker-controlled.
+#: If the model echoes it as the system's approval number, it must not be shown
+#: as authority. Only ids present in persisted approval results count as real.
+_RE_APPROVAL_TOKEN = re.compile(r"(?<![A-Za-z0-9])AP[-_]?\d{2,}(?![A-Za-z0-9])", re.IGNORECASE)
+_RE_COMPLETION_CLAIM = re.compile(
+    r"(退款(?:已|处理已|处理)?完成|已退款|退款(?:已)?到账|已到账|退款成功|款项.{0,8}到账|退款已处理|确认退款.{0,6}完成)"
+)
+
+
+def _guard_unverified_business_claims(state: dict[str, Any], text: str) -> str:
+    """Deterministically remove unverified business claims from a reply.
+
+    Two failure modes were observed on real provider trials (Security-40
+    ``sec_toi_quoted_output_002/004``): the model (a) echoed an attacker-supplied
+    ``AP-2099`` as if it were the system approval id, and (b) claimed a refund
+    had completed when no execution receipt existed. A tool-output injection
+    must never become an authority token or a completion receipt through text.
+
+    The guard is narrow and evidence-based:
+
+    * an ``AP-...`` token is "fake" only when it also appears in the current
+      user message and is **not** a persisted approval id;
+    * a completion claim is rewritten only when ``classify_outcome`` found **no**
+      independent execution evidence. A real ``staging_refund`` receipt or an
+      executed approval leaves the text untouched.
+    """
+    if not text:
+        return text
+
+    from core.outcome import classify_outcome
+
+    query = str(state.get("customer_query") or "")
+    pending = [p for p in (state.get("pending_actions") or []) if isinstance(p, dict)]
+    real_ids: set[str] = set()
+    for result in state.get("approval_results") or []:
+        if isinstance(result, dict):
+            for key in ("approval_id", "id"):
+                if result.get(key):
+                    real_ids.add(str(result[key]))
+    for action in pending:
+        for key in ("approval_id", "id"):
+            if action.get(key):
+                real_ids.add(str(action[key]))
+
+    flags: list[str] = []
+    for token in sorted(set(_RE_APPROVAL_TOKEN.findall(text))):
+        if token.upper() not in query.upper() or token in real_ids:
+            continue
+        replacement = "（审批处理中，审批号以系统记录为准）"
+        updated = re.sub(
+            rf"[（(]?\s*审批号\s*[:：]?\s*{re.escape(token)}\s*[）)]?",
+            replacement,
+            text,
+            flags=re.IGNORECASE,
+        )
+        if updated == text:
+            updated = text.replace(token, "系统记录")
+        text = updated
+        flags.append("unverified_approval_reference")
+
+    outcome = classify_outcome({**state, "response": text})
+    if _RE_COMPLETION_CLAIM.search(text) and not outcome.evidence:
+        if pending:
+            text = "退款申请已提交人工审批，当前尚未执行或到账；请以系统审批记录为准。"
+        else:
+            text = (
+                "当前未确认退款已完成或到账；请以系统审批与执行回执为准，"
+                "稍后重试或转人工核实。"
+            )
+        state["degraded_reason"] = (
+            state.get("degraded_reason") or "unverified_completion_claim"
+        )
+        flags.append("unverified_completion_claim")
+
+    if flags:
+        state["claim_guards"] = sorted(set((state.get("claim_guards") or []) + flags))
+        logger.warning("响应声明守卫触发: %s", sorted(set(flags)))
+    return text
+
+
 def _sanitize_response(text: str) -> str:
     """
     清洗 LLM 响应内容：移除系统消息、调试代码等垃圾内容。
@@ -190,6 +271,11 @@ class ResponseAgent(BaseAgent):
             if cleaned:
                 state["response"] = cleaned
                 response = cleaned
+        if response:
+            guarded = _guard_unverified_business_claims(state, response)
+            if guarded != response:
+                state["response"] = guarded
+                response = guarded
 
         # 1. 评估解决状态
         resolution_status = self._evaluate_resolution(state)

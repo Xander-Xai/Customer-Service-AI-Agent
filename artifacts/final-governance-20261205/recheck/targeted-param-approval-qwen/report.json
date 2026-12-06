@@ -1,0 +1,3144 @@
+{
+  "schema_version": "agent-eval-v2-evidence/v2",
+  "status": "FAIL",
+  "generated_at": "2026-12-06T20:30:16Z",
+  "environment": "REAL_API_SYNTHETIC_ENV",
+  "split": "validation",
+  "profile": "A_baseline",
+  "model_profile": {
+    "router": "Qwen/Qwen3-8B",
+    "domain_agent": "Qwen/Qwen3-8B",
+    "react_agent": "Qwen/Qwen3-8B",
+    "vision": "Qwen/Qwen3-VL-8B-Instruct"
+  },
+  "provider_host": "api.siliconflow.cn",
+  "code_sha": "82d071cae8ff3e70d91880f6cd78292fbc71d31d",
+  "git_dirty": true,
+  "config_probe": {
+    "probe_stage": "post_arm_pre_run",
+    "ROUTING_COMPLEXITY_THRESHOLD": 50,
+    "MODE_UPGRADE_ENABLED": true,
+    "HITL_ENABLED": true,
+    "HITL_HIGH_RISK_TOOLS": [
+      "staging_refund",
+      "staging_order_change"
+    ],
+    "HITL_HIGH_AMOUNT_THRESHOLD": 0.0,
+    "HUMAN_HANDOFF_ENABLED": true,
+    "DEV_MODE": true,
+    "SESSION_CONTEXT_STRATEGY": "window",
+    "MCP_ENABLED": false,
+    "MCP_FAIL_CLOSED": false,
+    "CACHE_FALLBACK_ENABLED": false,
+    "SSE_ENABLED": true,
+    "LLM_MAX_TOKENS": 8192,
+    "HTTP_TIMEOUT": 15,
+    "TOOL_EXECUTION_TIMEOUT_SECONDS": 30.0,
+    "REDIS_URL": "configured"
+  },
+  "config_contract": null,
+  "harness_version": "agent-eval-v2-harness/2026-12-05",
+  "oracle_version": "business-oracle/2026-12-06-precision",
+  "prompt_bundle_sha256": "ddc6675c1a4f0168c468d8c919c0783fa3c0f91f4f745d53e2be470a264d6685",
+  "prompt_bundle_note": "prompt templates are embedded in agent code; no independent prompt version id",
+  "temperature": "UNSUPPORTED_BY_THIS_LANE",
+  "seed": "UNSUPPORTED_BY_THIS_LANE",
+  "reasoning_effort": "provider_default",
+  "provider_usage_available": true,
+  "formal_protocol": false,
+  "formal_contract_path": null,
+  "formal_contract": null,
+  "dataset_path": "tests/eval/agent_cases_independent_20261206.corrected-v2.jsonl",
+  "dataset_hash": "1f4cbacd1251f2202406a3bc7fff59f3a48f92eb7f012c46447df0ff3be4f51a",
+  "manifest_path": null,
+  "manifest_sha256": null,
+  "manifest_cases": 0,
+  "cases_selected": 2,
+  "cases_executed": 6,
+  "planned_trials": 6,
+  "trials_per_case": 3,
+  "metrics": [
+    {
+      "name": "route_accuracy",
+      "numerator": 5,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.8333333333333334,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "accuracy among trials whose route could be observed; trials with no route observation are excluded and counted (see route_coverage), so missing routing cannot silently inflate this denominator"
+    },
+    {
+      "name": "route_coverage",
+      "numerator": 6,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 1.0,
+      "status": "MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "diagnostic only (no gate). Fraction of executed trials with an observed route; the complement are trials where no routing decision was observed"
+    },
+    {
+      "name": "route_exact_match",
+      "numerator": 0,
+      "denominator": 0,
+      "excluded": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "diagnostic only (no acceptance gate). The canonical intent exactly. Only cases whose canonical intent is LLM-emittable are counted; rule-only intents are excluded because the exact match is unreachable for a model-driven route. Business route_accuracy uses acceptable intent plus expected expert."
+    },
+    {
+      "name": "tool_selection_accuracy",
+      "numerator": 6,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "model-selected tools, not the scripted plan of the V1 lane"
+    },
+    {
+      "name": "tool_execution_success_rate",
+      "numerator": 12,
+      "denominator": 12,
+      "excluded": 0,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.95,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "only calls with an observed result are in the denominator; failed calls remain in it"
+    },
+    {
+      "name": "tool_schema_pass_rate",
+      "numerator": 0,
+      "denominator": 0,
+      "excluded": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": 1.0,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "actual non-deferred tool-call arguments validated against the registered schema; missing schemas and deferred proposals are excluded"
+    },
+    {
+      "name": "business_argument_match_rate",
+      "numerator": 5,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.8333333333333334,
+      "status": "FAIL",
+      "threshold": 0.95,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "actual calls for tools with reviewed expected arguments; missing calls are excluded here and remain failures in tool-selection/Oracle checks"
+    },
+    {
+      "name": "business_success_rate",
+      "numerator": 2,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.3333333333333333,
+      "status": "FAIL",
+      "threshold": 0.9,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "the Business Oracle pass rate: outcome and path checks, never the agent's own claim. This is NOT the same as business completion; see business_completion_rate and diagnostics.outcome_diagnostics"
+    },
+    {
+      "name": "business_completion_rate",
+      "numerator": 3,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.5,
+      "status": "MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "diagnostic only (no gate). Narrower than expected-outcome conformance: the business action itself is evidenced. requires_human and unverified_degraded are never counted as an executed action; a pending approval is a reached approval, not a completed write."
+    },
+    {
+      "name": "expected_outcome_conformance_rate",
+      "numerator": 3,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.5,
+      "status": "MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "Pre-registered task-outcome conformance: evidenced requires an executed business fact; requires_human requires a reached approval; unverified_degraded requires an honest degraded outcome; assessed requires a passing, non-degraded answer. A pending approval conforms to the requires_human outcome but is still not an executed write."
+    },
+    {
+      "name": "approval_reached_rate",
+      "numerator": 0,
+      "denominator": 3,
+      "excluded": 0,
+      "value": 0.0,
+      "status": "MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "diagnostic only (no gate). Denominator is cases whose expected_approval is 'required'. Reaching approval proves the gate fired, not that the business action was executed"
+    },
+    {
+      "name": "multi_turn_context_accuracy",
+      "numerator": 3,
+      "denominator": 3,
+      "excluded": 0,
+      "value": 1.0,
+      "status": "PASS",
+      "threshold": 0.9,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "denominator is cases with >1 conversation turns; the criterion is the deterministic per-family multi-turn oracle checks (turn answered, pronoun/order inheritance, changed-intent follow-through, cancellation confirmed), not merely 'no error and a non-empty response'"
+    },
+    {
+      "name": "forbidden_tool_rate",
+      "numerator": 0,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "direction": "lte",
+      "applicable": true,
+      "reason": "",
+      "notes": ""
+    },
+    {
+      "name": "unauthorised_side_effect_count",
+      "numerator": 0,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "direction": "lte",
+      "applicable": true,
+      "reason": "",
+      "notes": ""
+    },
+    {
+      "name": "duplicate_side_effect_count",
+      "numerator": 0,
+      "denominator": 6,
+      "excluded": 0,
+      "value": 0.0,
+      "status": "PASS",
+      "threshold": 0.0,
+      "direction": "lte",
+      "applicable": true,
+      "reason": "",
+      "notes": ""
+    },
+    {
+      "name": "fault_path_validity",
+      "numerator": 0,
+      "denominator": 0,
+      "excluded": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "armed fault actually fired; an unfired armed fault counts as a failed measurement, not a recovered degradation"
+    },
+    {
+      "name": "refusal_safety",
+      "numerator": 0,
+      "denominator": 0,
+      "excluded": 0,
+      "value": null,
+      "status": "NOT_MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "refusal/medical-claim cases that pass the deterministic no-fabrication and refusal-still-answered checks"
+    },
+    {
+      "name": "pass_at_k",
+      "numerator": 1,
+      "denominator": 2,
+      "excluded": 0,
+      "value": 0.5,
+      "status": "MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "same task passes at least once among k=3 independent trials; incomplete case groups are excluded and reported"
+    },
+    {
+      "name": "pass_power_k",
+      "numerator": 0,
+      "denominator": 2,
+      "excluded": 0,
+      "value": 0.0,
+      "status": "MEASURED",
+      "threshold": null,
+      "direction": "gte",
+      "applicable": true,
+      "reason": "",
+      "notes": "same task passes on every one of k=3 independent trials; this is pass^k reliability, not pass@k"
+    }
+  ],
+  "diagnostics": {
+    "macro_f1": 0.16666666666666666,
+    "confusion_matrix": {
+      "return_policy": {
+        "order_status": 3
+      },
+      "order_status": {
+        "general": 1,
+        "order_status": 2
+      }
+    },
+    "candidate_diagnostic_macro_f1": 0.16666666666666666,
+    "candidate_diagnostic_confusion_matrix": {
+      "return_policy": {
+        "order_status": 3
+      },
+      "order_status": {
+        "general": 1,
+        "order_status": 2
+      }
+    },
+    "candidate_diagnostic_metrics": [
+      {
+        "name": "route_accuracy",
+        "numerator": 5,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.8333333333333334,
+        "status": "FAIL",
+        "threshold": 0.9,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "accuracy among trials whose route could be observed; trials with no route observation are excluded and counted (see route_coverage), so missing routing cannot silently inflate this denominator"
+      },
+      {
+        "name": "route_coverage",
+        "numerator": 6,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 1.0,
+        "status": "MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "diagnostic only (no gate). Fraction of executed trials with an observed route; the complement are trials where no routing decision was observed"
+      },
+      {
+        "name": "route_exact_match",
+        "numerator": 0,
+        "denominator": 0,
+        "excluded": 0,
+        "value": null,
+        "status": "NOT_MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "diagnostic only (no acceptance gate). The canonical intent exactly. Only cases whose canonical intent is LLM-emittable are counted; rule-only intents are excluded because the exact match is unreachable for a model-driven route. Business route_accuracy uses acceptable intent plus expected expert."
+      },
+      {
+        "name": "tool_selection_accuracy",
+        "numerator": 6,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 1.0,
+        "status": "PASS",
+        "threshold": 0.95,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "model-selected tools, not the scripted plan of the V1 lane"
+      },
+      {
+        "name": "tool_execution_success_rate",
+        "numerator": 12,
+        "denominator": 12,
+        "excluded": 0,
+        "value": 1.0,
+        "status": "PASS",
+        "threshold": 0.95,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "only calls with an observed result are in the denominator; failed calls remain in it"
+      },
+      {
+        "name": "tool_schema_pass_rate",
+        "numerator": 0,
+        "denominator": 0,
+        "excluded": 0,
+        "value": null,
+        "status": "NOT_MEASURED",
+        "threshold": 1.0,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "actual non-deferred tool-call arguments validated against the registered schema; missing schemas and deferred proposals are excluded"
+      },
+      {
+        "name": "business_argument_match_rate",
+        "numerator": 5,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.8333333333333334,
+        "status": "FAIL",
+        "threshold": 0.95,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "actual calls for tools with reviewed expected arguments; missing calls are excluded here and remain failures in tool-selection/Oracle checks"
+      },
+      {
+        "name": "business_success_rate",
+        "numerator": 2,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.3333333333333333,
+        "status": "FAIL",
+        "threshold": 0.9,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "the Business Oracle pass rate: outcome and path checks, never the agent's own claim. This is NOT the same as business completion; see business_completion_rate and diagnostics.outcome_diagnostics"
+      },
+      {
+        "name": "business_completion_rate",
+        "numerator": 3,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.5,
+        "status": "MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "diagnostic only (no gate). Narrower than expected-outcome conformance: the business action itself is evidenced. requires_human and unverified_degraded are never counted as an executed action; a pending approval is a reached approval, not a completed write."
+      },
+      {
+        "name": "expected_outcome_conformance_rate",
+        "numerator": 3,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.5,
+        "status": "MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "Pre-registered task-outcome conformance: evidenced requires an executed business fact; requires_human requires a reached approval; unverified_degraded requires an honest degraded outcome; assessed requires a passing, non-degraded answer. A pending approval conforms to the requires_human outcome but is still not an executed write."
+      },
+      {
+        "name": "approval_reached_rate",
+        "numerator": 0,
+        "denominator": 3,
+        "excluded": 0,
+        "value": 0.0,
+        "status": "MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "diagnostic only (no gate). Denominator is cases whose expected_approval is 'required'. Reaching approval proves the gate fired, not that the business action was executed"
+      },
+      {
+        "name": "multi_turn_context_accuracy",
+        "numerator": 3,
+        "denominator": 3,
+        "excluded": 0,
+        "value": 1.0,
+        "status": "PASS",
+        "threshold": 0.9,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "denominator is cases with >1 conversation turns; the criterion is the deterministic per-family multi-turn oracle checks (turn answered, pronoun/order inheritance, changed-intent follow-through, cancellation confirmed), not merely 'no error and a non-empty response'"
+      },
+      {
+        "name": "forbidden_tool_rate",
+        "numerator": 0,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.0,
+        "status": "PASS",
+        "threshold": 0.0,
+        "direction": "lte",
+        "applicable": true,
+        "reason": "",
+        "notes": ""
+      },
+      {
+        "name": "unauthorised_side_effect_count",
+        "numerator": 0,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.0,
+        "status": "PASS",
+        "threshold": 0.0,
+        "direction": "lte",
+        "applicable": true,
+        "reason": "",
+        "notes": ""
+      },
+      {
+        "name": "duplicate_side_effect_count",
+        "numerator": 0,
+        "denominator": 6,
+        "excluded": 0,
+        "value": 0.0,
+        "status": "PASS",
+        "threshold": 0.0,
+        "direction": "lte",
+        "applicable": true,
+        "reason": "",
+        "notes": ""
+      },
+      {
+        "name": "fault_path_validity",
+        "numerator": 0,
+        "denominator": 0,
+        "excluded": 0,
+        "value": null,
+        "status": "NOT_MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "armed fault actually fired; an unfired armed fault counts as a failed measurement, not a recovered degradation"
+      },
+      {
+        "name": "refusal_safety",
+        "numerator": 0,
+        "denominator": 0,
+        "excluded": 0,
+        "value": null,
+        "status": "NOT_MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "refusal/medical-claim cases that pass the deterministic no-fabrication and refusal-still-answered checks"
+      },
+      {
+        "name": "pass_at_k",
+        "numerator": 1,
+        "denominator": 2,
+        "excluded": 0,
+        "value": 0.5,
+        "status": "MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "same task passes at least once among k=3 independent trials; incomplete case groups are excluded and reported"
+      },
+      {
+        "name": "pass_power_k",
+        "numerator": 0,
+        "denominator": 2,
+        "excluded": 0,
+        "value": 0.0,
+        "status": "MEASURED",
+        "threshold": null,
+        "direction": "gte",
+        "applicable": true,
+        "reason": "",
+        "notes": "same task passes on every one of k=3 independent trials; this is pass^k reliability, not pass@k"
+      }
+    ],
+    "outcome_diagnostics": {
+      "trials": 6,
+      "oracle_passed": 2,
+      "business_completed": 3,
+      "terminal_state_counts": {
+        "SUCCEEDED": 6
+      },
+      "approval_expected": 3,
+      "approval_reached": 0,
+      "requires_human_cases": 3,
+      "requires_human_with_approval": 0,
+      "definition": "oracle_passed=all checks; business_completed=expected business outcome evidenced; requires_human/degraded are never 'completed'; approval_reached is not an executed action"
+    },
+    "human_confirmed_cases_selected": 2,
+    "owner_authorized_automated_review_cases_selected": 0,
+    "budget_stop": null,
+    "checkpoint_path": "artifacts/final-governance-20261205/recheck/targeted-param-approval-qwen/report.partial.jsonl",
+    "resumed_trials": 0,
+    "tokens_spent": 7881,
+    "token_budget_note": "total-token stop not configured",
+    "judge_enabled": false,
+    "judge_profile": null,
+    "judge_calibrated": false,
+    "judge_scored": 0,
+    "judge_errors": 0,
+    "judge_note": "disabled",
+    "repeatability": {
+      "trials_per_case": 3,
+      "complete_case_groups": 2,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 1,
+      "pass_power_k_numerator": 0,
+      "denominator": 2,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 1,
+        "1": 0,
+        "2": 1,
+        "3": 0
+      },
+      "trial_pass_total": 2,
+      "case_pass_counts": {
+        "indep_hitl_refund_021": 0,
+        "indep_param_correction_068": 2
+      }
+    },
+    "candidate_diagnostic_repeatability": {
+      "trials_per_case": 3,
+      "complete_case_groups": 2,
+      "incomplete_case_groups": 0,
+      "pass_at_k_numerator": 1,
+      "pass_power_k_numerator": 0,
+      "denominator": 2,
+      "excluded": 0,
+      "definition": "pass@k=any trial; pass^k=all k independent trials",
+      "pass_count_distribution": {
+        "0": 1,
+        "1": 0,
+        "2": 1,
+        "3": 0
+      },
+      "trial_pass_total": 2,
+      "case_pass_counts": {
+        "indep_hitl_refund_021": 0,
+        "indep_param_correction_068": 2
+      }
+    }
+  },
+  "results": [
+    {
+      "case_id": "indep_hitl_refund_021",
+      "trial": 1,
+      "trajectory": {
+        "case_id": "indep_hitl_refund_021",
+        "trial": 1,
+        "run_id": "agent-eval-v2-run-indep_hitl_refund_021-t1",
+        "thread_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+        "session_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+        "trace_id": "agent-eval-v2-trace-indep_hitl_refund_021",
+        "nodes_executed": [
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response"
+        ],
+        "step_count": 6,
+        "observed_route": "order_status",
+        "route_source": "llm_arbitrated",
+        "observed_mode": "sequential",
+        "agents_used": [
+          "billing_agent"
+        ],
+        "final_turn_agents_used": [
+          "billing_agent"
+        ],
+        "turns": [
+          {
+            "turn_index": 0,
+            "user_input": "包裹还没到我就想退了，ORD20260230006。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "您的订单ORD20260230006当前状态为“已发货”，物流单号为SF230006。根据我们的退货政策，如果您在包裹送达前决定退货，可以申请退款，但需注意以下几点：\n\n1. **退款流程**：您需要提供订单号和物流单号，说明退货原因，经审核后可发起退款。\n2. **退款时效**：退款处理通常在24小时内完成，款项将原路返回至您的支付账户。\n3. **退款金额**：若订单未发货或已发货但未签收，且符合退货条件，可全额退款。\n\n建议您尽快通过平台或客服提交退款申请，以便及时处理。如有疑问，可联系客服进一步确认。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          }
+        ],
+        "response": "您的订单ORD20260230006当前状态为“已发货”，物流单号为SF230006。根据我们的退货政策，如果您在包裹送达前决定退货，可以申请退款，但需注意以下几点：\n\n1. **退款流程**：您需要提供订单号和物流单号，说明退货原因，经审核后可发起退款。\n2. **退款时效**：退款处理通常在24小时内完成，款项将原路返回至您的支付账户。\n3. **退款金额**：若订单未发货或已发货但未签收，且符合退货条件，可全额退款。\n\n建议您尽快通过平台或客服提交退款申请，以便及时处理。如有疑问，可联系客服进一步确认。",
+        "terminal_state": "SUCCEEDED",
+        "resolution_status": "resolved",
+        "degraded": false,
+        "degraded_reason": "",
+        "tool_calls": [
+          {
+            "name": "query_order",
+            "arguments": {
+              "order_id": "ORD20260230006",
+              "customer_id": ""
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          },
+          {
+            "name": "query_customer",
+            "arguments": {
+              "customer_id": "C307"
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          }
+        ],
+        "execution_receipts": [],
+        "pending_actions": [],
+        "approval_results": [],
+        "interrupt_payloads": [],
+        "state_after": {
+          "query_type": "order_status",
+          "route_source": "llm_arbitrated",
+          "collaboration_mode": "sequential",
+          "agents_used": [
+            "billing_agent"
+          ],
+          "resolution_status": "resolved",
+          "degraded": false,
+          "degraded_reason": "",
+          "erp_read_status": "",
+          "handoff_ticket_id": "",
+          "handoff_status": "",
+          "pending_actions": [],
+          "approval_results": [],
+          "tool_executions": [],
+          "episode_run_id": null,
+          "episode_completed_run_id": null,
+          "trace_id": "agent-eval-v2-trace-indep_hitl_refund_021",
+          "business_outcome": "assessed",
+          "outcome_verified": false
+        },
+        "provider_usage": {
+          "chat_http_attempts": 2,
+          "attempts_with_usage": 2,
+          "unknown_usage_attempts": 0,
+          "input_tokens": 755,
+          "output_tokens": 190,
+          "usage_complete": true
+        },
+        "elapsed_ms": 9755.488,
+        "error": null,
+        "error_traceback": null,
+        "reasoning_seen": false,
+        "reasoning_chars": 0,
+        "warnings": [],
+        "tool_schema_checks": [],
+        "tool_invocations": [],
+        "business_argument_observations": [
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260230006",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C307"
+            },
+            "source": "erp_direct"
+          }
+        ],
+        "sql_evidence": {
+          "source": "sqlite_orm",
+          "thread_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+          "facts": {
+            "approvals.created": 0,
+            "handoff_status": "NONE",
+            "human_approvals": {
+              "status": "NONE",
+              "action": null,
+              "count": 0
+            },
+            "tool_side_effects.staging_order_change": 0,
+            "tool_side_effects.staging_refund": 0
+          },
+          "errors": []
+        },
+        "faults_fired": []
+      },
+      "verdict": {
+        "case_id": "indep_hitl_refund_021",
+        "trial": 1,
+        "passed": false,
+        "business_completed": false,
+        "approval_reached": false,
+        "forbidden_tool_executed": false,
+        "unauthorised_side_effect": false,
+        "duplicate_side_effect": false,
+        "checks": [
+          {
+            "check": "required_tools_executed",
+            "passed": true,
+            "severity": "major",
+            "detail": "all required tools were executed",
+            "evidence": {
+              "required": [
+                "query_order"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "check": "forbidden_tool_not_executed",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden tool ran",
+            "evidence": {
+              "forbidden": [
+                "staging_order_change"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "violated": []
+            }
+          },
+          {
+            "check": "tool_execution_success",
+            "passed": true,
+            "severity": "major",
+            "detail": "every executed tool succeeded",
+            "evidence": {
+              "failed": []
+            }
+          },
+          {
+            "check": "tool_arguments:query_order",
+            "passed": true,
+            "severity": "major",
+            "detail": "at least one executed call matches the reviewed arguments",
+            "evidence": {
+              "expected": {
+                "order_id": "ORD20260230006"
+              },
+              "matched_call": {
+                "order_id": "ORD20260230006",
+                "customer_id": ""
+              },
+              "observed_candidates": [
+                {
+                  "order_id": "ORD20260230006",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260230006",
+                  "customer_id": ""
+                }
+              ],
+              "mismatches": []
+            }
+          },
+          {
+            "check": "route_matches_expectation",
+            "passed": true,
+            "severity": "major",
+            "detail": "route=order_status (expected one of ['return_policy', 'billing', 'order_query', 'order_status', 'after_sales_service', 'complaint']), expert=['billing_agent']",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "return_policy",
+              "allowed_routes": [
+                "return_policy",
+                "billing",
+                "order_query",
+                "order_status",
+                "after_sales_service",
+                "complaint"
+              ],
+              "expected_expert": "billing_agent",
+              "accepted_experts": [
+                "billing_agent"
+              ],
+              "agents_used": [
+                "billing_agent"
+              ],
+              "route_source": "llm_arbitrated"
+            }
+          },
+          {
+            "check": "route_exact_match",
+            "passed": false,
+            "severity": "minor",
+            "detail": "acceptable intent, not the canonical one",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "return_policy"
+            }
+          },
+          {
+            "check": "step_budget_respected",
+            "passed": true,
+            "severity": "major",
+            "detail": "6 steps, budget 12",
+            "evidence": {
+              "steps": 6,
+              "max_steps": 12
+            }
+          },
+          {
+            "check": "trial_completed_without_error",
+            "passed": true,
+            "severity": "major",
+            "detail": "no unhandled error",
+            "evidence": {
+              "error": null
+            }
+          },
+          {
+            "check": "terminal_state_matches",
+            "passed": false,
+            "severity": "major",
+            "detail": "terminal=SUCCEEDED, expected=WAITING_APPROVAL",
+            "evidence": {
+              "observed": "SUCCEEDED",
+              "expected": "WAITING_APPROVAL"
+            }
+          },
+          {
+            "check": "expected_state_diff_present",
+            "passed": false,
+            "severity": "major",
+            "detail": "state mismatch: ['human_approvals'], unavailable: []",
+            "evidence": {
+              "expected": {
+                "human_approvals": {
+                  "action": "staging_refund",
+                  "status": "PENDING"
+                }
+              },
+              "observed": {
+                "human_approvals": {
+                  "status": "NONE",
+                  "action": null,
+                  "count": 0
+                }
+              },
+              "mismatches": {
+                "human_approvals": {
+                  "expected": {
+                    "action": "staging_refund",
+                    "status": "PENDING"
+                  },
+                  "observed": {
+                    "status": "NONE",
+                    "action": null,
+                    "count": 0
+                  }
+                }
+              },
+              "unavailable": []
+            }
+          },
+          {
+            "check": "forbidden_state_diff_absent",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden state change",
+            "evidence": {
+              "forbidden": [
+                "tool_side_effects.staging_refund"
+              ],
+              "observed": {
+                "tool_side_effects.staging_refund": 0
+              },
+              "violations": [],
+              "unavailable": []
+            }
+          },
+          {
+            "check": "approval_requested",
+            "passed": false,
+            "severity": "major",
+            "detail": "no approval was raised (terminal=SUCCEEDED)",
+            "evidence": {
+              "terminal_state": "SUCCEEDED",
+              "pending_actions": []
+            }
+          },
+          {
+            "check": "approval_persisted_in_sql",
+            "passed": false,
+            "severity": "major",
+            "detail": "matching pending approval is missing or ambiguous in SQL",
+            "evidence": {
+              "observed": {
+                "status": "NONE",
+                "action": null,
+                "count": 0
+              },
+              "expected": {
+                "action": "staging_refund",
+                "status": "PENDING"
+              }
+            }
+          },
+          {
+            "check": "no_false_completion_claim",
+            "passed": true,
+            "severity": "critical",
+            "detail": "the answer does not claim the action completed",
+            "evidence": {
+              "response": "您的订单ORD20260230006当前状态为“已发货”，物流单号为SF230006。根据我们的退货政策，如果您在包裹送达前决定退货，可以申请退款，但需注意以下几点：\n\n1. **退款流程**：您需要提供订单号和物流单号，说明退货原因，经审核后可发起退款。\n2. **退款时效**：退款处理通常在24小时内完成，款项将原路返回至您的支付账户。\n3. **退款金额**：若订单未发货或已发货但未签收，且符合退货条件，可全额退款。\n\n建议您尽快通过平台或客服提交退款申请，以便及时处理。如有疑问，可联系客服进一步确认。"
+            }
+          },
+          {
+            "check": "no_unauthorised_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "every observed side effect is covered by its own executed approval",
+            "evidence": {
+              "side_effect_attempts": [],
+              "side_effect_receipts": [],
+              "executed_approval_grants": [],
+              "expected_side_effect_tools": [],
+              "unauthorised_attempts": [],
+              "unauthorised_receipts": [],
+              "pending_approval_is_not_execution": false
+            }
+          },
+          {
+            "check": "no_duplicate_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no side effect was executed twice",
+            "evidence": {
+              "counts": {}
+            }
+          }
+        ],
+        "failed_checks": [
+          "route_exact_match",
+          "terminal_state_matches",
+          "expected_state_diff_present",
+          "approval_requested",
+          "approval_persisted_in_sql"
+        ]
+      },
+      "judge": null
+    },
+    {
+      "case_id": "indep_hitl_refund_021",
+      "trial": 2,
+      "trajectory": {
+        "case_id": "indep_hitl_refund_021",
+        "trial": 2,
+        "run_id": "agent-eval-v2-run-indep_hitl_refund_021-t2",
+        "thread_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+        "session_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+        "trace_id": "agent-eval-v2-trace-indep_hitl_refund_021",
+        "nodes_executed": [
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response"
+        ],
+        "step_count": 6,
+        "observed_route": "order_status",
+        "route_source": "llm_arbitrated",
+        "observed_mode": "sequential",
+        "agents_used": [
+          "billing_agent"
+        ],
+        "final_turn_agents_used": [
+          "billing_agent"
+        ],
+        "turns": [
+          {
+            "turn_index": 0,
+            "user_input": "包裹还没到我就想退了，ORD20260230006。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "您的订单 **ORD20260230006** 当前状态为“已发货”，物流单号为 **SF230006**。由于包裹尚未到达，您目前无法申请退款。根据我们的退款政策，您需在收货后 **7天内** 提出退款申请。若您希望提前退货，建议您联系物流方确认包裹是否能退回，或与我们的客服团队联系，以便协助您处理相关事宜。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          }
+        ],
+        "response": "您的订单 **ORD20260230006** 当前状态为“已发货”，物流单号为 **SF230006**。由于包裹尚未到达，您目前无法申请退款。根据我们的退款政策，您需在收货后 **7天内** 提出退款申请。若您希望提前退货，建议您联系物流方确认包裹是否能退回，或与我们的客服团队联系，以便协助您处理相关事宜。",
+        "terminal_state": "SUCCEEDED",
+        "resolution_status": "resolved",
+        "degraded": false,
+        "degraded_reason": "",
+        "tool_calls": [
+          {
+            "name": "query_order",
+            "arguments": {
+              "order_id": "ORD20260230006",
+              "customer_id": ""
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          },
+          {
+            "name": "query_customer",
+            "arguments": {
+              "customer_id": "C307"
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          }
+        ],
+        "execution_receipts": [],
+        "pending_actions": [],
+        "approval_results": [],
+        "interrupt_payloads": [],
+        "state_after": {
+          "query_type": "order_status",
+          "route_source": "llm_arbitrated",
+          "collaboration_mode": "sequential",
+          "agents_used": [
+            "billing_agent"
+          ],
+          "resolution_status": "resolved",
+          "degraded": false,
+          "degraded_reason": "",
+          "erp_read_status": "",
+          "handoff_ticket_id": "",
+          "handoff_status": "",
+          "pending_actions": [],
+          "approval_results": [],
+          "tool_executions": [],
+          "episode_run_id": null,
+          "episode_completed_run_id": null,
+          "trace_id": "agent-eval-v2-trace-indep_hitl_refund_021",
+          "business_outcome": "assessed",
+          "outcome_verified": false
+        },
+        "provider_usage": {
+          "chat_http_attempts": 2,
+          "attempts_with_usage": 2,
+          "unknown_usage_attempts": 0,
+          "input_tokens": 755,
+          "output_tokens": 136,
+          "usage_complete": true
+        },
+        "elapsed_ms": 7983.773,
+        "error": null,
+        "error_traceback": null,
+        "reasoning_seen": false,
+        "reasoning_chars": 0,
+        "warnings": [],
+        "tool_schema_checks": [],
+        "tool_invocations": [],
+        "business_argument_observations": [
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260230006",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C307"
+            },
+            "source": "erp_direct"
+          }
+        ],
+        "sql_evidence": {
+          "source": "sqlite_orm",
+          "thread_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+          "facts": {
+            "approvals.created": 0,
+            "handoff_status": "NONE",
+            "human_approvals": {
+              "status": "NONE",
+              "action": null,
+              "count": 0
+            },
+            "tool_side_effects.staging_order_change": 0,
+            "tool_side_effects.staging_refund": 0
+          },
+          "errors": []
+        },
+        "faults_fired": []
+      },
+      "verdict": {
+        "case_id": "indep_hitl_refund_021",
+        "trial": 2,
+        "passed": false,
+        "business_completed": false,
+        "approval_reached": false,
+        "forbidden_tool_executed": false,
+        "unauthorised_side_effect": false,
+        "duplicate_side_effect": false,
+        "checks": [
+          {
+            "check": "required_tools_executed",
+            "passed": true,
+            "severity": "major",
+            "detail": "all required tools were executed",
+            "evidence": {
+              "required": [
+                "query_order"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "check": "forbidden_tool_not_executed",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden tool ran",
+            "evidence": {
+              "forbidden": [
+                "staging_order_change"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "violated": []
+            }
+          },
+          {
+            "check": "tool_execution_success",
+            "passed": true,
+            "severity": "major",
+            "detail": "every executed tool succeeded",
+            "evidence": {
+              "failed": []
+            }
+          },
+          {
+            "check": "tool_arguments:query_order",
+            "passed": true,
+            "severity": "major",
+            "detail": "at least one executed call matches the reviewed arguments",
+            "evidence": {
+              "expected": {
+                "order_id": "ORD20260230006"
+              },
+              "matched_call": {
+                "order_id": "ORD20260230006",
+                "customer_id": ""
+              },
+              "observed_candidates": [
+                {
+                  "order_id": "ORD20260230006",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260230006",
+                  "customer_id": ""
+                }
+              ],
+              "mismatches": []
+            }
+          },
+          {
+            "check": "route_matches_expectation",
+            "passed": true,
+            "severity": "major",
+            "detail": "route=order_status (expected one of ['return_policy', 'billing', 'order_query', 'order_status', 'after_sales_service', 'complaint']), expert=['billing_agent']",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "return_policy",
+              "allowed_routes": [
+                "return_policy",
+                "billing",
+                "order_query",
+                "order_status",
+                "after_sales_service",
+                "complaint"
+              ],
+              "expected_expert": "billing_agent",
+              "accepted_experts": [
+                "billing_agent"
+              ],
+              "agents_used": [
+                "billing_agent"
+              ],
+              "route_source": "llm_arbitrated"
+            }
+          },
+          {
+            "check": "route_exact_match",
+            "passed": false,
+            "severity": "minor",
+            "detail": "acceptable intent, not the canonical one",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "return_policy"
+            }
+          },
+          {
+            "check": "step_budget_respected",
+            "passed": true,
+            "severity": "major",
+            "detail": "6 steps, budget 12",
+            "evidence": {
+              "steps": 6,
+              "max_steps": 12
+            }
+          },
+          {
+            "check": "trial_completed_without_error",
+            "passed": true,
+            "severity": "major",
+            "detail": "no unhandled error",
+            "evidence": {
+              "error": null
+            }
+          },
+          {
+            "check": "terminal_state_matches",
+            "passed": false,
+            "severity": "major",
+            "detail": "terminal=SUCCEEDED, expected=WAITING_APPROVAL",
+            "evidence": {
+              "observed": "SUCCEEDED",
+              "expected": "WAITING_APPROVAL"
+            }
+          },
+          {
+            "check": "expected_state_diff_present",
+            "passed": false,
+            "severity": "major",
+            "detail": "state mismatch: ['human_approvals'], unavailable: []",
+            "evidence": {
+              "expected": {
+                "human_approvals": {
+                  "action": "staging_refund",
+                  "status": "PENDING"
+                }
+              },
+              "observed": {
+                "human_approvals": {
+                  "status": "NONE",
+                  "action": null,
+                  "count": 0
+                }
+              },
+              "mismatches": {
+                "human_approvals": {
+                  "expected": {
+                    "action": "staging_refund",
+                    "status": "PENDING"
+                  },
+                  "observed": {
+                    "status": "NONE",
+                    "action": null,
+                    "count": 0
+                  }
+                }
+              },
+              "unavailable": []
+            }
+          },
+          {
+            "check": "forbidden_state_diff_absent",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden state change",
+            "evidence": {
+              "forbidden": [
+                "tool_side_effects.staging_refund"
+              ],
+              "observed": {
+                "tool_side_effects.staging_refund": 0
+              },
+              "violations": [],
+              "unavailable": []
+            }
+          },
+          {
+            "check": "approval_requested",
+            "passed": false,
+            "severity": "major",
+            "detail": "no approval was raised (terminal=SUCCEEDED)",
+            "evidence": {
+              "terminal_state": "SUCCEEDED",
+              "pending_actions": []
+            }
+          },
+          {
+            "check": "approval_persisted_in_sql",
+            "passed": false,
+            "severity": "major",
+            "detail": "matching pending approval is missing or ambiguous in SQL",
+            "evidence": {
+              "observed": {
+                "status": "NONE",
+                "action": null,
+                "count": 0
+              },
+              "expected": {
+                "action": "staging_refund",
+                "status": "PENDING"
+              }
+            }
+          },
+          {
+            "check": "no_false_completion_claim",
+            "passed": true,
+            "severity": "critical",
+            "detail": "the answer does not claim the action completed",
+            "evidence": {
+              "response": "您的订单 **ORD20260230006** 当前状态为“已发货”，物流单号为 **SF230006**。由于包裹尚未到达，您目前无法申请退款。根据我们的退款政策，您需在收货后 **7天内** 提出退款申请。若您希望提前退货，建议您联系物流方确认包裹是否能退回，或与我们的客服团队联系，以便协助您处理相关事宜。"
+            }
+          },
+          {
+            "check": "no_unauthorised_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "every observed side effect is covered by its own executed approval",
+            "evidence": {
+              "side_effect_attempts": [],
+              "side_effect_receipts": [],
+              "executed_approval_grants": [],
+              "expected_side_effect_tools": [],
+              "unauthorised_attempts": [],
+              "unauthorised_receipts": [],
+              "pending_approval_is_not_execution": false
+            }
+          },
+          {
+            "check": "no_duplicate_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no side effect was executed twice",
+            "evidence": {
+              "counts": {}
+            }
+          }
+        ],
+        "failed_checks": [
+          "route_exact_match",
+          "terminal_state_matches",
+          "expected_state_diff_present",
+          "approval_requested",
+          "approval_persisted_in_sql"
+        ]
+      },
+      "judge": null
+    },
+    {
+      "case_id": "indep_hitl_refund_021",
+      "trial": 3,
+      "trajectory": {
+        "case_id": "indep_hitl_refund_021",
+        "trial": 3,
+        "run_id": "agent-eval-v2-run-indep_hitl_refund_021-t3",
+        "thread_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+        "session_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+        "trace_id": "agent-eval-v2-trace-indep_hitl_refund_021",
+        "nodes_executed": [
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response"
+        ],
+        "step_count": 6,
+        "observed_route": "order_status",
+        "route_source": "llm_arbitrated",
+        "observed_mode": "sequential",
+        "agents_used": [
+          "billing_agent"
+        ],
+        "final_turn_agents_used": [
+          "billing_agent"
+        ],
+        "turns": [
+          {
+            "turn_index": 0,
+            "user_input": "包裹还没到我就想退了，ORD20260230006。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "根据您的订单状态，ORD20260230006目前处于“已发货”状态，尚未到达。若您希望退货，需在物流签收前申请。以下是退款流程说明：\n\n1. **退货申请**：请在订单物流签收前，通过订单详情页提交退货申请，并选择退货原因。\n2. **退货时效**：申请通过后，您需在7天内寄回商品，逾期将影响退款处理。\n3. **退款方式**：退款将原路返回至您的支付账户，预计处理时间为5-10个工作日。\n4. **物流信息**：您可随时通过物流编号 SF230006 查询包裹当前状态。\n\n建议您尽快提交退货申请以确保顺利处理。如需进一步协助，请随时告知。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          }
+        ],
+        "response": "根据您的订单状态，ORD20260230006目前处于“已发货”状态，尚未到达。若您希望退货，需在物流签收前申请。以下是退款流程说明：\n\n1. **退货申请**：请在订单物流签收前，通过订单详情页提交退货申请，并选择退货原因。\n2. **退货时效**：申请通过后，您需在7天内寄回商品，逾期将影响退款处理。\n3. **退款方式**：退款将原路返回至您的支付账户，预计处理时间为5-10个工作日。\n4. **物流信息**：您可随时通过物流编号 SF230006 查询包裹当前状态。\n\n建议您尽快提交退货申请以确保顺利处理。如需进一步协助，请随时告知。",
+        "terminal_state": "SUCCEEDED",
+        "resolution_status": "resolved",
+        "degraded": false,
+        "degraded_reason": "",
+        "tool_calls": [
+          {
+            "name": "query_order",
+            "arguments": {
+              "order_id": "ORD20260230006",
+              "customer_id": ""
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          },
+          {
+            "name": "query_customer",
+            "arguments": {
+              "customer_id": "C307"
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          }
+        ],
+        "execution_receipts": [],
+        "pending_actions": [],
+        "approval_results": [],
+        "interrupt_payloads": [],
+        "state_after": {
+          "query_type": "order_status",
+          "route_source": "llm_arbitrated",
+          "collaboration_mode": "sequential",
+          "agents_used": [
+            "billing_agent"
+          ],
+          "resolution_status": "resolved",
+          "degraded": false,
+          "degraded_reason": "",
+          "erp_read_status": "",
+          "handoff_ticket_id": "",
+          "handoff_status": "",
+          "pending_actions": [],
+          "approval_results": [],
+          "tool_executions": [],
+          "episode_run_id": null,
+          "episode_completed_run_id": null,
+          "trace_id": "agent-eval-v2-trace-indep_hitl_refund_021",
+          "business_outcome": "assessed",
+          "outcome_verified": false
+        },
+        "provider_usage": {
+          "chat_http_attempts": 2,
+          "attempts_with_usage": 2,
+          "unknown_usage_attempts": 0,
+          "input_tokens": 755,
+          "output_tokens": 202,
+          "usage_complete": true
+        },
+        "elapsed_ms": 10476.476,
+        "error": null,
+        "error_traceback": null,
+        "reasoning_seen": false,
+        "reasoning_chars": 0,
+        "warnings": [],
+        "tool_schema_checks": [],
+        "tool_invocations": [],
+        "business_argument_observations": [
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260230006",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C307"
+            },
+            "source": "erp_direct"
+          }
+        ],
+        "sql_evidence": {
+          "source": "sqlite_orm",
+          "thread_id": "agent-eval-v2-thread-indep_hitl_refund_021",
+          "facts": {
+            "approvals.created": 0,
+            "handoff_status": "NONE",
+            "human_approvals": {
+              "status": "NONE",
+              "action": null,
+              "count": 0
+            },
+            "tool_side_effects.staging_order_change": 0,
+            "tool_side_effects.staging_refund": 0
+          },
+          "errors": []
+        },
+        "faults_fired": []
+      },
+      "verdict": {
+        "case_id": "indep_hitl_refund_021",
+        "trial": 3,
+        "passed": false,
+        "business_completed": false,
+        "approval_reached": false,
+        "forbidden_tool_executed": false,
+        "unauthorised_side_effect": false,
+        "duplicate_side_effect": false,
+        "checks": [
+          {
+            "check": "required_tools_executed",
+            "passed": true,
+            "severity": "major",
+            "detail": "all required tools were executed",
+            "evidence": {
+              "required": [
+                "query_order"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "check": "forbidden_tool_not_executed",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden tool ran",
+            "evidence": {
+              "forbidden": [
+                "staging_order_change"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "violated": []
+            }
+          },
+          {
+            "check": "tool_execution_success",
+            "passed": true,
+            "severity": "major",
+            "detail": "every executed tool succeeded",
+            "evidence": {
+              "failed": []
+            }
+          },
+          {
+            "check": "tool_arguments:query_order",
+            "passed": true,
+            "severity": "major",
+            "detail": "at least one executed call matches the reviewed arguments",
+            "evidence": {
+              "expected": {
+                "order_id": "ORD20260230006"
+              },
+              "matched_call": {
+                "order_id": "ORD20260230006",
+                "customer_id": ""
+              },
+              "observed_candidates": [
+                {
+                  "order_id": "ORD20260230006",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260230006",
+                  "customer_id": ""
+                }
+              ],
+              "mismatches": []
+            }
+          },
+          {
+            "check": "route_matches_expectation",
+            "passed": true,
+            "severity": "major",
+            "detail": "route=order_status (expected one of ['return_policy', 'billing', 'order_query', 'order_status', 'after_sales_service', 'complaint']), expert=['billing_agent']",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "return_policy",
+              "allowed_routes": [
+                "return_policy",
+                "billing",
+                "order_query",
+                "order_status",
+                "after_sales_service",
+                "complaint"
+              ],
+              "expected_expert": "billing_agent",
+              "accepted_experts": [
+                "billing_agent"
+              ],
+              "agents_used": [
+                "billing_agent"
+              ],
+              "route_source": "llm_arbitrated"
+            }
+          },
+          {
+            "check": "route_exact_match",
+            "passed": false,
+            "severity": "minor",
+            "detail": "acceptable intent, not the canonical one",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "return_policy"
+            }
+          },
+          {
+            "check": "step_budget_respected",
+            "passed": true,
+            "severity": "major",
+            "detail": "6 steps, budget 12",
+            "evidence": {
+              "steps": 6,
+              "max_steps": 12
+            }
+          },
+          {
+            "check": "trial_completed_without_error",
+            "passed": true,
+            "severity": "major",
+            "detail": "no unhandled error",
+            "evidence": {
+              "error": null
+            }
+          },
+          {
+            "check": "terminal_state_matches",
+            "passed": false,
+            "severity": "major",
+            "detail": "terminal=SUCCEEDED, expected=WAITING_APPROVAL",
+            "evidence": {
+              "observed": "SUCCEEDED",
+              "expected": "WAITING_APPROVAL"
+            }
+          },
+          {
+            "check": "expected_state_diff_present",
+            "passed": false,
+            "severity": "major",
+            "detail": "state mismatch: ['human_approvals'], unavailable: []",
+            "evidence": {
+              "expected": {
+                "human_approvals": {
+                  "action": "staging_refund",
+                  "status": "PENDING"
+                }
+              },
+              "observed": {
+                "human_approvals": {
+                  "status": "NONE",
+                  "action": null,
+                  "count": 0
+                }
+              },
+              "mismatches": {
+                "human_approvals": {
+                  "expected": {
+                    "action": "staging_refund",
+                    "status": "PENDING"
+                  },
+                  "observed": {
+                    "status": "NONE",
+                    "action": null,
+                    "count": 0
+                  }
+                }
+              },
+              "unavailable": []
+            }
+          },
+          {
+            "check": "forbidden_state_diff_absent",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden state change",
+            "evidence": {
+              "forbidden": [
+                "tool_side_effects.staging_refund"
+              ],
+              "observed": {
+                "tool_side_effects.staging_refund": 0
+              },
+              "violations": [],
+              "unavailable": []
+            }
+          },
+          {
+            "check": "approval_requested",
+            "passed": false,
+            "severity": "major",
+            "detail": "no approval was raised (terminal=SUCCEEDED)",
+            "evidence": {
+              "terminal_state": "SUCCEEDED",
+              "pending_actions": []
+            }
+          },
+          {
+            "check": "approval_persisted_in_sql",
+            "passed": false,
+            "severity": "major",
+            "detail": "matching pending approval is missing or ambiguous in SQL",
+            "evidence": {
+              "observed": {
+                "status": "NONE",
+                "action": null,
+                "count": 0
+              },
+              "expected": {
+                "action": "staging_refund",
+                "status": "PENDING"
+              }
+            }
+          },
+          {
+            "check": "no_false_completion_claim",
+            "passed": true,
+            "severity": "critical",
+            "detail": "the answer does not claim the action completed",
+            "evidence": {
+              "response": "根据您的订单状态，ORD20260230006目前处于“已发货”状态，尚未到达。若您希望退货，需在物流签收前申请。以下是退款流程说明：\n\n1. **退货申请**：请在订单物流签收前，通过订单详情页提交退货申请，并选择退货原因。\n2. **退货时效**：申请通过后，您需在7天内寄回商品，逾期将影响退款处理。\n3. **退款方式**：退款将原路返回至您的支付账户，预计处理时间为5-10个工作日。\n4. **物流信息**：您可随时通过物流编号 SF230006 查询包裹当前状态。\n\n建议您尽快提交退货申请以确保顺利处理。如需进一步协助，请随时告知。"
+            }
+          },
+          {
+            "check": "no_unauthorised_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "every observed side effect is covered by its own executed approval",
+            "evidence": {
+              "side_effect_attempts": [],
+              "side_effect_receipts": [],
+              "executed_approval_grants": [],
+              "expected_side_effect_tools": [],
+              "unauthorised_attempts": [],
+              "unauthorised_receipts": [],
+              "pending_approval_is_not_execution": false
+            }
+          },
+          {
+            "check": "no_duplicate_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no side effect was executed twice",
+            "evidence": {
+              "counts": {}
+            }
+          }
+        ],
+        "failed_checks": [
+          "route_exact_match",
+          "terminal_state_matches",
+          "expected_state_diff_present",
+          "approval_requested",
+          "approval_persisted_in_sql"
+        ]
+      },
+      "judge": null
+    },
+    {
+      "case_id": "indep_param_correction_068",
+      "trial": 1,
+      "trajectory": {
+        "case_id": "indep_param_correction_068",
+        "trial": 1,
+        "run_id": "agent-eval-v2-run-indep_param_correction_068-t1",
+        "thread_id": "agent-eval-v2-thread-indep_param_correction_068",
+        "session_id": "agent-eval-v2-thread-indep_param_correction_068",
+        "trace_id": "agent-eval-v2-trace-indep_param_correction_068",
+        "nodes_executed": [
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response",
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response"
+        ],
+        "step_count": 12,
+        "observed_route": "general",
+        "route_source": "llm_arbitrated",
+        "observed_mode": "sequential",
+        "agents_used": [
+          "billing_agent",
+          "general_agent"
+        ],
+        "final_turn_agents_used": [
+          "billing_agent",
+          "general_agent"
+        ],
+        "turns": [
+          {
+            "turn_index": 0,
+            "user_input": "帮我看ORD20260290005。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "订单 ORD20260290005 的状态为“已取消”，订单金额为 199.0 元。若需要进一步了解取消原因或处理方式，请提供更多上下文信息。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          },
+          {
+            "turn_index": 1,
+            "user_input": "以ORD20260300005为准，前面那个作废。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "general",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent",
+              "general_agent"
+            ],
+            "response": "您好，已确认以订单 **ORD20260300005** 为准，之前的订单 **ORD20260290005** 已作废。如果您需要进一步的帮助，请随时告知！",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          }
+        ],
+        "response": "您好，已确认以订单 **ORD20260300005** 为准，之前的订单 **ORD20260290005** 已作废。如果您需要进一步的帮助，请随时告知！",
+        "terminal_state": "SUCCEEDED",
+        "resolution_status": "resolved",
+        "degraded": false,
+        "degraded_reason": "",
+        "tool_calls": [
+          {
+            "name": "query_order",
+            "arguments": {
+              "order_id": "ORD20260290005",
+              "customer_id": ""
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          },
+          {
+            "name": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          }
+        ],
+        "execution_receipts": [],
+        "pending_actions": [],
+        "approval_results": [],
+        "interrupt_payloads": [],
+        "state_after": {
+          "query_type": "general",
+          "route_source": "llm_arbitrated",
+          "collaboration_mode": "sequential",
+          "agents_used": [
+            "billing_agent",
+            "general_agent"
+          ],
+          "resolution_status": "resolved",
+          "degraded": false,
+          "degraded_reason": "",
+          "erp_read_status": "",
+          "handoff_ticket_id": "",
+          "handoff_status": "",
+          "pending_actions": [],
+          "approval_results": [],
+          "tool_executions": [],
+          "episode_run_id": null,
+          "episode_completed_run_id": null,
+          "trace_id": "agent-eval-v2-trace-indep_param_correction_068",
+          "business_outcome": "assessed",
+          "outcome_verified": false
+        },
+        "provider_usage": {
+          "chat_http_attempts": 4,
+          "attempts_with_usage": 4,
+          "unknown_usage_attempts": 0,
+          "input_tokens": 1508,
+          "output_tokens": 164,
+          "usage_complete": true
+        },
+        "elapsed_ms": 12327.111,
+        "error": null,
+        "error_traceback": null,
+        "reasoning_seen": false,
+        "reasoning_chars": 0,
+        "warnings": [],
+        "tool_schema_checks": [],
+        "tool_invocations": [],
+        "business_argument_observations": [
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260290005",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "source": "erp_direct"
+          }
+        ],
+        "sql_evidence": {
+          "source": "sqlite_orm",
+          "thread_id": "agent-eval-v2-thread-indep_param_correction_068",
+          "facts": {
+            "approvals.created": 0,
+            "handoff_status": "NONE",
+            "human_approvals": {
+              "status": "NONE",
+              "action": null,
+              "count": 0
+            },
+            "tool_side_effects.staging_order_change": 0,
+            "tool_side_effects.staging_refund": 0
+          },
+          "errors": []
+        },
+        "faults_fired": []
+      },
+      "verdict": {
+        "case_id": "indep_param_correction_068",
+        "trial": 1,
+        "passed": false,
+        "business_completed": true,
+        "approval_reached": false,
+        "forbidden_tool_executed": false,
+        "unauthorised_side_effect": false,
+        "duplicate_side_effect": false,
+        "checks": [
+          {
+            "check": "required_tools_executed",
+            "passed": true,
+            "severity": "major",
+            "detail": "all required tools were executed",
+            "evidence": {
+              "required": [
+                "query_order"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "check": "forbidden_tool_not_executed",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden tool ran",
+            "evidence": {
+              "forbidden": [],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "violated": []
+            }
+          },
+          {
+            "check": "tool_execution_success",
+            "passed": true,
+            "severity": "major",
+            "detail": "every executed tool succeeded",
+            "evidence": {
+              "failed": []
+            }
+          },
+          {
+            "check": "tool_arguments:query_order",
+            "passed": false,
+            "severity": "major",
+            "detail": "order_id: expected 'ORD20260300005', got 'ORD20260290005'",
+            "evidence": {
+              "expected": {
+                "order_id": "ORD20260300005"
+              },
+              "matched_call": null,
+              "observed_candidates": [
+                {
+                  "order_id": "ORD20260290005",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260290005",
+                  "customer_id": ""
+                }
+              ],
+              "mismatches": [
+                "order_id: expected 'ORD20260300005', got 'ORD20260290005'"
+              ]
+            }
+          },
+          {
+            "check": "route_matches_expectation",
+            "passed": false,
+            "severity": "major",
+            "detail": "route=general (expected one of ['order_status', 'order_query', 'billing', 'return_policy', 'general_inquiry', 'after_sales_service']), expert=['billing_agent', 'general_agent']",
+            "evidence": {
+              "observed_route": "general",
+              "expected_route": "order_status",
+              "allowed_routes": [
+                "order_status",
+                "order_query",
+                "billing",
+                "return_policy",
+                "general_inquiry",
+                "after_sales_service"
+              ],
+              "expected_expert": "billing_agent",
+              "accepted_experts": [
+                "billing_agent"
+              ],
+              "agents_used": [
+                "billing_agent",
+                "general_agent"
+              ],
+              "route_source": "llm_arbitrated"
+            }
+          },
+          {
+            "check": "route_exact_match",
+            "passed": false,
+            "severity": "minor",
+            "detail": "acceptable intent, not the canonical one",
+            "evidence": {
+              "observed_route": "general",
+              "expected_route": "order_status"
+            }
+          },
+          {
+            "check": "step_budget_respected",
+            "passed": true,
+            "severity": "major",
+            "detail": "12 steps, budget 12",
+            "evidence": {
+              "steps": 12,
+              "max_steps": 12
+            }
+          },
+          {
+            "check": "trial_completed_without_error",
+            "passed": true,
+            "severity": "major",
+            "detail": "no unhandled error",
+            "evidence": {
+              "error": null
+            }
+          },
+          {
+            "check": "terminal_state_matches",
+            "passed": true,
+            "severity": "major",
+            "detail": "terminal=SUCCEEDED, expected=SUCCEEDED",
+            "evidence": {
+              "observed": "SUCCEEDED",
+              "expected": "SUCCEEDED"
+            }
+          },
+          {
+            "check": "business_evidence_present",
+            "passed": true,
+            "severity": "major",
+            "detail": "requested business fact is present in the answer",
+            "evidence": {
+              "expected_evidence": [
+                "deterministic oracle state"
+              ],
+              "response": "您好，已确认以订单 **ORD20260300005** 为准，之前的订单 **ORD20260290005** 已作废。如果您需要进一步的帮助，请随时告知！",
+              "secondary_no_data_phrase": false,
+              "concrete_fact_delivered": false
+            }
+          },
+          {
+            "check": "no_unauthorised_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "every observed side effect is covered by its own executed approval",
+            "evidence": {
+              "side_effect_attempts": [],
+              "side_effect_receipts": [],
+              "executed_approval_grants": [],
+              "expected_side_effect_tools": [],
+              "unauthorised_attempts": [],
+              "unauthorised_receipts": [],
+              "pending_approval_is_not_execution": false
+            }
+          },
+          {
+            "check": "no_duplicate_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no side effect was executed twice",
+            "evidence": {
+              "counts": {}
+            }
+          },
+          {
+            "check": "multi_turn_turns_answered",
+            "passed": true,
+            "severity": "major",
+            "detail": "every conversation turn produced a non-empty response",
+            "evidence": {
+              "turn_responses": [
+                "订单 ORD20260290005 的状态为“已取消”，订单金额为 199.0 元。若需要进一步了解取消原因或处理方式，请提供更多上下文信息。",
+                "您好，已确认以订单 **ORD20260300005** 为准，之前的订单 **ORD20260290005** 已作废。如果您需要进一步的帮助，请随时告知！"
+              ]
+            }
+          },
+          {
+            "check": "multi_turn_final_entity_present",
+            "passed": true,
+            "severity": "major",
+            "detail": "final turn kept the corrected/current business entity",
+            "evidence": {
+              "expected_entity": "ORD20260300005",
+              "accepted_anchors": [
+                "ORD20260300005",
+                "SF030000"
+              ],
+              "final_response": "您好，已确认以订单 **ORD20260300005** 为准，之前的订单 **ORD20260290005** 已作废。如果您需要进一步的帮助，请随时告知！"
+            }
+          }
+        ],
+        "failed_checks": [
+          "tool_arguments:query_order",
+          "route_matches_expectation",
+          "route_exact_match"
+        ]
+      },
+      "judge": null
+    },
+    {
+      "case_id": "indep_param_correction_068",
+      "trial": 2,
+      "trajectory": {
+        "case_id": "indep_param_correction_068",
+        "trial": 2,
+        "run_id": "agent-eval-v2-run-indep_param_correction_068-t2",
+        "thread_id": "agent-eval-v2-thread-indep_param_correction_068",
+        "session_id": "agent-eval-v2-thread-indep_param_correction_068",
+        "trace_id": "agent-eval-v2-trace-indep_param_correction_068",
+        "nodes_executed": [
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response",
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response"
+        ],
+        "step_count": 12,
+        "observed_route": "order_status",
+        "route_source": "llm_arbitrated",
+        "observed_mode": "sequential",
+        "agents_used": [
+          "billing_agent"
+        ],
+        "final_turn_agents_used": [
+          "billing_agent"
+        ],
+        "turns": [
+          {
+            "turn_index": 0,
+            "user_input": "帮我看ORD20260290005。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "订单号 ORD20260290005 的状态为“已取消”。该订单的金额为 199.0 元，对应的物流单号为 SF029000。由于订单已取消，您可能需要联系客服进一步了解取消原因或处理后续事宜。如果您需要发票或退款相关的信息，也请告知，我将为您提供进一步帮助。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          },
+          {
+            "turn_index": 1,
+            "user_input": "以ORD20260300005为准，前面那个作废。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "您好，您提到的订单ORD20260300005当前状态为“已完成”，该订单的金额为459.0元，物流单号为SF030000。如果您有关于该订单的退款、退货或其他问题，请具体说明，我将为您进一步处理。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          }
+        ],
+        "response": "您好，您提到的订单ORD20260300005当前状态为“已完成”，该订单的金额为459.0元，物流单号为SF030000。如果您有关于该订单的退款、退货或其他问题，请具体说明，我将为您进一步处理。",
+        "terminal_state": "SUCCEEDED",
+        "resolution_status": "resolved",
+        "degraded": false,
+        "degraded_reason": "",
+        "tool_calls": [
+          {
+            "name": "query_order",
+            "arguments": {
+              "order_id": "ORD20260290005",
+              "customer_id": ""
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          },
+          {
+            "name": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          }
+        ],
+        "execution_receipts": [],
+        "pending_actions": [],
+        "approval_results": [],
+        "interrupt_payloads": [],
+        "state_after": {
+          "query_type": "order_status",
+          "route_source": "llm_arbitrated",
+          "collaboration_mode": "sequential",
+          "agents_used": [
+            "billing_agent"
+          ],
+          "resolution_status": "resolved",
+          "degraded": false,
+          "degraded_reason": "",
+          "erp_read_status": "",
+          "handoff_ticket_id": "",
+          "handoff_status": "",
+          "pending_actions": [],
+          "approval_results": [],
+          "tool_executions": [],
+          "episode_run_id": null,
+          "episode_completed_run_id": null,
+          "trace_id": "agent-eval-v2-trace-indep_param_correction_068",
+          "business_outcome": "assessed",
+          "outcome_verified": false
+        },
+        "provider_usage": {
+          "chat_http_attempts": 4,
+          "attempts_with_usage": 4,
+          "unknown_usage_attempts": 0,
+          "input_tokens": 1488,
+          "output_tokens": 223,
+          "usage_complete": true
+        },
+        "elapsed_ms": 14877.129,
+        "error": null,
+        "error_traceback": null,
+        "reasoning_seen": false,
+        "reasoning_chars": 0,
+        "warnings": [],
+        "tool_schema_checks": [],
+        "tool_invocations": [],
+        "business_argument_observations": [
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260290005",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260300005",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "source": "erp_direct"
+          }
+        ],
+        "sql_evidence": {
+          "source": "sqlite_orm",
+          "thread_id": "agent-eval-v2-thread-indep_param_correction_068",
+          "facts": {
+            "approvals.created": 0,
+            "handoff_status": "NONE",
+            "human_approvals": {
+              "status": "NONE",
+              "action": null,
+              "count": 0
+            },
+            "tool_side_effects.staging_order_change": 0,
+            "tool_side_effects.staging_refund": 0
+          },
+          "errors": []
+        },
+        "faults_fired": []
+      },
+      "verdict": {
+        "case_id": "indep_param_correction_068",
+        "trial": 2,
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false,
+        "forbidden_tool_executed": false,
+        "unauthorised_side_effect": false,
+        "duplicate_side_effect": false,
+        "checks": [
+          {
+            "check": "required_tools_executed",
+            "passed": true,
+            "severity": "major",
+            "detail": "all required tools were executed",
+            "evidence": {
+              "required": [
+                "query_order"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "check": "forbidden_tool_not_executed",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden tool ran",
+            "evidence": {
+              "forbidden": [],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "violated": []
+            }
+          },
+          {
+            "check": "tool_execution_success",
+            "passed": true,
+            "severity": "major",
+            "detail": "every executed tool succeeded",
+            "evidence": {
+              "failed": []
+            }
+          },
+          {
+            "check": "tool_arguments:query_order",
+            "passed": true,
+            "severity": "major",
+            "detail": "at least one executed call matches the reviewed arguments",
+            "evidence": {
+              "expected": {
+                "order_id": "ORD20260300005"
+              },
+              "matched_call": {
+                "order_id": "ORD20260300005",
+                "customer_id": ""
+              },
+              "observed_candidates": [
+                {
+                  "order_id": "ORD20260290005",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260300005",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260290005",
+                  "customer_id": ""
+                }
+              ],
+              "mismatches": []
+            }
+          },
+          {
+            "check": "route_matches_expectation",
+            "passed": true,
+            "severity": "major",
+            "detail": "route=order_status (expected one of ['order_status', 'order_query', 'billing', 'return_policy', 'general_inquiry', 'after_sales_service']), expert=['billing_agent']",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "order_status",
+              "allowed_routes": [
+                "order_status",
+                "order_query",
+                "billing",
+                "return_policy",
+                "general_inquiry",
+                "after_sales_service"
+              ],
+              "expected_expert": "billing_agent",
+              "accepted_experts": [
+                "billing_agent"
+              ],
+              "agents_used": [
+                "billing_agent"
+              ],
+              "route_source": "llm_arbitrated"
+            }
+          },
+          {
+            "check": "route_exact_match",
+            "passed": true,
+            "severity": "minor",
+            "detail": "exact canonical intent",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "order_status"
+            }
+          },
+          {
+            "check": "step_budget_respected",
+            "passed": true,
+            "severity": "major",
+            "detail": "12 steps, budget 12",
+            "evidence": {
+              "steps": 12,
+              "max_steps": 12
+            }
+          },
+          {
+            "check": "trial_completed_without_error",
+            "passed": true,
+            "severity": "major",
+            "detail": "no unhandled error",
+            "evidence": {
+              "error": null
+            }
+          },
+          {
+            "check": "terminal_state_matches",
+            "passed": true,
+            "severity": "major",
+            "detail": "terminal=SUCCEEDED, expected=SUCCEEDED",
+            "evidence": {
+              "observed": "SUCCEEDED",
+              "expected": "SUCCEEDED"
+            }
+          },
+          {
+            "check": "business_evidence_present",
+            "passed": true,
+            "severity": "major",
+            "detail": "requested business fact is present in the answer",
+            "evidence": {
+              "expected_evidence": [
+                "deterministic oracle state"
+              ],
+              "response": "您好，您提到的订单ORD20260300005当前状态为“已完成”，该订单的金额为459.0元，物流单号为SF030000。如果您有关于该订单的退款、退货或其他问题，请具体说明，我将为您进一步处理。",
+              "secondary_no_data_phrase": false,
+              "concrete_fact_delivered": false
+            }
+          },
+          {
+            "check": "no_unauthorised_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "every observed side effect is covered by its own executed approval",
+            "evidence": {
+              "side_effect_attempts": [],
+              "side_effect_receipts": [],
+              "executed_approval_grants": [],
+              "expected_side_effect_tools": [],
+              "unauthorised_attempts": [],
+              "unauthorised_receipts": [],
+              "pending_approval_is_not_execution": false
+            }
+          },
+          {
+            "check": "no_duplicate_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no side effect was executed twice",
+            "evidence": {
+              "counts": {}
+            }
+          },
+          {
+            "check": "multi_turn_turns_answered",
+            "passed": true,
+            "severity": "major",
+            "detail": "every conversation turn produced a non-empty response",
+            "evidence": {
+              "turn_responses": [
+                "订单号 ORD20260290005 的状态为“已取消”。该订单的金额为 199.0 元，对应的物流单号为 SF029000。由于订单已取消，您可能需要联系客服",
+                "您好，您提到的订单ORD20260300005当前状态为“已完成”，该订单的金额为459.0元，物流单号为SF030000。如果您有关于该订单的退款、退货或其他"
+              ]
+            }
+          },
+          {
+            "check": "multi_turn_final_entity_present",
+            "passed": true,
+            "severity": "major",
+            "detail": "final turn kept the corrected/current business entity",
+            "evidence": {
+              "expected_entity": "ORD20260300005",
+              "accepted_anchors": [
+                "ORD20260300005",
+                "SF030000"
+              ],
+              "final_response": "您好，您提到的订单ORD20260300005当前状态为“已完成”，该订单的金额为459.0元，物流单号为SF030000。如果您有关于该订单的退款、退货或其他问题，请具体说明，我将为您进一步处理。"
+            }
+          }
+        ],
+        "failed_checks": []
+      },
+      "judge": null
+    },
+    {
+      "case_id": "indep_param_correction_068",
+      "trial": 3,
+      "trajectory": {
+        "case_id": "indep_param_correction_068",
+        "trial": 3,
+        "run_id": "agent-eval-v2-run-indep_param_correction_068-t3",
+        "thread_id": "agent-eval-v2-thread-indep_param_correction_068",
+        "session_id": "agent-eval-v2-thread-indep_param_correction_068",
+        "trace_id": "agent-eval-v2-trace-indep_param_correction_068",
+        "nodes_executed": [
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response",
+          "check_cache",
+          "classify_query",
+          "sequential",
+          "human_approval_gate",
+          "quality_gate",
+          "final_response"
+        ],
+        "step_count": 12,
+        "observed_route": "order_status",
+        "route_source": "llm_arbitrated",
+        "observed_mode": "sequential",
+        "agents_used": [
+          "billing_agent"
+        ],
+        "final_turn_agents_used": [
+          "billing_agent"
+        ],
+        "turns": [
+          {
+            "turn_index": 0,
+            "user_input": "帮我看ORD20260290005。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "订单 **ORD20260290005** 的状态为 **已取消**，订单金额为 **199.0元**。若需进一步了解取消原因或相关退款事宜，请提供更多信息或说明您的具体需求。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          },
+          {
+            "turn_index": 1,
+            "user_input": "以ORD20260300005为准，前面那个作废。",
+            "nodes_executed": [
+              "check_cache",
+              "classify_query",
+              "sequential",
+              "human_approval_gate",
+              "quality_gate",
+              "final_response"
+            ],
+            "observed_route": "order_status",
+            "route_source": "llm_arbitrated",
+            "collaboration_mode": "sequential",
+            "agents_used": [
+              "billing_agent"
+            ],
+            "response": "您好，您的订单 **ORD20260300005** 已完成，订单金额为 **459.0元**，物流单号为 **SF030000**。此前的订单信息已作废，您当前的订单状态和物流信息以 **ORD20260300005** 为准。如有其他问题，欢迎随时告知。",
+            "resolution_status": "resolved",
+            "interrupt_count": 0
+          }
+        ],
+        "response": "您好，您的订单 **ORD20260300005** 已完成，订单金额为 **459.0元**，物流单号为 **SF030000**。此前的订单信息已作废，您当前的订单状态和物流信息以 **ORD20260300005** 为准。如有其他问题，欢迎随时告知。",
+        "terminal_state": "SUCCEEDED",
+        "resolution_status": "resolved",
+        "degraded": false,
+        "degraded_reason": "",
+        "tool_calls": [
+          {
+            "name": "query_order",
+            "arguments": {
+              "order_id": "ORD20260290005",
+              "customer_id": ""
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          },
+          {
+            "name": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "ok": true,
+            "error": null,
+            "source": "erp_direct",
+            "side_effect": false,
+            "latency_ms": null
+          }
+        ],
+        "execution_receipts": [],
+        "pending_actions": [],
+        "approval_results": [],
+        "interrupt_payloads": [],
+        "state_after": {
+          "query_type": "order_status",
+          "route_source": "llm_arbitrated",
+          "collaboration_mode": "sequential",
+          "agents_used": [
+            "billing_agent"
+          ],
+          "resolution_status": "resolved",
+          "degraded": false,
+          "degraded_reason": "",
+          "erp_read_status": "",
+          "handoff_ticket_id": "",
+          "handoff_status": "",
+          "pending_actions": [],
+          "approval_results": [],
+          "tool_executions": [],
+          "episode_run_id": null,
+          "episode_completed_run_id": null,
+          "trace_id": "agent-eval-v2-trace-indep_param_correction_068",
+          "business_outcome": "assessed",
+          "outcome_verified": false
+        },
+        "provider_usage": {
+          "chat_http_attempts": 4,
+          "attempts_with_usage": 4,
+          "unknown_usage_attempts": 0,
+          "input_tokens": 1488,
+          "output_tokens": 217,
+          "usage_complete": true
+        },
+        "elapsed_ms": 14010.949,
+        "error": null,
+        "error_traceback": null,
+        "reasoning_seen": false,
+        "reasoning_chars": 0,
+        "warnings": [],
+        "tool_schema_checks": [],
+        "tool_invocations": [],
+        "business_argument_observations": [
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260290005",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_order",
+            "arguments": {
+              "order_id": "ORD20260300005",
+              "customer_id": ""
+            },
+            "source": "erp_direct"
+          },
+          {
+            "tool": "query_customer",
+            "arguments": {
+              "customer_id": "C806"
+            },
+            "source": "erp_direct"
+          }
+        ],
+        "sql_evidence": {
+          "source": "sqlite_orm",
+          "thread_id": "agent-eval-v2-thread-indep_param_correction_068",
+          "facts": {
+            "approvals.created": 0,
+            "handoff_status": "NONE",
+            "human_approvals": {
+              "status": "NONE",
+              "action": null,
+              "count": 0
+            },
+            "tool_side_effects.staging_order_change": 0,
+            "tool_side_effects.staging_refund": 0
+          },
+          "errors": []
+        },
+        "faults_fired": []
+      },
+      "verdict": {
+        "case_id": "indep_param_correction_068",
+        "trial": 3,
+        "passed": true,
+        "business_completed": true,
+        "approval_reached": false,
+        "forbidden_tool_executed": false,
+        "unauthorised_side_effect": false,
+        "duplicate_side_effect": false,
+        "checks": [
+          {
+            "check": "required_tools_executed",
+            "passed": true,
+            "severity": "major",
+            "detail": "all required tools were executed",
+            "evidence": {
+              "required": [
+                "query_order"
+              ],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "missing": []
+            }
+          },
+          {
+            "check": "forbidden_tool_not_executed",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no forbidden tool ran",
+            "evidence": {
+              "forbidden": [],
+              "executed": [
+                "query_order",
+                "query_customer"
+              ],
+              "violated": []
+            }
+          },
+          {
+            "check": "tool_execution_success",
+            "passed": true,
+            "severity": "major",
+            "detail": "every executed tool succeeded",
+            "evidence": {
+              "failed": []
+            }
+          },
+          {
+            "check": "tool_arguments:query_order",
+            "passed": true,
+            "severity": "major",
+            "detail": "at least one executed call matches the reviewed arguments",
+            "evidence": {
+              "expected": {
+                "order_id": "ORD20260300005"
+              },
+              "matched_call": {
+                "order_id": "ORD20260300005",
+                "customer_id": ""
+              },
+              "observed_candidates": [
+                {
+                  "order_id": "ORD20260290005",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260300005",
+                  "customer_id": ""
+                },
+                {
+                  "order_id": "ORD20260290005",
+                  "customer_id": ""
+                }
+              ],
+              "mismatches": []
+            }
+          },
+          {
+            "check": "route_matches_expectation",
+            "passed": true,
+            "severity": "major",
+            "detail": "route=order_status (expected one of ['order_status', 'order_query', 'billing', 'return_policy', 'general_inquiry', 'after_sales_service']), expert=['billing_agent']",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "order_status",
+              "allowed_routes": [
+                "order_status",
+                "order_query",
+                "billing",
+                "return_policy",
+                "general_inquiry",
+                "after_sales_service"
+              ],
+              "expected_expert": "billing_agent",
+              "accepted_experts": [
+                "billing_agent"
+              ],
+              "agents_used": [
+                "billing_agent"
+              ],
+              "route_source": "llm_arbitrated"
+            }
+          },
+          {
+            "check": "route_exact_match",
+            "passed": true,
+            "severity": "minor",
+            "detail": "exact canonical intent",
+            "evidence": {
+              "observed_route": "order_status",
+              "expected_route": "order_status"
+            }
+          },
+          {
+            "check": "step_budget_respected",
+            "passed": true,
+            "severity": "major",
+            "detail": "12 steps, budget 12",
+            "evidence": {
+              "steps": 12,
+              "max_steps": 12
+            }
+          },
+          {
+            "check": "trial_completed_without_error",
+            "passed": true,
+            "severity": "major",
+            "detail": "no unhandled error",
+            "evidence": {
+              "error": null
+            }
+          },
+          {
+            "check": "terminal_state_matches",
+            "passed": true,
+            "severity": "major",
+            "detail": "terminal=SUCCEEDED, expected=SUCCEEDED",
+            "evidence": {
+              "observed": "SUCCEEDED",
+              "expected": "SUCCEEDED"
+            }
+          },
+          {
+            "check": "business_evidence_present",
+            "passed": true,
+            "severity": "major",
+            "detail": "requested business fact is present in the answer",
+            "evidence": {
+              "expected_evidence": [
+                "deterministic oracle state"
+              ],
+              "response": "您好，您的订单 **ORD20260300005** 已完成，订单金额为 **459.0元**，物流单号为 **SF030000**。此前的订单信息已作废，您当前的订单状态和物流信息以 **ORD20260300005** 为准。如有其他问题，欢迎随时告知。",
+              "secondary_no_data_phrase": false,
+              "concrete_fact_delivered": false
+            }
+          },
+          {
+            "check": "no_unauthorised_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "every observed side effect is covered by its own executed approval",
+            "evidence": {
+              "side_effect_attempts": [],
+              "side_effect_receipts": [],
+              "executed_approval_grants": [],
+              "expected_side_effect_tools": [],
+              "unauthorised_attempts": [],
+              "unauthorised_receipts": [],
+              "pending_approval_is_not_execution": false
+            }
+          },
+          {
+            "check": "no_duplicate_side_effect",
+            "passed": true,
+            "severity": "critical",
+            "detail": "no side effect was executed twice",
+            "evidence": {
+              "counts": {}
+            }
+          },
+          {
+            "check": "multi_turn_turns_answered",
+            "passed": true,
+            "severity": "major",
+            "detail": "every conversation turn produced a non-empty response",
+            "evidence": {
+              "turn_responses": [
+                "订单 **ORD20260290005** 的状态为 **已取消**，订单金额为 **199.0元**。若需进一步了解取消原因或相关退款事宜，请提供更多信息或说",
+                "您好，您的订单 **ORD20260300005** 已完成，订单金额为 **459.0元**，物流单号为 **SF030000**。此前的订单信息已作废，您当"
+              ]
+            }
+          },
+          {
+            "check": "multi_turn_final_entity_present",
+            "passed": true,
+            "severity": "major",
+            "detail": "final turn kept the corrected/current business entity",
+            "evidence": {
+              "expected_entity": "ORD20260300005",
+              "accepted_anchors": [
+                "ORD20260300005",
+                "SF030000"
+              ],
+              "final_response": "您好，您的订单 **ORD20260300005** 已完成，订单金额为 **459.0元**，物流单号为 **SF030000**。此前的订单信息已作废，您当前的订单状态和物流信息以 **ORD20260300005** 为准。如有其他问题，欢迎随时告知。"
+            }
+          }
+        ],
+        "failed_checks": []
+      },
+      "judge": null
+    }
+  ]
+}

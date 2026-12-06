@@ -1,0 +1,156 @@
+{
+  "schema_version": "multi-agent-baseline/v1",
+  "generated_at": "2026-12-06T19:54:54Z",
+  "model": "Qwen/Qwen3-8B",
+  "provider": "siliconflow",
+  "environment": "REAL_API_SYNTHETIC_ENV / fixture ERP / local host",
+  "scope": "minimal test-level fair baseline; production orchestration unchanged",
+  "note": "MiniMax was unavailable (402 insufficient balance); Qwen3-8B used instead",
+  "cases": [
+    "indep_cross_domain_069",
+    "indep_cross_domain_074"
+  ],
+  "aggregate": {
+    "single": {
+      "cases": 2,
+      "passed": 0,
+      "business_completed": 0,
+      "mean_agents_used": 1.0,
+      "total_input_tokens": 6244,
+      "total_output_tokens": 73,
+      "mean_input_tokens": 3122.0,
+      "mean_latency_ms": 35181.6
+    },
+    "multi": {
+      "cases": 2,
+      "passed": 1,
+      "business_completed": 1,
+      "mean_agents_used": 3.0,
+      "total_input_tokens": 0,
+      "total_output_tokens": 0,
+      "mean_input_tokens": 0.0,
+      "mean_latency_ms": 54592.6
+    }
+  },
+  "rows": [
+    {
+      "mode": "single",
+      "case_id": "indep_cross_domain_069",
+      "passed": false,
+      "business_completed": false,
+      "failed_checks": [
+        "required_tools_executed",
+        "route_matches_expectation"
+      ],
+      "agents_used": [
+        "react_agent"
+      ],
+      "agent_count": 1,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 62325.4,
+      "terminal_state": "SUCCEEDED",
+      "response_chars": 34,
+      "response_excerpt": "抱歉，处理您的复杂问题时遇到困难。建议您提供更多细节或联系人工客服。",
+      "provider_usage": {
+        "chat_http_attempts": 4,
+        "attempts_with_usage": 0,
+        "unknown_usage_attempts": 4,
+        "input_tokens": null,
+        "output_tokens": null,
+        "usage_complete": false
+      },
+      "error": null
+    },
+    {
+      "mode": "single",
+      "case_id": "indep_cross_domain_074",
+      "passed": false,
+      "business_completed": false,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "agents_used": [
+        "react_agent"
+      ],
+      "agent_count": 1,
+      "input_tokens": 6244,
+      "output_tokens": 73,
+      "elapsed_ms": 8037.7,
+      "terminal_state": "SUCCEEDED",
+      "response_chars": 34,
+      "response_excerpt": "抱歉，处理您的复杂问题时遇到困难。建议您提供更多细节或联系人工客服。",
+      "provider_usage": {
+        "chat_http_attempts": 3,
+        "attempts_with_usage": 3,
+        "unknown_usage_attempts": 0,
+        "input_tokens": 6244,
+        "output_tokens": 73,
+        "usage_complete": true
+      },
+      "error": null
+    },
+    {
+      "mode": "multi",
+      "case_id": "indep_cross_domain_069",
+      "passed": false,
+      "business_completed": false,
+      "failed_checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "agents_used": [
+        "general_agent",
+        "product_agent",
+        "billing_agent"
+      ],
+      "agent_count": 3,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 66719.7,
+      "terminal_state": "SUCCEEDED",
+      "response_chars": 512,
+      "response_excerpt": "【product_agent】关于订单 **ORD20260310000** 扣运费的问题，可能是由于以下原因：\n\n1. **地址变更**：收货地址与下单时的地址不一致，系统可能重新计算运费。\n2. **商品调整**：订单中商品数量或规格发生变更，导致运费变动。\n3. **异常订单**：系统检测到订单存在异常（如多次修改、退款等），可能临时扣除运费作为保证金。\n\n如需进一步核实，建议查看订单详情页或联系客服确认具体原因。\n\n关于面膜是否适合敏感肌：\n\n- 请提供面膜的具体名称或成分，以便更准确判断其是否适合敏感肌。\n- 如果是基础保湿型面膜，通常对敏感肌较为友好，但仍建议先在耳后或手腕处做皮肤",
+      "provider_usage": {
+        "chat_http_attempts": 6,
+        "attempts_with_usage": 2,
+        "unknown_usage_attempts": 4,
+        "input_tokens": null,
+        "output_tokens": null,
+        "usage_complete": false
+      },
+      "error": null
+    },
+    {
+      "mode": "multi",
+      "case_id": "indep_cross_domain_074",
+      "passed": true,
+      "business_completed": true,
+      "failed_checks": [
+        "route_exact_match"
+      ],
+      "agents_used": [
+        "general_agent",
+        "product_agent",
+        "billing_agent"
+      ],
+      "agent_count": 3,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "elapsed_ms": 42465.4,
+      "terminal_state": "SUCCEEDED",
+      "response_chars": 128,
+      "response_excerpt": "订单 **ORD20260310005** 的实付金额为 **595.0元**。关于面膜的使用频率，一般建议 **一周敷2-3次**，具体可根据产品说明和皮肤状况调整。如果您有特定产品或肤质需求，也可以告诉我，我会为您提供更详细的建议。是否需要进一步帮助？",
+      "provider_usage": {
+        "chat_http_attempts": 6,
+        "attempts_with_usage": 3,
+        "unknown_usage_attempts": 3,
+        "input_tokens": null,
+        "output_tokens": null,
+        "usage_complete": false
+      },
+      "error": null
+    }
+  ]
+}

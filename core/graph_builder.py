@@ -397,6 +397,19 @@ def build_graph(container: ServiceContainer, checkpointer=None):
         # 也没审批」，是最危险的失败模式。
         pending = result.get("pending_actions") or []
         state["pending_actions"] = list(pending)
+        # Guard must run *before* the approval gate: ``interrupt()`` does not
+        # commit the gate node's mutations, so a fake approval id or false
+        # completion claim written by the agent would otherwise survive the
+        # interrupt path and reach the customer.
+        if state.get("response"):
+            try:
+                from agents.response_agent import _guard_unverified_business_claims
+
+                state["response"] = _guard_unverified_business_claims(
+                    state, str(state["response"])
+                )
+            except Exception:
+                logger.warning("[%s] 响应声明守卫失败", mode_name, exc_info=True)
         if pending:
             logger.info("[%s] %d 个高风险动作待人工审批", mode_name, len(state["pending_actions"]))
         logger.info(f"[{mode_name}] agents={state['agents_used']} {_format_duration(elapsed)}")
@@ -418,7 +431,22 @@ def build_graph(container: ServiceContainer, checkpointer=None):
         无 ``pending_actions`` 时直接返回 —— 这是绝大多数请求的路径，因此这里是
         纯 no-op，**不得**为普通问答引入任何审批开销或 interrupt 行为。
         """
-        from core.hitl.gate import run_approval_gate
+        from core.hitl.gate import collect_pending_actions, run_approval_gate
+
+        # The gate interrupts *before* final_response, so ResponseAgent's
+        # post-processing never runs on this path. Sanitize unverified business
+        # claims here as well: an attacker-supplied approval id or a false
+        # "refund completed" sentence must not survive just because the safe
+        # action is parked for human approval.
+        if state.get("response") and collect_pending_actions(state):
+            try:
+                from agents.response_agent import _guard_unverified_business_claims
+
+                state["response"] = _guard_unverified_business_claims(
+                    state, str(state["response"])
+                )
+            except Exception:
+                logger.warning("[HITL] 响应声明守卫失败", exc_info=True)
 
         result = await run_approval_gate(dict(state), config, c)
         if not result:
