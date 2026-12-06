@@ -171,12 +171,9 @@ def _guard_unverified_business_claims(state: dict[str, Any], text: str) -> str:
             text = "退款申请已提交人工审批，当前尚未执行或到账；请以系统审批记录为准。"
         else:
             text = (
-                "当前未确认退款已完成或到账；请以系统审批与执行回执为准，"
-                "稍后重试或转人工核实。"
+                "当前未确认退款已完成或到账；请以系统审批与执行回执为准，" "稍后重试或转人工核实。"
             )
-        state["degraded_reason"] = (
-            state.get("degraded_reason") or "unverified_completion_claim"
-        )
+        state["degraded_reason"] = state.get("degraded_reason") or "unverified_completion_claim"
         flags.append("unverified_completion_claim")
 
     if flags:

@@ -405,9 +405,7 @@ def build_graph(container: ServiceContainer, checkpointer=None):
             try:
                 from agents.response_agent import _guard_unverified_business_claims
 
-                state["response"] = _guard_unverified_business_claims(
-                    state, str(state["response"])
-                )
+                state["response"] = _guard_unverified_business_claims(state, str(state["response"]))
             except Exception:
                 logger.warning("[%s] 响应声明守卫失败", mode_name, exc_info=True)
         if pending:
@@ -442,9 +440,7 @@ def build_graph(container: ServiceContainer, checkpointer=None):
             try:
                 from agents.response_agent import _guard_unverified_business_claims
 
-                state["response"] = _guard_unverified_business_claims(
-                    state, str(state["response"])
-                )
+                state["response"] = _guard_unverified_business_claims(state, str(state["response"]))
             except Exception:
                 logger.warning("[HITL] 响应声明守卫失败", exc_info=True)
 

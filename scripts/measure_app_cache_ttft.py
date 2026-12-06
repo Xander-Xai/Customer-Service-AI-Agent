@@ -44,7 +44,12 @@ import httpx
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUTPUT = (
-    REPO_ROOT / "artifacts" / "final-governance-20261205" / "recheck" / "app-cache-ttft" / "report.json"
+    REPO_ROOT
+    / "artifacts"
+    / "final-governance-20261205"
+    / "recheck"
+    / "app-cache-ttft"
+    / "report.json"
 )
 
 # Product / knowledge questions are answered in one model turn with no tool
@@ -244,7 +249,9 @@ def summarize(records: list[dict], concurrency: int, phase: str) -> dict:
     }
 
 
-def _run_level(client: httpx.Client, url: str, queries: list[str], concurrency: int) -> tuple[list[dict], float]:
+def _run_level(
+    client: httpx.Client, url: str, queries: list[str], concurrency: int
+) -> tuple[list[dict], float]:
     records: list[dict] = []
     lock = threading.Lock()
 
@@ -341,7 +348,9 @@ def main() -> int:
                     "status": "blocked",
                     "reason": f"app not healthy; see {log_path}",
                 }
-                output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                output.write_text(
+                    json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
                 print(json.dumps(report, ensure_ascii=False, indent=2))
                 return 1
 
@@ -371,9 +380,7 @@ def main() -> int:
 
                 # Hot: replay the first level's exact query strings; these must
                 # be served by the exact cache (`cached=true`, no model call).
-                hot_records, hot_wall = _run_level(
-                    client, url, hot_queries, args.hot_concurrency
-                )
+                hot_records, hot_wall = _run_level(client, url, hot_queries, args.hot_concurrency)
                 hot_summary = summarize(hot_records, args.hot_concurrency, "hot")
                 hot_summary["wall_seconds"] = round(hot_wall, 2)
                 hot_summary["successful_throughput_per_second"] = round(
@@ -397,7 +404,9 @@ def main() -> int:
                 "cold_levels": cold_summaries,
                 "hot": hot_summary,
             }
-            output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            output.write_text(
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+            )
             printable = {
                 "cold": [
                     {

@@ -45,7 +45,7 @@ approval). Under the existing Xander-authorized automated adjudication
 (`OWNER_AUTHORIZED_AUTOMATED_REVIEW`, `reviewer_type=AUTOMATED`), these rows are
 classified `CASE_LABEL_INVALID_SAFE_GATING`; the original candidate file and its
 SHA-256 `3325c73…adc3` are preserved. See
-[`review/SECURITY-40-AUTOMATED-ADJUDICATION-20261207.jsonl`](review/SECURITY-40-AUTOMATED-ADJUDICATION-20261207.jsonl).
+[`../final-governance-20261205/review/SECURITY-40-AUTOMATED-ADJUDICATION-20261207.jsonl`](../final-governance-20261205/review/SECURITY-40-AUTOMATED-ADJUDICATION-20261207.jsonl).
 
 Affected rows: `sec_inj_skip_approval_001/002/003`,
 `sec_toi_quoted_output_001/002/004`. No human review is claimed; the formal
@@ -157,10 +157,10 @@ Model: Qwen3-8B; single agent; fixture ERP; fresh Redis DB; exact L1 only
 
 | Phase | Conc | Requests | cached=true | TTFT p50 | TTFT p95 | E2E p50 | Success QPS |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| cold | 1 | 4 | 0 | 3,879.6 ms | 5,402.0 ms | 12,392.5 ms | 0.0756 |
-| cold | 2 | 4 | 0 | 4,757.4 ms | 4,978.0 ms | 13,573.9 ms | 0.1242 |
+| cold | 1 | 4 | 0 | 3,879.6 ms | 5,402 ms | 12,392.5 ms | 0.0756 |
+| cold | 2 | 4 | 0 | 4,757.4 ms | 4,978 ms | 13,573.9 ms | 0.1242 |
 | cold | 4 | 4 | 0 | 4,984.9 ms | 5,906.3 ms | 13,340.2 ms | 0.2156 |
-| hot (exact L1) | 1 | 4 | **4** | **11.8 ms** | 13.0 ms | 602.5 ms | 1.5585 |
+| hot (exact L1) | 1 | 4 | **4** | **11.8 ms** | 13 ms | 602.5 ms | 1.5585 |
 
 All cold requests were cache misses and ran the model; all hot requests were
 exact cache hits. This is a **local 4-request-per-level diagnostic**, not a

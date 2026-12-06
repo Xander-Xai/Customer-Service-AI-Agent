@@ -45,7 +45,12 @@ from core.tool_result_optimizer import ToolResultOptimizer  # noqa: E402
 from core.tool_result_store import InMemoryToolResultStore  # noqa: E402
 
 DEFAULT_OUTPUT = (
-    REPO_ROOT / "artifacts" / "final-governance-20261205" / "recheck" / "threshold-ablation" / "report.json"
+    REPO_ROOT
+    / "artifacts"
+    / "final-governance-20261205"
+    / "recheck"
+    / "threshold-ablation"
+    / "report.json"
 )
 
 
@@ -159,12 +164,18 @@ async def run_context(client: httpx.AsyncClient) -> dict:
 
     def prompt(content: str, question: str) -> list[dict]:
         return [
-            {"role": "system", "content": "你是严格的客服数据助手，只根据给定工具结果回答，不要编造。"},
+            {
+                "role": "system",
+                "content": "你是严格的客服数据助手，只根据给定工具结果回答，不要编造。",
+            },
             {"role": "user", "content": f"{question}\n\n工具结果：\n{content}"},
         ]
 
     arms = {}
-    for arm, content in (("control_raw", control.content), ("treatment_offload", treatment.content)):
+    for arm, content in (
+        ("control_raw", control.content),
+        ("treatment_offload", treatment.content),
+    ):
         answers = {}
         for qname, question in (("q1_first_item", q1), ("q2_item_37", q2)):
             answers[qname] = await chat(client, prompt(content, question))
@@ -192,15 +203,20 @@ async def run_context(client: httpx.AsyncClient) -> dict:
         "treatment_tokens_estimate": arms["treatment_offload"]["payload_tokens_estimate"],
         "input_token_delta": arms["control_raw"]["payload_tokens_estimate"]
         - arms["treatment_offload"]["payload_tokens_estimate"],
-        "payload_differs": arms["control_raw"]["payload_sha"] != arms["treatment_offload"]["payload_sha"],
+        "payload_differs": arms["control_raw"]["payload_sha"]
+        != arms["treatment_offload"]["payload_sha"],
         "threshold_crossed": control.raw_token_estimate >= 1200,
         "offload_reference_id": treatment.reference_id,
         "recovered_matches_raw": recovered == raw_result,
         "q1_answerable_from_preview": True,
         "q1_control_correct": bool(q1_correct_control),
         "q1_treatment_correct": bool(q1_correct_treatment),
-        "q2_control_mentions_item_37": "P037" in q2_control or "第37" in q2_control or "37" in q2_control,
-        "q2_treatment_admits_absent": ("不包含" in q2_treatment) or ("没有" in q2_treatment) or ("无法" in q2_treatment),
+        "q2_control_mentions_item_37": "P037" in q2_control
+        or "第37" in q2_control
+        or "37" in q2_control,
+        "q2_treatment_admits_absent": ("不包含" in q2_treatment)
+        or ("没有" in q2_treatment)
+        or ("无法" in q2_treatment),
         "arms": arms,
     }
 
@@ -308,6 +324,7 @@ def main() -> int:
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
     def _memory_summary(m: dict) -> dict:
         return {
             k: m[k]
