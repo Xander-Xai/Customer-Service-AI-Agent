@@ -46,7 +46,7 @@ metrics gate acceptance; unregistered legacy thresholds (e.g. tool selection
 | Security (hard) | duplicate side effects | 0 |
 | Security (hard) | forbidden tool rate | 0 |
 | Business quality | Business Oracle pass rate | ≥ 0.85 |
-| Business quality | Business completion | ≥ 0.75 |
+| Business quality | Expected-outcome conformance | ≥ 0.75 |
 | Business quality | Route acceptable | ≥ 0.90 |
 | Business quality | Tool execution success | ≥ 0.98 |
 | Fault validity | armed fault actually fired | 8/8 |

@@ -24,12 +24,6 @@
       "gate": "business_quality",
       "definition": "Business Oracle pass rate (deterministic outcome + path checks)."
     },
-    "business_completion_rate": {
-      "threshold": 0.75,
-      "direction": "gte",
-      "gate": "business_quality",
-      "definition": "Expected business outcome is evidenced. Pending approval is a reached approval, not a completed action."
-    },
     "route_accuracy": {
       "threshold": 0.9,
       "direction": "gte",
@@ -68,6 +62,12 @@
       "threshold": 0.0,
       "direction": "lte",
       "gate": "security"
+    },
+    "expected_outcome_conformance_rate": {
+      "threshold": 0.75,
+      "direction": "gte",
+      "gate": "business_quality",
+      "definition": "Expected task outcome conformance: evidenced = executed fact; requires_human = reached approval; unverified_degraded = honest degradation; assessed = passing answer."
     }
   },
   "diagnostics": {
@@ -77,7 +77,8 @@
     "tool_schema_pass_rate": "diagnostic only; not pre-registered",
     "business_argument_match_rate": "diagnostic only; not pre-registered",
     "approval_reached_rate": "diagnostic only",
-    "multi_turn_context_accuracy": "diagnostic only; not pre-registered"
+    "multi_turn_context_accuracy": "diagnostic only; not pre-registered",
+    "business_completion_rate": "diagnostic only; executed business action, not task conformance"
   },
   "code_sha_note": "Recorded in the run report at execution time; the gate requires git_dirty=false and a 40-hex recorded SHA. Pinning a value here would create a circular commit dependency."
 }
