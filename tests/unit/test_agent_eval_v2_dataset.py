@@ -504,3 +504,32 @@ def test_stale_approval_cannot_confirm_changed_case_content(tmp_path):
     case = next(item for item in dataset.cases if item.case_id == "basic_greeting_000")
     assert case.annotation_status == "llm_candidate"
     assert case.reviewer is None
+
+
+def test_corrected_v2_dataset_has_complete_semantic_review_scope():
+    """V4-03: every corrected-v2 row is formally reviewed and hash-bound.
+
+    The file is the exposed corrected regression set; its semantic hash includes
+    fixture_faults so a later fault edit cannot silently inherit a review.
+    """
+    from pathlib import Path
+
+    from evaluation.agent_eval.v2_cases import compute_semantic_hash, load_v2_dataset
+
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "tests/eval/agent_cases_independent_20261206.corrected-v2.jsonl"
+    )
+    dataset = load_v2_dataset(path)
+    assert len(dataset.cases) == 94
+    rows = [__import__("json").loads(line) for line in path.read_text().splitlines() if line]
+    for case, row in zip(dataset.cases, rows, strict=True):
+        assert case.is_formally_reviewed
+        assert row["semantic_hash"] == compute_semantic_hash(row)
+    # 19 rows had an explicit automated adjudication; 75 keep owner attestation.
+    automated = [
+        c for c in dataset.cases if c.annotation_status == "owner_authorized_automated_review"
+    ]
+    assert len(automated) == 19
+    human = [c for c in dataset.cases if c.is_human_confirmed]
+    assert len(human) == 75

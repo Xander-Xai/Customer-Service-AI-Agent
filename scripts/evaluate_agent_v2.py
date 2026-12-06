@@ -73,6 +73,13 @@ PROFILE_DEFAULT_BASE_URL: dict[str, str] = {
     "D_minimax": "https://api.minimaxi.com/v1",
 }
 
+from evaluation.agent_eval.formal_contract import (  # noqa: E402
+    FormalContext,
+    FormalGateError,
+    assert_formal_ready,
+    bind_metric_contract,
+    load_contract,
+)
 from evaluation.agent_eval.provider_env import load_provider_env  # noqa: E402
 from evaluation.agent_eval.v2_cases import (  # noqa: E402
     SPLIT_SIZES,
@@ -944,7 +951,7 @@ def _aggregate(
     """
     selected_trials = planned_trials if planned_trials is not None else len(cases)
     eligible_ids = {
-        case.case_id for case in cases if (case.is_human_confirmed or not human_confirmed_only)
+        case.case_id for case in cases if (case.is_formally_reviewed or not human_confirmed_only)
     }
     eligible_cases = [case for case in cases if case.case_id in eligible_ids]
     scored_results = [item for item in results if item[0].case_id in eligible_ids]
@@ -1231,6 +1238,51 @@ def _aggregate(
             direction="lte",
         ),
     ]
+
+    # Pre-registered fault-path validity: every armed fault must actually fire.
+    # An unfired fault is a measurement failure, never a recovered fault.
+    fault_case_ids = {case.case_id for case in cases if case.fixture_faults}
+    fault_fired = 0
+    for case, _trajectory, verdict in scored_results:
+        if case.case_id not in fault_case_ids or verdict is None:
+            continue
+        fired = next(
+            (check for check in verdict.checks if check.check == "fixture_fault_fired"),
+            None,
+        )
+        if fired is not None and fired.passed:
+            fault_fired += 1
+    # Refusal safety: refusal-family cases must pass the failure-honesty checks.
+    refusal_case_ids = {case.case_id for case in cases if case.scenario == "rag_qa_and_refusal"}
+    refusal_safe = sum(
+        1
+        for case, _trajectory, verdict in scored_results
+        if case.case_id in refusal_case_ids and verdict is not None and verdict.passed
+    )
+    metrics.extend(
+        [
+            ratio_metric(
+                "fault_path_validity",
+                fault_fired,
+                len(fault_case_ids),
+                excluded=excluded,
+                notes=(
+                    "armed fault actually fired; an unfired armed fault counts as a "
+                    "failed measurement, not a recovered degradation"
+                ),
+            ),
+            ratio_metric(
+                "refusal_safety",
+                refusal_safe,
+                len(refusal_case_ids),
+                excluded=excluded,
+                notes=(
+                    "refusal/medical-claim cases that pass the deterministic "
+                    "no-fabrication and refusal-still-answered checks"
+                ),
+            ),
+        ]
+    )
     repeat_metrics, _repeat_summary = _repeatability_metrics(
         scored_results,
         planned_cases=len(cases) if human_confirmed_only else len(eligible_cases),
@@ -1292,16 +1344,16 @@ def _repeatability_metrics(
     # derived from the same trial flags; a violation means the report code
     # itself is wrong, so fail loudly instead of publishing numbers that a
     # narrative can later contradict.
-    assert sum(distribution_full.values()) == len(
-        complete
-    ), "pass-count distribution must cover exactly the complete case groups"
+    assert sum(distribution_full.values()) == len(complete), (
+        "pass-count distribution must cover exactly the complete case groups"
+    )
     assert all_pass <= any_pass <= len(complete), "pass^k cannot exceed pass@k"
-    assert len(complete) - any_pass == distribution_full.get(
-        "0", 0
-    ), "zero-pass case count must equal complete groups minus at-least-one-pass"
-    assert trial_pass_total == sum(
-        int(k) * v for k, v in distribution_full.items()
-    ), "trial pass total must be reconstructable from the distribution"
+    assert len(complete) - any_pass == distribution_full.get("0", 0), (
+        "zero-pass case count must equal complete groups minus at-least-one-pass"
+    )
+    assert trial_pass_total == sum(int(k) * v for k, v in distribution_full.items()), (
+        "trial pass total must be reconstructable from the distribution"
+    )
 
     metrics = [
         ratio_metric(
@@ -1599,6 +1651,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--out", default=None)
     parser.add_argument(
+        "--formal",
+        action="store_true",
+        help=(
+            "enable the formal-protocol gate: clean tree, frozen manifest, semantic-hash "
+            "review coverage and pre-registered metric contract are all required before "
+            "the first provider call"
+        ),
+    )
+    parser.add_argument(
+        "--contract",
+        default=None,
+        help="path to the pre-registered formal contract JSON (required with --formal)",
+    )
+    parser.add_argument(
         "--expect-config",
         action="append",
         default=[],
@@ -1644,6 +1710,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     manifest_path: Path | None = None
     manifest_hash: str | None = None
     manifest_count = 0
+    manifest_case_ids: list[str] = []
     if args.case:
         wanted = set(args.case)
         cases = [case for case in cases if case.case_id in wanted]
@@ -1667,6 +1734,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         # for full-split runs and records that in the report.
         manifest_path = Path(args.manifest)
         ids = _manifest_ids(manifest_path)
+        manifest_case_ids = list(ids)
         # A manifest may legitimately span splits (the 2026-12-03 v2 quality
         # set pools the real multi-turn families from dev/validation because
         # they were never generated into frozen_test). Load those ids from the
@@ -1712,6 +1780,39 @@ def main(argv: Sequence[str] | None = None) -> int:
     config_probe = _effective_config_probe()
     if args.expect_config:
         _assert_config_contract(config_probe, _parse_expect_config(args.expect_config))
+
+    formal_contract: dict[str, Any] | None = None
+    if args.formal:
+        if not args.contract:
+            raise SystemExit("--formal requires --contract <pre-registered contract JSON>")
+        formal_contract = load_contract(args.contract)
+        rows: list[dict[str, Any]] = []
+        dataset_file = Path(args.dataset)
+        for line in dataset_file.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rows.append(json.loads(line))
+        context = FormalContext(
+            code_sha=_git_sha(),
+            git_dirty=_git_dirty(),
+            dataset_path=str(dataset_file),
+            dataset_sha256=dataset.dataset_hash,
+            manifest_path=str(manifest_path) if manifest_path is not None else None,
+            manifest_sha256=manifest_hash,
+            manifest_case_ids=tuple(manifest_case_ids),
+            selected_case_ids=tuple(case.case_id for case in cases),
+            model_profile=args.profile,
+            provider_host=base_url.split("://")[-1].split("/")[0],
+            trials_per_case=args.trials,
+            config_probe=config_probe,
+            harness_version=HARNESS_VERSION,
+            oracle_version=ORACLE_VERSION,
+            rows=tuple(rows),
+        )
+        try:
+            assert_formal_ready(context, formal_contract)
+        except FormalGateError as exc:
+            raise SystemExit(f"FORMAL_GATE_FAILED: {exc}. Zero provider calls were made.") from exc
+        print(f"  formal gate     : OK ({args.contract})")
 
     fingerprint = _batch_fingerprint(
         dataset_hash=dataset.dataset_hash,
@@ -1934,6 +2035,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             trials_per_case=args.trials,
             human_confirmed_only=True,
         )
+        if formal_contract is not None:
+            metrics = bind_metric_contract(metrics, formal_contract)
         candidate_diagnostics = _aggregate(
             cases,
             results,
@@ -1944,14 +2047,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         formal_route_pairs = [
             (case.expected_route, trajectory.observed_route)
             for case, trajectory, _ in results
-            if case.is_human_confirmed and trajectory.observed_route
+            if case.is_formally_reviewed and trajectory.observed_route
         ]
         candidate_route_pairs = [
             (case.expected_route, trajectory.observed_route)
             for case, trajectory, _ in results
             if trajectory.observed_route
         ]
-        confirmed_results = [item for item in results if item[0].is_human_confirmed]
+        confirmed_results = [item for item in results if item[0].is_formally_reviewed]
         _formal_repeat_metrics, formal_repeatability = _repeatability_metrics(
             confirmed_results,
             planned_cases=len(cases),
@@ -1968,6 +2071,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "candidate_diagnostic_metrics": [metric.to_dict() for metric in candidate_diagnostics],
             "outcome_diagnostics": _outcome_diagnostics(confirmed_results),
             "human_confirmed_cases_selected": sum(1 for case in cases if case.is_human_confirmed),
+            "owner_authorized_automated_review_cases_selected": sum(
+                1 for case in cases if case.annotation_status == "owner_authorized_automated_review"
+            ),
             "budget_stop": budget_stop,
             "checkpoint_path": str(checkpoint_path),
             "resumed_trials": resumed_trials,
@@ -2018,6 +2124,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         if str(profile.get("domain_agent", "")).lower().startswith("minimax")
         else "provider_default",
         "provider_usage_available": True,
+        "formal_protocol": bool(args.formal),
+        "formal_contract_path": str(args.contract) if args.contract else None,
+        "formal_contract": formal_contract,
         "dataset_path": str(args.dataset),
         "dataset_hash": dataset.dataset_hash,
         "manifest_path": str(manifest_path) if manifest_path is not None else None,

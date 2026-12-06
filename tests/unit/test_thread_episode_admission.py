@@ -201,3 +201,117 @@ async def test_foreign_active_episode_dispatch_failure_escapes_and_never_execute
         assert int(service.get_run(newcomer["id"])["attempt"]) == 0
     finally:
         dispose(engine, path)
+
+
+class _RuntimeRecording(_Runtime):
+    def __init__(self, graph):
+        super().__init__(graph)
+        self.kwargs: list[dict] = []
+
+    async def run(self, **kwargs):  # noqa: ARG002
+        self.run_calls += 1
+        self.kwargs.append(dict(kwargs))
+        return {"response": "ok"}
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("terminal", ["CANCELLED", "FAILED", "DEAD_LETTER", "SUCCEEDED"])
+async def test_terminal_owner_with_unfinished_checkpoint_is_isolated_not_poisoned(terminal):
+    """V4-06: a terminal run's leftover checkpoint must not poison later turns.
+
+    The fix must not delete or steal the foreign checkpoint; the newcomer runs in
+    an episode-scoped checkpoint namespace so old evidence stays intact and the
+    thread becomes usable again.
+    """
+    service, engine, path = _make_service()
+    try:
+        owner = service.create_run(query="owner", session_id="T-terminal")
+        service.mark_running(owner["id"], worker_id="owner", lease_seconds=120)
+        if terminal == "CANCELLED":
+            service.cancel_run(owner["id"])
+        elif terminal == "FAILED":
+            service.mark_failed(
+                owner["id"], error_type="permanent", error_code="X", error_message="x"
+            )
+        elif terminal == "DEAD_LETTER":
+            service.mark_dead_letter(owner["id"], error_code="X", error_message="x")
+        else:
+            service.mark_succeeded(owner["id"], result={"response": "done"})
+
+        newcomer = service.create_run(query="newcomer", session_id="T-terminal")
+        runtime = _RuntimeRecording(_Graph(_Snapshot(("work",), {"episode_run_id": owner["id"]})))
+        status = await execute_run(
+            newcomer["id"],
+            service=service,
+            runtime_provider=_provider(runtime),
+            dispatcher=RecordingDispatcher(),
+            lock_manager=InMemoryThreadLock(),
+            worker_id="w-new",
+        )
+        assert status == RunStatus.SUCCEEDED.value
+        assert runtime.run_calls == 1
+        scope = runtime.kwargs[0].get("checkpoint_thread_id")
+        assert scope == f"T-terminal#episode::{newcomer['id']}"
+        assert scope != "T-terminal"
+    finally:
+        dispose(engine, path)
+
+
+@pytest.mark.unit
+async def test_waiting_approval_owner_is_never_isolated():
+    """A legally waiting approval is not terminal and must not be cleaned up."""
+    service, engine, path = _make_service()
+    try:
+        owner = service.create_run(query="owner", session_id="T-approval")
+        service.mark_running(owner["id"], worker_id="owner", lease_seconds=120)
+        service.mark_waiting_approval(owner["id"], expected_worker_id="owner")
+        newcomer = service.create_run(query="newcomer", session_id="T-approval")
+        runtime = _RuntimeRecording(_Graph(_Snapshot(("work",), {"episode_run_id": owner["id"]})))
+        status = await execute_run(
+            newcomer["id"],
+            service=service,
+            runtime_provider=_provider(runtime),
+            dispatcher=RecordingDispatcher(),
+            lock_manager=InMemoryThreadLock(),
+            worker_id="w-new",
+        )
+        assert status in (RunStatus.QUEUED.value, RunStatus.RETRYING.value)
+        assert runtime.run_calls == 0
+    finally:
+        dispose(engine, path)
+
+
+class _FixedSignatureRuntime:
+    def __init__(self, graph):
+        self.container = _Container(graph)
+        self.run_calls = 0
+
+    async def run(self, *, thread_id, query, user_id=None, multimodal_content=None):  # noqa: ARG002
+        self.run_calls += 1
+        return {"response": "ok"}
+
+
+@pytest.mark.unit
+async def test_terminal_isolation_fails_closed_when_runtime_lacks_the_kwarg():
+    service, engine, path = _make_service()
+    try:
+        owner = service.create_run(query="owner", session_id="T-nowrap")
+        service.mark_running(owner["id"], worker_id="owner", lease_seconds=120)
+        service.cancel_run(owner["id"])
+        newcomer = service.create_run(query="newcomer", session_id="T-nowrap")
+        runtime = _FixedSignatureRuntime(
+            _Graph(_Snapshot(("work",), {"episode_run_id": owner["id"]}))
+        )
+        status = await execute_run(
+            newcomer["id"],
+            service=service,
+            runtime_provider=_provider(runtime),
+            dispatcher=RecordingDispatcher(),
+            lock_manager=InMemoryThreadLock(),
+            worker_id="w-new",
+        )
+        # Fails closed: never silently writes into the poisoned base thread.
+        assert status == RunStatus.FAILED.value
+        assert runtime.run_calls == 0
+    finally:
+        dispose(engine, path)

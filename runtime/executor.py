@@ -214,6 +214,25 @@ def _runtime_accepts_resume(run_callable: Any) -> bool:
     return False
 
 
+def _runtime_accepts_kwarg(run_callable: Any, name: str) -> bool:
+    """Whether an injected ``runtime.run()`` accepts a named keyword argument."""
+    import inspect
+
+    try:
+        sig = inspect.signature(run_callable)
+    except (TypeError, ValueError):
+        return False
+    for param in sig.parameters.values():
+        if param.kind is inspect.Parameter.VAR_KEYWORD:
+            return True
+        if param.name == name and param.kind in (
+            inspect.Parameter.KEYWORD_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+        ):
+            return True
+    return False
+
+
 def _telemetry_span(name: str, *, attributes: dict[str, Any] | None = None):
     """Resolve the application span helper, with a last-resort no-op fallback.
 
@@ -335,6 +354,10 @@ async def execute_run(
 
         lock = get_thread_lock_manager()
 
+    # Episode-scoped checkpoint namespace, set only when a terminal foreign run
+    # left an unfinished checkpoint on this thread (see the admission probe).
+    checkpoint_thread_id: str | None = None
+
     try:
         if lock is not None:
             lock_started = time.perf_counter()
@@ -401,6 +424,11 @@ async def execute_run(
                             RunStatus.QUEUED.value,
                             RunStatus.RUNNING.value,
                             RunStatus.RETRYING.value,
+                            # A legally parked approval is NOT terminal: its
+                            # episode may still execute after a human decision.
+                            # Serialize the thread (bounded by approval TTL /
+                            # reconciler) instead of isolating or cleaning it.
+                            RunStatus.WAITING_APPROVAL.value,
                         }:
                             defer_reason = "thread_episode_busy"
                             logger.info(
@@ -408,6 +436,30 @@ async def execute_run(
                                 run_id,
                                 thread_id,
                                 owner_run_id,
+                            )
+                        elif owner_row is None or owner_row["status"] in {
+                            RunStatus.SUCCEEDED.value,
+                            RunStatus.FAILED.value,
+                            RunStatus.CANCELLED.value,
+                            RunStatus.DEAD_LETTER.value,
+                        }:
+                            # Terminal episode reconciliation: a terminal run can
+                            # never legally resume its unfinished checkpoint, so it
+                            # must not permanently poison every later turn on this
+                            # thread. We do NOT delete or steal the foreign
+                            # checkpoint; the new run executes in an isolated
+                            # episode namespace, leaving the old evidence intact.
+                            # WAITING_APPROVAL is deliberately excluded upstream
+                            # because it is not terminal.
+                            checkpoint_thread_id = f"{thread_id}#episode::{run_id}"
+                            logger.info(
+                                "terminal episode isolated: run=%s thread=%s owner=%s "
+                                "owner_status=%s checkpoint_scope=%s",
+                                run_id,
+                                thread_id,
+                                owner_run_id,
+                                owner_row["status"] if owner_row else "MISSING",
+                                checkpoint_thread_id,
                             )
             except Exception:  # noqa: BLE001 - probe must never block execution
                 logger.debug("thread episode pre-check failed run=%s", run_id, exc_info=True)
@@ -577,6 +629,18 @@ async def execute_run(
                             "无法恢复人工审批（human-in-the-loop 需要该参数支持）"
                         )
                     run_kwargs["resume_command"] = resume_command
+                if checkpoint_thread_id is not None:
+                    # Only pass the isolated namespace when the injected runtime
+                    # explicitly supports it. The production AgentRuntime does;
+                    # a fixed-signature test runtime keeps the strict guard and
+                    # fails closed rather than silently writing to the base thread.
+                    if not _runtime_accepts_kwarg(runtime.run, "checkpoint_thread_id"):
+                        raise TypeError(
+                            "terminal foreign episode requires an isolated checkpoint "
+                            "namespace, but the injected runtime.run() does not accept "
+                            "checkpoint_thread_id"
+                        )
+                    run_kwargs["checkpoint_thread_id"] = checkpoint_thread_id
                 # 协作式 fencing：ownership 丢失时取消图执行（见 ``_FenceGuard``）。
                 _run_task = asyncio.create_task(
                     runtime.run(**run_kwargs), name="agent-run-execution"

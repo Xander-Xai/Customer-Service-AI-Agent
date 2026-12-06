@@ -115,10 +115,17 @@ def _refund_intent_decision(
     ``propose`` so a broken intent module can never silently *execute* a refund.
     """
     try:
-        from core.config import REFUND_APPROVAL_THRESHOLD
+        from core.config import HITL_ENABLED, REFUND_APPROVAL_THRESHOLD
+        from core.hitl.gate import has_durable_run_context
         from core.hitl.refund_intent import decide_refund_action
     except Exception:
         return "propose"
+    if not HITL_ENABLED:
+        return "allow"
+    if not has_durable_run_context():
+        # No durable run context: the unified tool boundary must fail closed on
+        # an ungoverned write. Do not replace that refusal with a clarification.
+        return "allow"
     try:
         return decide_refund_action(
             user_text=state.get("customer_query"),
@@ -1067,8 +1074,23 @@ class BaseAgent(ABC):
                         # 或金额低于业务门槛的「我想退」，都不得提交退款申请。
                         # 这是执行前判定，不依赖 prompt，因此模型无法用措辞绕过。
                         if _refund_intent_decision(state, p["name"], p["args"]) == "assess":
-                            from core.hitl.refund_intent import assessment_message
+                            from core.hitl.refund_intent import (
+                                assessment_message,
+                                clarification_message,
+                                object_is_explicit,
+                            )
 
+                            needs_object = p["name"] in {
+                                "staging_refund",
+                                "staging_order_change",
+                            }
+                            if needs_object and not object_is_explicit(
+                                str(state.get("customer_query") or ""),
+                                str((p.get("args") or {}).get("order_id") or ""),
+                            ):
+                                blocked_message = clarification_message()
+                            else:
+                                blocked_message = assessment_message()
                             self.logger.info(
                                 "[RefundIntent] 资格咨询/低于门槛，阻止退款提交 tool=%s agent=%s",
                                 p["name"],
@@ -1076,7 +1098,7 @@ class BaseAgent(ABC):
                             )
                             messages.append(
                                 ToolMessage(
-                                    content=assessment_message(),
+                                    content=blocked_message,
                                     tool_call_id=p["id"],
                                 )
                             )

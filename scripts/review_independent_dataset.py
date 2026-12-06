@@ -69,6 +69,12 @@ def _content_hash(payload: dict[str, Any]) -> str:
     return compute_content_hash(payload)
 
 
+def _semantic_hash(payload: dict[str, Any]) -> str:
+    from evaluation.agent_eval.v2_cases import compute_semantic_hash
+
+    return compute_semantic_hash(payload)
+
+
 def _read_review_pack(csv_path: Path | None, jsonl_path: Path | None) -> dict[str, dict[str, Any]]:
     """Return ``{case_id: review_row}`` from the review pack, if provided."""
 
@@ -103,6 +109,12 @@ def main(argv: list[str] | None = None) -> int:
         help="provenance of this review (kept distinct from AUTOMATED adjudication)",
     )
     parser.add_argument("--timestamp", default=None, help="ISO-8601 UTC; defaults to now")
+    parser.add_argument(
+        "--annotation-status",
+        default="human_confirmed",
+        choices=("human_confirmed", "owner_authorized_automated_review"),
+        help="status written to every derived row (automated is never human_confirmed)",
+    )
     parser.add_argument("--out", required=True, type=Path, help="derived formal gold JSONL")
     parser.add_argument("--ledger", required=True, type=Path, help="per-case review ledger JSONL")
     parser.add_argument("--review-csv", type=Path, default=None)
@@ -118,10 +130,16 @@ def main(argv: list[str] | None = None) -> int:
     if candidate == ledger_path or out_path == ledger_path:
         raise SystemExit("--ledger must differ from both --dataset and --out")
     if args.decision.strip().upper() != "APPROVED":
-        # Only an explicit owner APPROVAL may promote rows to human_confirmed.
+        # Only an explicit owner APPROVAL may promote rows to a formal status.
         raise SystemExit(
-            "only --decision APPROVED may promote cases to human_confirmed; "
+            "only --decision APPROVED may promote cases to a formal review status; "
             f"got {args.decision!r}"
+        )
+    automated = args.annotation_status == "owner_authorized_automated_review"
+    if automated and "AUTOMATED" not in args.review_method.upper():
+        raise SystemExit(
+            "--annotation-status owner_authorized_automated_review requires an "
+            "explicit automated --review-method (do not pass it off as human review)"
         )
 
     raw = candidate.read_bytes()
@@ -141,6 +159,7 @@ def main(argv: list[str] | None = None) -> int:
     # 1. content_hash integrity + id uniqueness
     seen: set[str] = set()
     hashes: dict[str, str] = {}
+    semantic_hashes: dict[str, str] = {}
     for idx, row in enumerate(rows, 1):
         cid = str(row.get("case_id") or "")
         if not cid:
@@ -154,7 +173,15 @@ def main(argv: list[str] | None = None) -> int:
             raise SystemExit(
                 f"content_hash mismatch for {cid}: stored {stored}, recomputed {recomputed}"
             )
+        stored_semantic = str(row.get("semantic_hash") or "")
+        fresh_semantic = _semantic_hash(row)
+        if stored_semantic and stored_semantic != fresh_semantic:
+            raise SystemExit(
+                f"semantic_hash mismatch for {cid}: stored {stored_semantic}, "
+                f"recomputed {fresh_semantic}"
+            )
         hashes[cid] = stored
+        semantic_hashes[cid] = fresh_semantic
 
     # 2. optional review pack must map 1:1 on (case_id, content_hash)
     pack = _read_review_pack(args.review_csv, args.review_jsonl)
@@ -176,9 +203,10 @@ def main(argv: list[str] | None = None) -> int:
         with out_path.open("w", encoding="utf-8") as handle:
             for row in rows:
                 reviewed = dict(row)
-                reviewed["annotation_status"] = "human_confirmed"
+                reviewed["annotation_status"] = args.annotation_status
                 reviewed["reviewer"] = args.reviewer
                 reviewed["review_timestamp"] = timestamp
+                reviewed["semantic_hash"] = semantic_hashes[str(row["case_id"])]
                 handle.write(json.dumps(reviewed, ensure_ascii=False, separators=(",", ":")) + "\n")
         gold_sha = _sha256_bytes(out_path.read_bytes())
 
@@ -191,6 +219,8 @@ def main(argv: list[str] | None = None) -> int:
                 entry = {
                     "case_id": cid,
                     "content_hash": hashes[cid],
+                    "semantic_hash": semantic_hashes[cid],
+                    "review_scope_hash": semantic_hashes[cid],
                     "decision": args.decision,
                     "reviewer": args.reviewer,
                     "review_method": args.review_method,
@@ -217,6 +247,7 @@ def main(argv: list[str] | None = None) -> int:
         "reviewer": args.reviewer,
         "decision": args.decision,
         "review_method": args.review_method,
+        "annotation_status": args.annotation_status,
         "authorization": args.authorization,
         "review_timestamp": timestamp,
         "dry_run": args.dry_run,

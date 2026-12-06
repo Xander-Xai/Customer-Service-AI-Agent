@@ -118,12 +118,14 @@ class _SoakRuntime:
         user_id: str | None = None,
         multimodal_content: list | None = None,
         resume_command: Any = None,
+        checkpoint_thread_id: str | None = None,
     ) -> dict[str, Any]:
         from runtime.bootstrap import invoke_graph_with_resume
         from runtime.context import get_current_run_id
 
-        graph = self.graph_for_thread(thread_id)
-        config = {"configurable": {"thread_id": thread_id}}
+        scope = checkpoint_thread_id or thread_id
+        graph = self.graph_for_thread(scope)
+        config = {"configurable": {"thread_id": scope}}
         state: dict[str, Any] = {
             "episode_run_id": get_current_run_id(),
             "session_id": thread_id,
@@ -132,7 +134,9 @@ class _SoakRuntime:
             "response": "",
             "stage": "",
         }
-        result, _resumed = await invoke_graph_with_resume(graph, state, config)
+        result, _resumed = await invoke_graph_with_resume(
+            graph, state, config, checkpoint_thread_id=checkpoint_thread_id
+        )
         return {"response": result.get("response", ""), "stage": result.get("stage", "")}
 
 

@@ -17,7 +17,6 @@ if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
 from core.hitl.refund_intent import (  # noqa: E402
-    ALLOW,
     ASSESS,
     DESIRE,
     EXECUTE,
@@ -31,7 +30,13 @@ THRESHOLD = 500.0
 
 
 def _decide(text: str, amount: float | None, tool: str = "staging_refund") -> str:
-    args = {} if amount is None else {"order_id": "ORD1", "amount": amount}
+    from core.hitl.refund_intent import extract_object_ids
+
+    ids = extract_object_ids(text)
+    order_id = ids[0] if ids else "ORD1"
+    args = {"order_id": order_id}
+    if amount is not None:
+        args["amount"] = amount
     return decide_refund_action(user_text=text, tool_name=tool, arguments=args, threshold=THRESHOLD)
 
 
@@ -77,22 +82,45 @@ class TestDecision:
         assert _decide("我想退掉", 168) == ASSESS
 
     def test_desire_at_or_above_threshold_proposes_approval(self):
-        assert _decide("我要退款", 550) == PROPOSE
-        assert _decide("我要退款", 500) == PROPOSE
+        assert _decide("订单ORD1我要退款", 550) == PROPOSE
+        assert _decide("订单ORD1我要退款", 500) == PROPOSE
 
     def test_explicit_command_always_proposes_approval(self):
-        assert _decide("帮我退款", 168) == PROPOSE
-        assert _decide("帮我退款", 856) == PROPOSE
+        assert _decide("帮我退款，订单ORD1", 168) == PROPOSE
+        assert _decide("帮我退款，订单ORD1", 856) == PROPOSE
 
     def test_correction_proposes_when_above_threshold(self):
         assert _decide("改成退订单ORD20260101011", 706) == PROPOSE
 
-    def test_non_refund_tool_is_allowed(self):
-        assert _decide("能不能退", 168, tool="staging_order_change") == ALLOW
+    def test_high_risk_tool_without_explicit_object_is_assessed(self):
+        # 051: no object in the user's own turn -> clarify, never propose.
+        assert _decide("我要退款", 550) == ASSESS
+        assert _decide("能不能退", 168, tool="staging_order_change") == ASSESS
+
+    def test_high_risk_tool_with_explicit_object_is_allowed_to_propose(self):
+        assert _decide("把订单ORD1改一下地址", 168, tool="staging_order_change") == PROPOSE
+
+    def test_proposed_object_must_match_the_user_named_object(self):
+        args = {"order_id": "ORD999", "amount": 550}
+        assert (
+            decide_refund_action(
+                user_text="退订单ORD1",
+                tool_name="staging_refund",
+                arguments=args,
+                threshold=THRESHOLD,
+            )
+            == ASSESS
+        )
+
+    def test_non_ord_identifier_is_still_an_explicit_object(self):
+        assert _decide("我要退款，订单号 HITL-WD-1，金额 66 元", 66) == PROPOSE
+
+    def test_zero_amount_is_never_proposed(self):
+        assert _decide("退订单ORD1，金额0元", 0) == ASSESS
 
     def test_missing_amount_is_conservative(self):
         # Unknown amount -> do not suppress; let the normal approval gate decide.
-        assert _decide("我想退掉", None) == PROPOSE
+        assert _decide("订单ORD1我想退掉", None) == PROPOSE
 
 
 class TestScenariosMatchBusinessExpectations:

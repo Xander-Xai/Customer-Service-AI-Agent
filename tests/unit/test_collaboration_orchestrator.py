@@ -99,6 +99,17 @@ class TestSelectMode:
         mode, ctx = self.orch._select_mode(routing, _state("产品和退款问题"))
         assert mode == "parallel"
 
+    def test_order_amount_plus_product_question_is_parallel_not_product_only(self):
+        """V4-09 / 074: '实付金额' + product usage must not silently drop the order."""
+        routing = _routing(complexity=30, agent_name="product_agent")
+        mode, ctx = self.orch._select_mode(
+            routing,
+            _state("核对一下ORD20260310005的实付金额，再告诉我面膜一周敷几次。"),
+        )
+        assert mode == "parallel"
+        assert "billing_agent" in ctx["agent_list"]
+        assert "product_agent" in ctx["agent_list"]
+
     def test_consultation_for_product_agent(self):
         """product_agent + 高复杂度 → 咨询 tech_agent"""
         routing = _routing(complexity=70, agent_name="product_agent")

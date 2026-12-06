@@ -256,6 +256,7 @@ async def invoke_graph_with_resume(
     config: dict[str, Any],
     *,
     resume_command: Any = None,
+    checkpoint_thread_id: str | None = None,
 ) -> tuple[dict[str, Any], bool]:
     """执行图：存在未完成 checkpoint 时续跑，否则正常执行。返回 ``(result, resumed)``。
 
@@ -279,8 +280,16 @@ async def invoke_graph_with_resume(
     """
     run_id = get_current_run_id()
     if run_id is not None:
-        thread_id = get_current_thread_id()
-        if thread_id is not None and config.get("configurable", {}).get("thread_id") != thread_id:
+        # ``thread_id`` is the logical conversation/run thread (business scope).
+        # ``checkpoint_thread_id`` may be an isolated episode namespace when a
+        # terminal foreign run left an unfinished checkpoint on the base thread;
+        # the ownership guard must compare the *expected checkpoint* namespace,
+        # not silently accept an arbitrary one.
+        expected_thread_id = checkpoint_thread_id or get_current_thread_id()
+        if (
+            expected_thread_id is not None
+            and config.get("configurable", {}).get("thread_id") != expected_thread_id
+        ):
             raise CheckpointEpisodeMismatch("Checkpoint thread does not match worker context")
         snapshot = await _read_episode_checkpoint(graph, config, run_id)
         if resume_command is None and state is not None and _is_seed_checkpoint(snapshot):
@@ -291,8 +300,7 @@ async def invoke_graph_with_resume(
             # at-least-once recovery path and does not claim external ERP
             # exactly-once.
             logger.info(
-                "checkpoint is an unexecuted input seed; executing from provided state "
-                "thread=%s",
+                "checkpoint is an unexecuted input seed; executing from provided state thread=%s",
                 config.get("configurable", {}).get("thread_id"),
             )
             result = await graph.ainvoke(state, config=config)
@@ -398,6 +406,7 @@ class AgentRuntime:
         user_id: str | None = None,
         multimodal_content: list | None = None,
         resume_command: Any = None,
+        checkpoint_thread_id: str | None = None,
     ) -> dict[str, Any]:
         """执行图并返回结果。thread_id == session_id（与 API 语义一致）。
 
@@ -434,9 +443,13 @@ class AgentRuntime:
             set_trace_id(trace_id)
 
         graph = self.container.graph_app
-        config = {"configurable": {"thread_id": thread_id}}
+        config = {"configurable": {"thread_id": checkpoint_thread_id or thread_id}}
         result, _resumed = await invoke_graph_with_resume(
-            graph, state, config, resume_command=resume_command
+            graph,
+            state,
+            config,
+            resume_command=resume_command,
+            checkpoint_thread_id=checkpoint_thread_id,
         )
         return result
 
