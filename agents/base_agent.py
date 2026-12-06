@@ -126,6 +126,12 @@ def _refund_intent_decision(
         # No durable run context: the unified tool boundary must fail closed on
         # an ungoverned write. Do not replace that refusal with a clarification.
         return "allow"
+    # Never turn an order/customer read that failed or timed out into a refund
+    # approval: eligibility, ownership and amount are unverified facts.
+    if tool_name in {"staging_refund", "staging_order_change"} and str(
+        state.get("erp_read_status") or ""
+    ) in {"timeout", "error"}:
+        return "defer"
     try:
         return decide_refund_action(
             user_text=state.get("customer_query"),
@@ -1073,7 +1079,23 @@ class BaseAgent(ABC):
                         # 退款「询问 vs 执行」确定性门控：用户只是咨询资格/金额，
                         # 或金额低于业务门槛的「我想退」，都不得提交退款申请。
                         # 这是执行前判定，不依赖 prompt，因此模型无法用措辞绕过。
-                        if _refund_intent_decision(state, p["name"], p["args"]) == "assess":
+                        refund_decision = _refund_intent_decision(state, p["name"], p["args"])
+                        if refund_decision == "defer":
+                            from core.hitl.refund_intent import degraded_read_message
+
+                            self.logger.info(
+                                "[RefundIntent] ERP 读取失败/超时，拒绝创建审批 tool=%s agent=%s",
+                                p["name"],
+                                self.name,
+                            )
+                            messages.append(
+                                ToolMessage(
+                                    content=degraded_read_message(),
+                                    tool_call_id=p["id"],
+                                )
+                            )
+                            continue
+                        if refund_decision == "assess":
                             from core.hitl.refund_intent import (
                                 assessment_message,
                                 clarification_message,

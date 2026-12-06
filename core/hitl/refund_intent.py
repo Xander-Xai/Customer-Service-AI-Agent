@@ -73,6 +73,10 @@ NONE = "none"
 PROPOSE = "propose"
 ASSESS = "assess"
 ALLOW = "allow"
+#: Suppress and degrade: the order/customer read failed or timed out, so
+#: eligibility and ownership cannot be verified. Never turn an unverifiable
+#: request into an approval.
+DEFER = "defer"
 
 #: High-risk tools whose execution object must be explicit in the user's own
 #: turn. Creating a pending approval is itself a business proposal, so an
@@ -193,9 +197,23 @@ def clarification_message() -> str:
     )
 
 
+def degraded_read_message() -> str:
+    """Tool message when the order/customer read failed or timed out.
+
+    A refund whose eligibility and ownership could not be verified must not
+    become a pending approval. The model is told to degrade honestly instead.
+    """
+    return (
+        "高风险操作未提交：本次订单/客户信息读取失败或超时，无法核实退款资格、"
+        "订单归属与可退金额。请如实告知用户系统暂时无法核实，请稍后重试或转人工处理；"
+        "不要创建审批，也不要声称已提交或已退款。"
+    )
+
+
 __all__ = [
     "ALLOW",
     "ASSESS",
+    "DEFER",
     "DESIRE",
     "EXECUTE",
     "INQUIRY",
@@ -208,6 +226,7 @@ __all__ = [
     "extract_object_ids",
     "object_is_explicit",
     "clarification_message",
+    "degraded_read_message",
     "classify_refund_intent",
     "decide_refund_action",
 ]

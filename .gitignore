@@ -123,3 +123,4 @@ artifacts/demo/
 
 # Historical security-run helper script (evidence artifact, not source).
 artifacts/final-governance-20261205/recheck/security-40-remaining/run-targeted.sh
+artifacts/v4/

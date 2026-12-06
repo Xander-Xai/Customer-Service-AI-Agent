@@ -109,7 +109,7 @@ from router.query_router import INTENT_CLASSES as LLM_EMITTABLE_INTENTS  # noqa:
 
 EVIDENCE_SCHEMA_VERSION = "agent-eval-v2-evidence/v2"
 HARNESS_VERSION = "agent-eval-v2-harness/2026-12-05"
-ORACLE_VERSION = "business-oracle/2026-12-05"
+ORACLE_VERSION = "business-oracle/2026-12-06-precision"
 PROMPT_BUNDLE_UNKNOWN_REASON = (
     "prompt templates are embedded in agent code; no independent prompt version id"
 )

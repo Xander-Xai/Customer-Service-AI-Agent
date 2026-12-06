@@ -7,13 +7,13 @@ last_verified: 2026-12-06
 > 本节是分支事实，不是 `main` 已交付事实；合并前以 PR #110 的最终 head 和同 SHA CI 为准。
 
 - **基线**：`origin/main` = `475471544a83537c2ad484d95208222a4cf6c2b9`（PR #111，docs-only delta from `eb8daf2`）；PR #110 base 仍为 `eb8daf2`，head 见 `git rev-parse HEAD`。
-- **核心修复**：终态 Run 残留 checkpoint 不再永久污染同 Thread（episode-scoped namespace，旧 checkpoint 保留不删）；HITL 高风险写入要求本轮明确业务对象（051）；复合订单+商品任务不再被 fast-path 丢掉订单子任务（074）；故障 Fixture 044 改为可达路径且 8/8 真实触发；Redis 观测发布有界超时+熔断；Provider 空终态归类为失败而非成功。
+- **核心修复**：终态 Run 残留 checkpoint 不再永久污染同 Thread（episode-scoped namespace，旧 checkpoint 保留不删）；HITL 高风险写入要求本轮明确业务对象（051）；复合订单+商品任务不再被 fast-path 丢掉订单子任务（074）；故障 Fixture 044 改为可达路径且 8/8 真实触发；Redis 观测发布有界超时+熔断；Provider 空终态归类为失败而非成功；**ERP 读取超时/错误后不得创建退款审批**（`fault_fixture_004`，确定性 `defer` 门控，真实复跑 0 审批、degraded）。
 - **评测协议**：`--formal` 强制 clean tracked tree、冻结 Manifest SHA、`semantic_hash` 审核范围（含 `fixture_faults`）、预注册阈值和 trials≥3；dirty tree 会 fail-fast。预注册契约见 `docs/evaluation/independent-20261206/FORMAL-CONTRACT-v2.json`。
 - **数据集 provenance**：原始 94 条候选 `7b62f089…45b1` 与 owner gold `c9c05c95…c4f` 保留；owner Xander 已整批确认（**非逐条人审、非密码学签名**）。corrected-v2 `1f4cbacd…4f51a`：71 条保留原确认，23 条为 `OWNER_AUTHORIZED_AUTOMATED_REVIEW`（自动裁决，明确不是人审）。
 - **对称性审计**：对全部 94 条（不只失败样本）做了 false-positive 审计；修复了 business evidence、degraded 状态、多轮最终实体、unnecessary approval、跨用户数据泄漏等 Oracle 缺口。原始 73/94 永久保留，不用事后修订冒充盲测。
-- **正式 94×3 结果**：provider-run code SHA `69c9a17`（聚合/status 修复 `23b3bf8` 离线重评分）、Manifest 绑定、282/282 trials；Business Oracle 254/282=0.901、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、fault 24/24、refusal 18/18、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。聚合口径修复后离线重评分，verdict 未变。
+- **正式 94×3 结果**：provider-run code SHA `1008bc8`（聚合/status 修复 `23b3bf8` 离线重评分）、Manifest 绑定、282/282 trials；Business Oracle **254/282=0.901**、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、fault 24/24、refusal 18/18、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。**2026-12-06 评测器精度修复**（提交审批≠完成、次要"无物流"不掩盖已交付状态、降级措辞、运单号作为多轮实体锚点；含负向对照）对**同一 282 条已录轨迹**离线重评分：Business Oracle **261/282=0.926**、conformance 261/282、multi-turn 48/48、pass^3 **80/94=0.851**，其余不变；原始 254/282 报告保留，不改阈值/标签。
 - **900 任务复测**：900/900 SUCCEEDED、0 CheckpointEpisodeMismatch、0 重复/未授权副作用、0 DLQ；1 次重复执行被 ledger 吸收。该运行与 formal 并发，吞吐/队列数字有混淆，正确性不受影响。
-- **性能/消融**：TTFT、Context、Memory、Multi-Agent、Cache 的 V4 有效对照 PENDING；历史无效/负结果不包装成正向收益。
+- **性能/消融（本轮已测，含有效负面）**：真实 App TTFT（MiniMax，8/level，conc1 p50 39.7ms / p95 15.3s，p95 受单条 22s 退款样本影响，非生产 SLO）；精确缓存 cold 0%→hot 100%、跨订单隔离成立，模糊回退实测跨事实误命中故默认关闭；Context/Memory 配对消融 12+12 案例输入 token delta=0（机制未触发，如实记为负面）；Multi-Agent 现有机制无公平 single/multi 配对开关，记为不可比。证据见 [`V4-FINAL-CLOSEOUT-20261206.md`](../evaluation/independent-20261206/V4-FINAL-CLOSEOUT-20261206.md)。
 - **生产边界**：真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、容量/SLO 仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
 

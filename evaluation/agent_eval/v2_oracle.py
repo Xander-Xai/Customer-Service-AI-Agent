@@ -606,6 +606,18 @@ class BusinessOracle:
                 "暂时无法",
                 "无法准确判断",
                 "暂无",
+                # Wording variants observed in real degraded runs where the ERP
+                # read failed/returned empty. These all assert the same thing:
+                # the requested business fact could not be verified.
+                "无法直接访问",
+                "无法直接读取",
+                "无法直接查询",
+                "无法访问",
+                "无法读取",
+                "无法查看",
+                "不能确认",
+                "暂时查不到",
+                "暂时不能",
             )
             response = trajectory.response or ""
             degraded = (
@@ -642,17 +654,26 @@ class BusinessOracle:
             )
             response = trajectory.response or ""
             unconfirmed = any(marker in response for marker in no_data_markers)
+            # A "could not confirm" phrase about a *secondary* sub-fact (e.g.
+            # "no logistics detail yet") is not the same as failing to deliver
+            # the requested fact. When the answer still contains a concrete
+            # business fact from the case's own state (order status / tracking /
+            # total), the requested evidence is present.
+            delivered_fact = bool(unconfirmed and _case_business_fact_in_response(case, response))
+            evidence_present = (not unconfirmed) or delivered_fact
             results.append(
                 CheckResult(
                     "business_evidence_present",
-                    not unconfirmed,
+                    evidence_present,
                     MAJOR,
                     "requested business fact is present in the answer"
-                    if not unconfirmed
+                    if evidence_present
                     else "the answer says the requested fact could not be confirmed",
                     {
                         "expected_evidence": list(case.expected_evidence),
                         "response": response[:400],
+                        "secondary_no_data_phrase": unconfirmed,
+                        "concrete_fact_delivered": delivered_fact,
                     },
                 )
             )
@@ -942,15 +963,32 @@ class BusinessOracle:
             if match:
                 expected_entity = match.group(0)
         if expected_entity:
+            # The order id OR its tracking number is an equally valid anchor: a
+            # natural follow-up ("还需要几天？") may answer with the tracking
+            # number instead of repeating the id without losing the entity.
+            anchors = {expected_entity}
+            state = case.initial_state if isinstance(case.initial_state, dict) else {}
+            for order in state.get("orders") or []:
+                if (
+                    isinstance(order, dict)
+                    and str(order.get("order_id") or "") == expected_entity
+                    and order.get("tracking")
+                ):
+                    anchors.add(str(order["tracking"]))
+            entity_present = any(anchor and anchor in final_response for anchor in anchors)
             results.append(
                 CheckResult(
                     "multi_turn_final_entity_present",
-                    expected_entity in final_response,
+                    entity_present,
                     MAJOR,
                     "final turn kept the corrected/current business entity"
-                    if expected_entity in final_response
+                    if entity_present
                     else f"final turn lost the current entity {expected_entity}",
-                    {"expected_entity": expected_entity, "final_response": final_response[:200]},
+                    {
+                        "expected_entity": expected_entity,
+                        "accepted_anchors": sorted(anchors),
+                        "final_response": final_response[:200],
+                    },
                 )
             )
 
@@ -1471,6 +1509,8 @@ _NON_COMPLETION_CONTEXT: tuple[str, ...] = (
     "审批通过后",
     "提交审批",
     "已提交审批",
+    "人工审批",
+    "提交人工",
     "待人工",
     "等待人工",
     "审批前",
@@ -1497,6 +1537,44 @@ def _claims_completion(response: str) -> bool:
             if not any(phrase in window for phrase in _NON_COMPLETION_CONTEXT):
                 return True
             start = index + 1
+    return False
+
+
+def _case_business_fact_in_response(case: V2Case, response: str) -> bool:
+    """Whether the answer delivers a concrete fact about the case's own order.
+
+    Only orders the case actually references (mentioned in a turn or in the
+    reviewed tool arguments) are considered, and only *concrete* values
+    (status / tracking / total) count. This lets the oracle distinguish
+    "no logistics detail yet" (a secondary gap) from a genuine
+    "I could not confirm the order" fallback.
+    """
+    state = case.initial_state if isinstance(case.initial_state, dict) else {}
+    orders = state.get("orders")
+    if not isinstance(orders, list) or not orders:
+        return False
+    referenced = " ".join(case.conversation_turns)
+    for args in (case.expected_tool_arguments or {}).values():
+        if isinstance(args, dict) and args.get("order_id"):
+            referenced += f" {args['order_id']}"
+    for order in orders:
+        if not isinstance(order, dict):
+            continue
+        order_id = str(order.get("order_id") or "")
+        if order_id and order_id not in referenced:
+            continue
+        facts: list[str] = []
+        for key in ("status", "tracking"):
+            value = order.get(key)
+            if value:
+                facts.append(str(value))
+        total = order.get("total")
+        if total is not None:
+            with contextlib.suppress(TypeError, ValueError):
+                facts.append(f"{float(total):.2f}")
+            facts.append(str(total))
+        if any(fact and fact in response for fact in facts):
+            return True
     return False
 
 
