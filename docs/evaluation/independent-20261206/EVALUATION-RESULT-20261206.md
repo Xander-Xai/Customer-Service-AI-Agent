@@ -5,7 +5,7 @@
 - Dataset: `tests/eval/agent_cases_independent_20261206.gold.jsonl` (reviewed; 94/94
   `human_confirmed`, owner batch attestation Xander).
 - Model: MiniMax-M3.1-Flash (`D_minimax`, `api.minimaxi.com`, proxy `trust_env`).
-- Trials: 1. Env: `REAL_API_SYNTHETIC_ENV` (fixture ERP; no real ERP write).
+- Trials: 1. Evaluation mode: synthetic fixture environment (fixture ERP; no real ERP write).
 - Evidence: `artifacts/final-governance-20261205/eval/independent-94-t1-postfix.json`.
   The earlier partial pre-fix run is preserved at
   `artifacts/final-governance-20261205/eval/independent-94-t1.json`.
