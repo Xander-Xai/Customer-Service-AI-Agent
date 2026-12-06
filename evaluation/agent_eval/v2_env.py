@@ -150,9 +150,7 @@ class FixtureErpAdapter:
             if not oid:
                 continue
             existing = self._orders.get(oid)
-            delivered = raw.get(
-                "delivered_on", existing.delivered_on if existing else None
-            )
+            delivered = raw.get("delivered_on", existing.delivered_on if existing else None)
             self._orders[oid] = Order(
                 order_id=oid,
                 customer_id=str(
@@ -161,9 +159,7 @@ class FixtureErpAdapter:
                 items=tuple(existing.items) if existing else (),
                 status=str(raw.get("status") or (existing.status if existing else "")),
                 tracking=str(raw.get("tracking") or (existing.tracking if existing else "")),
-                created_on=str(
-                    raw.get("created_on") or (existing.created_on if existing else "")
-                ),
+                created_on=str(raw.get("created_on") or (existing.created_on if existing else "")),
                 delivered_on=delivered,
                 channel=str(raw.get("channel") or (existing.channel if existing else "mock")),
                 payment_method=str(

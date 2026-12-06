@@ -69,9 +69,7 @@ def _content_hash(payload: dict[str, Any]) -> str:
     return compute_content_hash(payload)
 
 
-def _read_review_pack(
-    csv_path: Path | None, jsonl_path: Path | None
-) -> dict[str, dict[str, Any]]:
+def _read_review_pack(csv_path: Path | None, jsonl_path: Path | None) -> dict[str, dict[str, Any]]:
     """Return ``{case_id: review_row}`` from the review pack, if provided."""
 
     rows: list[dict[str, Any]] = []
@@ -181,9 +179,7 @@ def main(argv: list[str] | None = None) -> int:
                 reviewed["annotation_status"] = "human_confirmed"
                 reviewed["reviewer"] = args.reviewer
                 reviewed["review_timestamp"] = timestamp
-                handle.write(
-                    json.dumps(reviewed, ensure_ascii=False, separators=(",", ":")) + "\n"
-                )
+                handle.write(json.dumps(reviewed, ensure_ascii=False, separators=(",", ":")) + "\n")
         gold_sha = _sha256_bytes(out_path.read_bytes())
 
         args.ledger.parent.mkdir(parents=True, exist_ok=True)

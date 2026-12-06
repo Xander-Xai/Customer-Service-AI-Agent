@@ -405,9 +405,7 @@ async def execute_run(
                                 owner_run_id,
                             )
             except Exception:  # noqa: BLE001 - probe must never block execution
-                logger.debug(
-                    "thread episode pre-check failed run=%s", run_id, exc_info=True
-                )
+                logger.debug("thread episode pre-check failed run=%s", run_id, exc_info=True)
             # Defer OUTSIDE the probe try: ``_defer`` publishes a retry message and
             # raises ``RetryPublicationError`` when the broker is down. That must
             # escape (never be swallowed) so the run is not silently executed while

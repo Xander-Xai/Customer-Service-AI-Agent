@@ -28,8 +28,13 @@ async def test_refund_eligibility_unshipped_is_ineligible_with_cancel_hint():
     adapter.set_case_world(
         {
             "orders": [
-                {"order_id": "ORD20260290009", "customer_id": "C1", "total": 10.0,
-                 "status": "待发货", "delivered_on": None}
+                {
+                    "order_id": "ORD20260290009",
+                    "customer_id": "C1",
+                    "total": 10.0,
+                    "status": "待发货",
+                    "delivered_on": None,
+                }
             ]
         }
     )

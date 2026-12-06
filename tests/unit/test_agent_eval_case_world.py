@@ -49,9 +49,7 @@ async def test_order_scoped_empty_fault_fires_for_declared_order():
     adapter.set_case_world(
         {
             "customers": [{"customer_id": "C901", "user_id": "eval_user_901"}],
-            "orders": [
-                {"order_id": "ORD20260290001", "customer_id": "C901", "total": 10.0}
-            ],
+            "orders": [{"order_id": "ORD20260290001", "customer_id": "C901", "total": 10.0}],
         }
     )
     adapter.arm_faults(["erp_empty:query_order"])
@@ -76,8 +74,16 @@ async def test_case_world_resets_between_cases_no_leak():
 async def test_fact_reader_uses_case_world_total():
     adapter = FixtureErpAdapter()
     adapter.set_case_world(
-        {"orders": [{"order_id": "ORD20260222222", "customer_id": "C2", "total": 777.5,
-                     "status": "已完成"}]}
+        {
+            "orders": [
+                {
+                    "order_id": "ORD20260222222",
+                    "customer_id": "C2",
+                    "total": 777.5,
+                    "status": "已完成",
+                }
+            ]
+        }
     )
     env = EvaluationEnvironment(mode="MOCK_OFFLINE", erp=adapter)
     fact = env.read_fact("order.ORD20260222222")

@@ -96,7 +96,9 @@ async def test_episode_pending_owner_same_run_is_none():
 @pytest.mark.unit
 async def test_episode_pending_owner_foreign_run_is_returned():
     graph = _Graph(_Snapshot(("work",), {"episode_run_id": "run-a"}))
-    assert await episode_pending_owner(graph, {"configurable": {"thread_id": "t"}}, "run-b") == "run-a"
+    assert (
+        await episode_pending_owner(graph, {"configurable": {"thread_id": "t"}}, "run-b") == "run-a"
+    )
 
 
 @pytest.mark.unit
@@ -105,7 +107,9 @@ async def test_episode_pending_owner_read_error_fails_open():
         async def aget_state(self, config):  # noqa: ARG002
             raise RuntimeError("checkpoint db down")
 
-    assert await episode_pending_owner(_Boom(), {"configurable": {"thread_id": "t"}}, "run-b") is None
+    assert (
+        await episode_pending_owner(_Boom(), {"configurable": {"thread_id": "t"}}, "run-b") is None
+    )
 
 
 @pytest.mark.unit
