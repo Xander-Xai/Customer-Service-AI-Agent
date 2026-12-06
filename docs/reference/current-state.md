@@ -12,7 +12,7 @@ last_verified: 2026-12-07
 - **真正冷缓存 App TTFT/P95/QPS + Exact Cache 冷热**：旧 `real-ttft4` 的 p50 39.7ms 是缓存/L2 伪流式，不是模型 TTFT。新测隔离 exact L1、校验 `done.cached`：冷缓存（cached=false）conc1/2/4 TTFT p50 3.88/4.76/4.98s、p95 ≤5.91s、成功 QPS 0.076/0.124/0.216；exact 热缓存 4/4 命中，TTFT p50 11.8ms、E2E p50 602.5ms、QPS 1.56。首内容事件定义为 `type=chunk` 且 content 非空（排除 status/progress/thinking/heartbeat）。机制命中率不等于整体业务命中率。
 - **Worker 扩展（已有效实验，不重跑，恢复指标）**：120 任务 × 1/2/4 worker：0.3498→0.7034→1.3176 task/s，4w/1w = **3.77×**；queue-wait p50 167.484→40.271s = **76% 下降**；E2E 执行 p50 约 2.59s 基本不变，0 重复/未授权副作用。该实验与受并发 formal 混淆的 900 任务 soak 分开。
 - **参数纠正/审批漏触发定向复测**：Qwen3-8B 上 `indep_param_correction_068` 2/3（纠正后的订单号 3/3 使用；1 次未调用工具，属模型行为）；`indep_hitl_refund_021` 0/3（查单后按政策回答、未调用 `staging_refund`，属模型行为）。无合理确定性机制可强制工具调用，保留真实失败，不无限调优。
-- **指标口径**：261/282=0.926 是同一 282 条已录 MiniMax 轨迹的**离线 Oracle 重评分**、exposed corrected-v2 回归集，不是独立任务成功率、不是模型能力提升；48/48 是**多轮上下文断言**，不是全部多轮业务成功；provider-run SHA `1008bc8`，`23b3bf8`/2026-12-06 精度修复均为离线重评分，PR head `82d071c` 不是 provider-run SHA；区分执行 E2E、排队等待、崩溃恢复迭代。Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
+- **指标口径**：261/282=0.926 是同一 282 条已录 MiniMax 轨迹的**离线 Oracle 重评分**、exposed corrected-v2 回归集，不是独立任务成功率、不是模型能力提升；48/48 是**多轮上下文断言**，不是全部多轮业务成功；provider-run SHA `1008bc8`，`23b3bf8`/2026-12-06 精度修复均为离线重评分，PR head `9fbd1cd` 不是 provider-run SHA；区分执行 E2E、排队等待、崩溃恢复迭代。Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
 ## 2026-12-06 V4.0 核心缺陷闭环（当前分支事实，未合并）
 
