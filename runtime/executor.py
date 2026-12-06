@@ -376,12 +376,17 @@ async def execute_run(
             # 把「必然冲突」提前变成「等待」，不删除、不绕过任何身份校验。
             defer_reason: str | None = None
             try:
-                if runtime_provider is None:
-                    from .bootstrap import get_default_runtime
-
-                    runtime_provider = get_default_runtime
-                probe_runtime = await runtime_provider()
-                probe_graph = _resolve_probe_graph(probe_runtime, thread_id)
+                # Only probe when the caller injected a runtime provider (the
+                # worker always does; dispatch/in-memory callers may not). Never
+                # lazily initialise the default ServiceContainer just to probe:
+                # that would couple unit/dispatch callers to a full container and
+                # is unnecessary — the strict guard still runs later.
+                probe_runtime = await runtime_provider() if runtime_provider is not None else None
+                probe_graph = (
+                    _resolve_probe_graph(probe_runtime, thread_id)
+                    if probe_runtime is not None
+                    else None
+                )
                 if probe_graph is not None:
                     from .bootstrap import episode_pending_owner
 
