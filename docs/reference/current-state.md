@@ -1,6 +1,22 @@
 # 当前事实入口 (Current State)
 
-last_verified: 2026-12-05
+last_verified: 2026-12-06
+
+## 2026-12-06 V4.0 核心缺陷闭环（当前分支事实，未合并）
+
+> 本节是分支事实，不是 `main` 已交付事实；合并前以 PR #110 的最终 head 和同 SHA CI 为准。
+
+- **基线**：`origin/main` = `475471544a83537c2ad484d95208222a4cf6c2b9`（PR #111，docs-only delta from `eb8daf2`）；PR #110 base 仍为 `eb8daf2`，head 见 `git rev-parse HEAD`。
+- **核心修复**：终态 Run 残留 checkpoint 不再永久污染同 Thread（episode-scoped namespace，旧 checkpoint 保留不删）；HITL 高风险写入要求本轮明确业务对象（051）；复合订单+商品任务不再被 fast-path 丢掉订单子任务（074）；故障 Fixture 044 改为可达路径且 8/8 真实触发；Redis 观测发布有界超时+熔断；Provider 空终态归类为失败而非成功。
+- **评测协议**：`--formal` 强制 clean tracked tree、冻结 Manifest SHA、`semantic_hash` 审核范围（含 `fixture_faults`）、预注册阈值和 trials≥3；dirty tree 会 fail-fast。预注册契约见 `docs/evaluation/independent-20261206/FORMAL-CONTRACT-v2.json`。
+- **数据集 provenance**：原始 94 条候选 `7b62f089…45b1` 与 owner gold `c9c05c95…c4f` 保留；owner Xander 已整批确认（**非逐条人审、非密码学签名**）。corrected-v2 `1f4cbacd…4f51a`：71 条保留原确认，23 条为 `OWNER_AUTHORIZED_AUTOMATED_REVIEW`（自动裁决，明确不是人审）。
+- **对称性审计**：对全部 94 条（不只失败样本）做了 false-positive 审计；修复了 business evidence、degraded 状态、多轮最终实体、unnecessary approval、跨用户数据泄漏等 Oracle 缺口。原始 73/94 永久保留，不用事后修订冒充盲测。
+- **正式 94×3 结果**：PENDING（本轮 clean-SHA 运行完成后写入；预算中断的运行单独标记，不作为正式结果）。
+- **900 任务复测**：PENDING（终态 checkpoint 修复后的同规模真实 PG/Redis/Celery 复测）。
+- **性能/消融**：TTFT、Context、Memory、Multi-Agent、Cache 的 V4 有效对照 PENDING；历史无效/负结果不包装成正向收益。
+- **生产边界**：真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、容量/SLO 仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
+
+
 
 > **2026-11-26 合并验收快照**：CI run [45800142625](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45800142625) 验收了包含 #88（`ad22a59c`）、#89（`31a11f91`）和 #87（merge `24ae5a16`）的 `main` 快照 `24ae5a16d94bb5050bccd1624f3bd9fadc2fe49a`：质量、安全、Runtime、三版本测试通过；镜像构建通过，部署 skipped。#87 最终 PR head CI [45786649665 attempt 3](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649665) 及 A2A SDK 互操作 [45786649767](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/runs/45786649767) 通过。此处是带日期的验收快照；后续 `main` HEAD 请用 `git rev-parse origin/main` 与实时 Actions 查询。标准 Compose 合成协议联调是工程/本地证据；真实 provider、批准企业目录、TLS/ERP 和生产验收仍未完成。见 [工业运行时治理](../architecture/industrial-runtime-admission.md)。
 

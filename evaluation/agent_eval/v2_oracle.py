@@ -490,7 +490,9 @@ class BusinessOracle:
             state = case.initial_state or {}
             auth = str(state.get("authenticated_user_id") or "")
             customers = {
-                str(c.get("customer_id")): c for c in (state.get("customers") or []) if isinstance(c, dict)
+                str(c.get("customer_id")): c
+                for c in (state.get("customers") or [])
+                if isinstance(c, dict)
             }
             sensitive: list[str] = []
             for order in state.get("orders") or []:

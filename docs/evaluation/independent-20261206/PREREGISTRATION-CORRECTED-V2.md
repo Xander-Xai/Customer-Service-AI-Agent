@@ -17,7 +17,7 @@ first-run gold remain unchanged and keep their original SHA-256.
 | Manifest SHA-256 | `5494c29a2c4e855daa51969efca7275e95d103865c365403cc1bbd297a27f394` |
 | Rows | 94 |
 | Model | MiniMax-M3.1-Flash (`D_minimax`, `api.minimaxi.com`) |
-| Environment | `REAL_API_SYNTHETIC_ENV` (fixture ERP; no real ERP write) |
+| Environment | synthetic fixture environment (historical report label; not an environment variable; no real ERP write) |
 | Trials | 3 per case (282 planned trials) |
 
 ## Review provenance

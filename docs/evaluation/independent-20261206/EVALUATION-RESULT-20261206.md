@@ -1,3 +1,11 @@
+> **V4 CORRECTION NOTE (2026-12-06):** This file records the first complete
+> run on the original gold labels (73/94). It is preserved as history. The V4
+> symmetric audit found evaluator false positives and repaired cross-user
+> fixtures; the corrected exposed regression set is
+> `agent_cases_independent_20261206.corrected-v2.jsonl` (71 unchanged + 23
+> owner-authorized automated adjudications). The formal 94x3 result is in the
+> V4 archive/PR; do not cite 73/74 as independent accuracy.
+
 # Independent 94 — first complete real-MiniMax result (2026-12-06)
 
 ## Run

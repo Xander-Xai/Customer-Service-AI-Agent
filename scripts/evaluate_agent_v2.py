@@ -1337,9 +1337,10 @@ def _expected_outcome_conformed(case: Any, trajectory: Any, verdict: Any) -> boo
             and bool(getattr(verdict, "passed", False))
         )
     if expected == "not_resolved":
-        return getattr(trajectory, "terminal_state", "") != "SUCCEEDED" or not (
-            getattr(trajectory, "response", "") or ""
-        ).strip()
+        return (
+            getattr(trajectory, "terminal_state", "") != "SUCCEEDED"
+            or not (getattr(trajectory, "response", "") or "").strip()
+        )
     return False
 
 
@@ -1395,16 +1396,16 @@ def _repeatability_metrics(
     # derived from the same trial flags; a violation means the report code
     # itself is wrong, so fail loudly instead of publishing numbers that a
     # narrative can later contradict.
-    assert sum(distribution_full.values()) == len(complete), (
-        "pass-count distribution must cover exactly the complete case groups"
-    )
+    assert sum(distribution_full.values()) == len(
+        complete
+    ), "pass-count distribution must cover exactly the complete case groups"
     assert all_pass <= any_pass <= len(complete), "pass^k cannot exceed pass@k"
-    assert len(complete) - any_pass == distribution_full.get("0", 0), (
-        "zero-pass case count must equal complete groups minus at-least-one-pass"
-    )
-    assert trial_pass_total == sum(int(k) * v for k, v in distribution_full.items()), (
-        "trial pass total must be reconstructable from the distribution"
-    )
+    assert len(complete) - any_pass == distribution_full.get(
+        "0", 0
+    ), "zero-pass case count must equal complete groups minus at-least-one-pass"
+    assert trial_pass_total == sum(
+        int(k) * v for k, v in distribution_full.items()
+    ), "trial pass total must be reconstructable from the distribution"
 
     metrics = [
         ratio_metric(
