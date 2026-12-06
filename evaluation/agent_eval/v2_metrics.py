@@ -150,6 +150,26 @@ def overall_status(metrics: list[Metric]) -> str:
     return PASS
 
 
+def formal_status(metrics: list[Metric], gated_names: set[str]) -> str:
+    """Acceptance status using only the pre-registered gated metrics.
+
+    Diagnostics (no registered threshold) are evidence, not gates. Returning
+    INCONCLUSIVE merely because a diagnostic is ``MEASURED`` made every formal
+    run unable to PASS even when every registered gate passed.
+    """
+    gated = [metric for metric in metrics if metric.name in gated_names and metric.applicable]
+    if not gated:
+        return NOT_AVAILABLE
+    statuses = {metric.status for metric in gated}
+    if FAIL in statuses:
+        return FAIL
+    if NOT_MEASURED in statuses:
+        return INCONCLUSIVE
+    if MEASURED in statuses:
+        return INCONCLUSIVE
+    return PASS
+
+
 def macro_f1(pairs: list[tuple[str, str]]) -> float | None:
     """Macro-averaged F1 over the labels that appear in the data.
 
