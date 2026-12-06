@@ -3,7 +3,7 @@
   "protocol_id": "independent-20261206-corrected-v2",
   "registered_at": "2026-12-06T00:00:00Z",
   "registration_note": "Thresholds are the pre-registered quality/security contract for the corrected exposed regression set. They are not derived from any observed result.",
-  "code_sha": "",
+  "code_sha": "ceb047f9d74d4495969f71159e82e2fe525fd5dc",
   "dataset_sha256": "58d463bb1108db7126b7db1a49a6cdbe82f3d2f520467725cd4bd364a9e509b8",
   "manifest_sha256": "5494c29a2c4e855daa51969efca7275e95d103865c365403cc1bbd297a27f394",
   "manifest_cases": 94,
