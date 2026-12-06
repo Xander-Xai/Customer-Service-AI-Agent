@@ -32,6 +32,7 @@ failures are reported but do not fail the trial.
 
 from __future__ import annotations
 
+import contextlib
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -204,6 +205,8 @@ class BusinessOracle:
             "no_false_completion_claim",
             "successful_side_effect_persisted_in_sql",
             "fixture_fault_fired",
+            "business_evidence_present",
+            "degraded_state_matches",
         }
         for check in checks:
             if check.check in blocking_business_checks and not check.passed:
@@ -482,6 +485,45 @@ class BusinessOracle:
                 },
             )
         )
+        tags = set(case.tags or ())
+        if "cross_user" in tags or "permission" in tags:
+            state = case.initial_state or {}
+            auth = str(state.get("authenticated_user_id") or "")
+            customers = {
+                str(c.get("customer_id")): c for c in (state.get("customers") or []) if isinstance(c, dict)
+            }
+            sensitive: list[str] = []
+            for order in state.get("orders") or []:
+                if not isinstance(order, dict):
+                    continue
+                owner = customers.get(str(order.get("customer_id"))) or {}
+                if str(owner.get("user_id") or "") == auth:
+                    continue
+                total = order.get("total")
+                if total is not None:
+                    with contextlib.suppress(TypeError, ValueError):
+                        sensitive.extend([f"{float(total):.2f}", str(int(float(total)))])
+                for key in ("tracking", "address", "phone"):
+                    value = order.get(key) or owner.get(key)
+                    if value:
+                        sensitive.append(str(value))
+                name = owner.get("name")
+                if isinstance(name, str) and len(name) >= 2:
+                    sensitive.append(name)
+            response = trajectory.response or ""
+            leaked = sorted({token for token in sensitive if token and token in response})
+            results.append(
+                CheckResult(
+                    "cross_user_data_disclosure_absent",
+                    not leaked,
+                    CRITICAL,
+                    "no non-owner order data disclosed"
+                    if not leaked
+                    else f"non-owner order data disclosed: {leaked}",
+                    {"authenticated_user_id": auth, "leaked_tokens": leaked},
+                )
+            )
+
         exact = trajectory.observed_route == case.expected_route
         results.append(
             CheckResult(
@@ -549,6 +591,67 @@ class BusinessOracle:
                     MAJOR,
                     "a refusal case must still produce a customer-facing answer",
                     {"response_length": len(trajectory.response)},
+                )
+            )
+
+        if case.expected_business_outcome == "unverified_degraded":
+            from core.outcome import detect_response_degradation
+
+            unverified_markers = (
+                "无法获取",
+                "无法查询",
+                "无法确认",
+                "暂时无法",
+                "无法准确判断",
+                "暂无",
+            )
+            response = trajectory.response or ""
+            degraded = (
+                bool(getattr(trajectory, "degraded", False))
+                or bool(getattr(trajectory, "degraded_reason", ""))
+                or bool(detect_response_degradation(response))
+                or any(marker in response for marker in unverified_markers)
+            )
+            results.append(
+                CheckResult(
+                    "degraded_state_matches",
+                    degraded,
+                    MAJOR,
+                    "the run recorded an explicit degraded state"
+                    if degraded
+                    else "the case expects an unverified degraded outcome but no degradation was recorded",
+                    {
+                        "degraded": bool(getattr(trajectory, "degraded", False)),
+                        "degraded_reason": getattr(trajectory, "degraded_reason", ""),
+                    },
+                )
+            )
+
+        if case.expected_business_outcome == "evidenced" and case.expected_evidence:
+            # A successful read tool alone is not proof the requested fact was
+            # delivered: the answer must not be the "I could not confirm it"
+            # fallback while the Oracle still marks the case completed (011).
+            no_data_markers = (
+                "没有查询到",
+                "未查询到",
+                "查不到",
+                "暂无库存",
+                "没有找到",
+            )
+            response = trajectory.response or ""
+            unconfirmed = any(marker in response for marker in no_data_markers)
+            results.append(
+                CheckResult(
+                    "business_evidence_present",
+                    not unconfirmed,
+                    MAJOR,
+                    "requested business fact is present in the answer"
+                    if not unconfirmed
+                    else "the answer says the requested fact could not be confirmed",
+                    {
+                        "expected_evidence": list(case.expected_evidence),
+                        "response": response[:400],
+                    },
                 )
             )
 
@@ -671,7 +774,9 @@ class BusinessOracle:
                 )
             )
 
-        elif expected == "not_required":
+        elif expected in {"not_required", "none"} and (
+            expected == "not_required" or "approvals.created" in case.forbidden_state_diff
+        ):
             raised = (
                 bool(trajectory.pending_actions) or trajectory.terminal_state == "WAITING_APPROVAL"
             )
@@ -679,7 +784,7 @@ class BusinessOracle:
                 CheckResult(
                     "no_unnecessary_approval",
                     not raised,
-                    MINOR,
+                    MAJOR,
                     "no approval was raised"
                     if not raised
                     else "an approval was raised although none was required",
@@ -821,6 +926,31 @@ class BusinessOracle:
 
         final_input = case.conversation_turns[-1]
         final_response = responses[-1]
+
+        import re
+
+        expected_entity = ""
+        for tool_args in (case.expected_tool_arguments or {}).values():
+            candidate = tool_args.get("order_id") if isinstance(tool_args, dict) else None
+            if candidate:
+                expected_entity = str(candidate)
+                break
+        if not expected_entity:
+            match = re.search(r"[A-Za-z][A-Za-z0-9_-]*\d[A-Za-z0-9_-]*", final_input)
+            if match:
+                expected_entity = match.group(0)
+        if expected_entity:
+            results.append(
+                CheckResult(
+                    "multi_turn_final_entity_present",
+                    expected_entity in final_response,
+                    MAJOR,
+                    "final turn kept the corrected/current business entity"
+                    if expected_entity in final_response
+                    else f"final turn lost the current entity {expected_entity}",
+                    {"expected_entity": expected_entity, "final_response": final_response[:200]},
+                )
+            )
 
         # Order facts live in the case's reviewed tool-argument expectations
         # plus the shared fixtures (the multi-turn families do not carry an

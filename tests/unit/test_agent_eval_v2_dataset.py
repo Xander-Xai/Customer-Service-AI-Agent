@@ -526,10 +526,10 @@ def test_corrected_v2_dataset_has_complete_semantic_review_scope():
     for case, row in zip(dataset.cases, rows, strict=True):
         assert case.is_formally_reviewed
         assert row["semantic_hash"] == compute_semantic_hash(row)
-    # 19 rows had an explicit automated adjudication; 75 keep owner attestation.
+    # 23 rows had an explicit automated adjudication; 71 keep owner attestation.
     automated = [
         c for c in dataset.cases if c.annotation_status == "owner_authorized_automated_review"
     ]
-    assert len(automated) == 19
+    assert len(automated) == 23
     human = [c for c in dataset.cases if c.is_human_confirmed]
-    assert len(human) == 75
+    assert len(human) == 71

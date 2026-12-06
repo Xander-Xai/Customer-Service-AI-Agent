@@ -10,7 +10,7 @@ first-run gold remain unchanged and keep their original SHA-256.
 | Input | Value |
 |---|---|
 | Corrected dataset | `tests/eval/agent_cases_independent_20261206.corrected-v2.jsonl` |
-| Corrected SHA-256 | `58d463bb1108db7126b7db1a49a6cdbe82f3d2f520467725cd4bd364a9e509b8` |
+| Corrected SHA-256 | `1f4cbacd1251f2202406a3bc7fff59f3a48f92eb7f012c46447df0ff3be4f51a` |
 | Original candidate SHA-256 | `7b62f089d55ab71c798afb122ec91d28769e8b6fb94c33f39b8b4715d86745b1` |
 | Original owner gold SHA-256 | `c9c05c95dbe97f9e7afd3f4d7e7283088ea794075ab3b7441e070a80a6244c4f` |
 | Frozen manifest | `docs/evaluation/independent-20261206/review/frozen-manifest-94.csv` |
@@ -22,8 +22,8 @@ first-run gold remain unchanged and keep their original SHA-256.
 
 ## Review provenance
 
-- Unchanged rows (75) keep the owner batch attestation from 2026-12-05.
-- Semantically changed rows (19) are labelled
+- Unchanged rows (71) keep the owner batch attestation from 2026-12-05.
+- Semantically changed rows (23) are labelled
   `annotation_status=owner_authorized_automated_review` with
   `reviewer=Xander`, `authorization=OWNER_AUTHORIZED_AUTOMATED_REVIEW`,
   `reviewer_type=AUTOMATED`. They are **not** per-case human review.
