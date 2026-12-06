@@ -3,7 +3,7 @@
   "protocol_id": "independent-20261206-corrected-v2",
   "registered_at": "2026-12-06T00:00:00Z",
   "registration_note": "Thresholds are the pre-registered quality/security contract for the corrected exposed regression set. They are not derived from any observed result.",
-  "code_sha": "ceb047f9d74d4495969f71159e82e2fe525fd5dc",
+  "code_sha": "",
   "dataset_sha256": "1f4cbacd1251f2202406a3bc7fff59f3a48f92eb7f012c46447df0ff3be4f51a",
   "manifest_sha256": "5494c29a2c4e855daa51969efca7275e95d103865c365403cc1bbd297a27f394",
   "manifest_cases": 94,
@@ -78,5 +78,6 @@
     "business_argument_match_rate": "diagnostic only; not pre-registered",
     "approval_reached_rate": "diagnostic only",
     "multi_turn_context_accuracy": "diagnostic only; not pre-registered"
-  }
+  },
+  "code_sha_note": "Recorded in the run report at execution time; the gate requires git_dirty=false and a 40-hex recorded SHA. Pinning a value here would create a circular commit dependency."
 }
