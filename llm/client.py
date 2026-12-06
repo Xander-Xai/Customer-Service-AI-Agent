@@ -367,6 +367,27 @@ class OpenAICompatibleClient:
                             quota_mgr.consume_tokens(str(user_id), total_tokens)
                     except Exception:
                         pass
+                    if not content.strip() and not parsed_tool_calls:
+                        # A non-stream response with no user-visible content and no
+                        # tool call is an empty terminal, not a successful answer.
+                        # Retry within the bounded attempt budget; never return an
+                        # empty success that the agent would silently replace with a
+                        # fallback string while the run is marked SUCCEEDED.
+                        if attempt < self.max_retries - 1:
+                            delay = self._retry_delay(
+                                attempt, self.base_delay, self.backoff_factor, self.max_delay
+                            )
+                            logger.warning(
+                                f"[LLM-async] [{get_trace_id()}] empty terminal content "
+                                f"(no tool_calls); retry in {delay:.1f}s"
+                            )
+                            await asyncio.sleep(delay)
+                            continue
+                        if self.circuit_breaker:
+                            await self.circuit_breaker.record_failure()
+                        raise LLMServiceError(
+                            "LLM 响应为空（无 content / tool_calls），不得当作成功"
+                        )
                     return CustomResponse(content, parsed_tool_calls)
                 return CustomResponse("API response format error")
             except (httpx.HTTPStatusError, httpx.RequestError) as e:

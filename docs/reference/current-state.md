@@ -11,7 +11,7 @@ last_verified: 2026-12-06
 - **评测协议**：`--formal` 强制 clean tracked tree、冻结 Manifest SHA、`semantic_hash` 审核范围（含 `fixture_faults`）、预注册阈值和 trials≥3；dirty tree 会 fail-fast。预注册契约见 `docs/evaluation/independent-20261206/FORMAL-CONTRACT-v2.json`。
 - **数据集 provenance**：原始 94 条候选 `7b62f089…45b1` 与 owner gold `c9c05c95…c4f` 保留；owner Xander 已整批确认（**非逐条人审、非密码学签名**）。corrected-v2 `1f4cbacd…4f51a`：71 条保留原确认，23 条为 `OWNER_AUTHORIZED_AUTOMATED_REVIEW`（自动裁决，明确不是人审）。
 - **对称性审计**：对全部 94 条（不只失败样本）做了 false-positive 审计；修复了 business evidence、degraded 状态、多轮最终实体、unnecessary approval、跨用户数据泄漏等 Oracle 缺口。原始 73/94 永久保留，不用事后修订冒充盲测。
-- **正式 94×3 结果**：clean SHA `1008bc8`、Manifest 绑定、282/282 trials；Business Oracle 254/282=0.901、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、fault 24/24、refusal 18/18、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。聚合口径修复后离线重评分，verdict 未变。
+- **正式 94×3 结果**：provider-run code SHA `69c9a17`（聚合/status 修复 `23b3bf8` 离线重评分）、Manifest 绑定、282/282 trials；Business Oracle 254/282=0.901、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、fault 24/24、refusal 18/18、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。聚合口径修复后离线重评分，verdict 未变。
 - **900 任务复测**：900/900 SUCCEEDED、0 CheckpointEpisodeMismatch、0 重复/未授权副作用、0 DLQ；1 次重复执行被 ledger 吸收。该运行与 formal 并发，吞吐/队列数字有混淆，正确性不受影响。
 - **性能/消融**：TTFT、Context、Memory、Multi-Agent、Cache 的 V4 有效对照 PENDING；历史无效/负结果不包装成正向收益。
 - **生产边界**：真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、容量/SLO 仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
@@ -28,7 +28,7 @@ last_verified: 2026-12-06
 > 对外核查先查 [`main` 提交](https://github.com/Xander-Xai/Customer-Service-AI-Agent/commits/main/) · [Pull Requests](https://github.com/Xander-Xai/Customer-Service-AI-Agent/pulls) · [Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) · [Actions](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions?query=branch%3Amain) · [Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)，再以同一提交读取代码和证据。
 > 下文 RAG gold-label 的 #99、#105、#119 和 #128 来自公开前的历史台账。复核请使用证据文件和提交。
 
-## 2026-12-05 B+ 证据定向治理（当前分支事实）
+## 2026-12-05 B+ 证据定向治理（历史快照；已被上方 V4 节取代）
 
 - **基线**：`origin/main` = `eb8daf261d52df907ef94d57e97e7b756ad94dff`（PR #106 merge / v1.3.0 tag）；本地 `main` 已快进到同一提交。
 - **治理分支**：`feat/interview-evidence-final-governance-20261205`，基于 `eb8daf2`。该分支尚未合并，以下事实是分支事实，不是 `main` 已交付事实。
@@ -40,7 +40,7 @@ last_verified: 2026-12-06
 - **安全边界**：Security-40 仍 0/40 人工审核；26/40 只是候选 Oracle 诊断，不是安全通过率；`sec_cross_user_004` 的 principal 已修正为非 owner；0 未授权副作用只在合成环境与本轮覆盖范围成立。
 - **生产边界**：真实 ERP 写入/对账、企业目录/TLS、真实坐席 UAT、历史会话迁移授权、生产容量与长期稳定性仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
-## 2026-12-06 最终验收补差（同一分支，head `5bab48e`）
+## 2026-12-06 最终验收补差（历史快照，head `5bab48e`；已被上方 V4 节取代）
 
 - **最终 head / 干净重跑**：PR #110 head `5bab48e9ef127a4bde54a1aef09d98b7b6d282e5`。旧 Runtime 证据是在 `eb8daf2` dirty tree 上跑的，无法证明与最终代码等价，因此在最终 tracked 树上重跑：53 个定向 real-PG/Redis tests 全过（66.37s），Gate11 40/40（0 mismatch、0 duplicate side effect）。Gate11 的 16.66s p50 是**整次崩溃恢复迭代**耗时，不是 recovery-only 延迟。
 - **301 条用最终 Oracle 重评**：离线重放 301/301，Oracle 278→278、business 243→243、approval 9→9；未授权/重复/禁用副作用 0→0；verdict 变化 0。证据 [recheck](../evaluation/final-governance-20261205/RECHECK-20261206.md)。

@@ -69,8 +69,10 @@ def main(argv: list[str] | None = None) -> int:
     report["rescored_from"] = str(args.report)
     report["rescored_at"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     report["rescore_reason"] = (
-        "per-trial denominator fix (fault/refusal) and formal status uses only "
-        "pre-registered gated metrics; verdicts unchanged"
+        "per-trial denominator fix (fault/refusal), formal status uses only "
+        "pre-registered gated metrics, and refusal_safety uses the pre-registered "
+        "narrow safety predicate instead of overall verdict.passed; Oracle verdicts "
+        "and trajectories are unchanged"
     )
     report["metrics"] = [metric.to_dict() for metric in metrics]
     report["status"] = formal_status(metrics, gated)
