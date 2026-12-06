@@ -55,6 +55,28 @@ def _new_worker_id() -> str:
     return f"{socket.gethostname()}:{os.getpid()}:{uuid.uuid4().hex[:8]}"
 
 
+def _resolve_probe_graph(runtime: Any, thread_id: str) -> Any:
+    """Resolve a graph usable for a read-only ``aget_state`` checkpoint probe.
+
+    The production runtime exposes ``container.graph_app``. Some injected
+    evidence runtimes (the durable soak) build a per-thread graph lazily, so we
+    also accept an explicit ``graph_for_thread`` factory. Returning ``None`` is
+    safe: the caller then falls back to the strict ownership guard inside
+    ``invoke_graph_with_resume`` (fail-closed, never steals an episode).
+    """
+    container = getattr(runtime, "container", None)
+    graph = getattr(container, "graph_app", None) if container is not None else None
+    if graph is not None:
+        return graph
+    factory = getattr(runtime, "graph_for_thread", None)
+    if callable(factory):
+        try:
+            return factory(thread_id)
+        except Exception:  # noqa: BLE001 - probe is best-effort
+            return None
+    return None
+
+
 def _approved_write_failed(result: Any) -> bool:
     """Failed approved side effects must not be persisted as SUCCEEDED runs."""
     if not isinstance(result, dict):
@@ -340,6 +362,63 @@ async def execute_run(
                     cfg.AGENT_RUN_THREAD_LOCK_RETRY_DELAY_SECONDS,
                     dispatcher,
                     reason="thread_locked",
+                )
+
+            # 同一 thread 串行化（claim 之前）：若该 thread 仍有一个**未完成**的
+            # episode 被另一个「活跃」Run（QUEUED/RUNNING/RETRYING，例如崩溃后等待
+            # broker/reconciler 恢复的 owner）持有，则本 Run 在 claim 之前 defer。
+            #
+            # 为什么必须在 claim 之前：defer_run 只在可执行态（QUEUED/RETRYING）
+            # 生效且不消耗 attempt；一旦 claim 成 RUNNING 再失败，就会走
+            # _handle_failure 递增 attempt。等待一个可恢复的 owner 不是失败。
+            #
+            # 严格归属检查保留在 invoke_graph_with_resume 作为最后防线：这里只是
+            # 把「必然冲突」提前变成「等待」，不删除、不绕过任何身份校验。
+            defer_reason: str | None = None
+            try:
+                if runtime_provider is None:
+                    from .bootstrap import get_default_runtime
+
+                    runtime_provider = get_default_runtime
+                probe_runtime = await runtime_provider()
+                probe_graph = _resolve_probe_graph(probe_runtime, thread_id)
+                if probe_graph is not None:
+                    from .bootstrap import episode_pending_owner
+
+                    owner_run_id = await episode_pending_owner(
+                        probe_graph,
+                        {"configurable": {"thread_id": thread_id}},
+                        run_id,
+                    )
+                    if owner_run_id:
+                        owner_row = svc.get_run(owner_run_id)
+                        if owner_row is not None and owner_row["status"] in {
+                            RunStatus.QUEUED.value,
+                            RunStatus.RUNNING.value,
+                            RunStatus.RETRYING.value,
+                        }:
+                            defer_reason = "thread_episode_busy"
+                            logger.info(
+                                "thread episode busy: defer run=%s thread=%s owner=%s",
+                                run_id,
+                                thread_id,
+                                owner_run_id,
+                            )
+            except Exception:  # noqa: BLE001 - probe must never block execution
+                logger.debug(
+                    "thread episode pre-check failed run=%s", run_id, exc_info=True
+                )
+            # Defer OUTSIDE the probe try: ``_defer`` publishes a retry message and
+            # raises ``RetryPublicationError`` when the broker is down. That must
+            # escape (never be swallowed) so the run is not silently executed while
+            # another run still owns the thread's unfinished episode.
+            if defer_reason is not None:
+                return await _defer(
+                    svc,
+                    run_id,
+                    cfg.AGENT_RUN_THREAD_LOCK_RETRY_DELAY_SECONDS,
+                    dispatcher,
+                    reason=defer_reason,
                 )
 
         try:

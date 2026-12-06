@@ -131,6 +131,40 @@ def _validate_checkpoint_owner(
     return pending
 
 
+async def episode_pending_owner(
+    graph: Any, config: dict[str, Any], run_id: str | None
+) -> str | None:
+    """Return the run id that owns an *unfinished* checkpoint on this thread.
+
+    Used for same-thread admission: if another run still has an unfinished
+    episode on the thread (``next`` non-empty) and it is a different run, the
+    caller must wait for that owner instead of failing or stealing the episode.
+
+    Read-only and fail-open: any inspection error returns ``None`` so the caller
+    proceeds to the normal (strict) path rather than being blocked by telemetry.
+    An empty or terminal checkpoint (``next`` empty) returns ``None``.
+    """
+    aget_state = getattr(graph, "aget_state", None)
+    if aget_state is None:
+        return None
+    try:
+        snapshot = await aget_state(config)
+    except Exception:  # noqa: BLE001 - probe must never block execution
+        return None
+    if snapshot is None:
+        return None
+    pending = tuple(getattr(snapshot, "next", ()) or ())
+    if not pending:
+        return None
+    values = getattr(snapshot, "values", None)
+    if not isinstance(values, dict):
+        return None
+    owner = values.get("episode_run_id")
+    if owner is None or owner == run_id:
+        return None
+    return owner
+
+
 async def inspect_episode_checkpoint(
     graph: Any,
     config: dict[str, Any],

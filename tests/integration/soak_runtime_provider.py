@@ -101,6 +101,15 @@ class _SoakRuntime:
         self._registry = registry
         self._checkpointer = checkpointer
 
+    def graph_for_thread(self, thread_id: str):
+        """Expose a graph for the executor's read-only episode pre-check.
+
+        The pre-check must observe the *same* checkpointer-backed world so a
+        queued run can wait for another run's unfinished episode on the thread.
+        The graph is only used for ``aget_state`` here.
+        """
+        return _build_graph(thread_id, self._registry, self._checkpointer)
+
     async def run(
         self,
         *,
@@ -113,7 +122,7 @@ class _SoakRuntime:
         from runtime.bootstrap import invoke_graph_with_resume
         from runtime.context import get_current_run_id
 
-        graph = _build_graph(thread_id, self._registry, self._checkpointer)
+        graph = self.graph_for_thread(thread_id)
         config = {"configurable": {"thread_id": thread_id}}
         state: dict[str, Any] = {
             "episode_run_id": get_current_run_id(),

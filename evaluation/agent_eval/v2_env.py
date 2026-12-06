@@ -28,12 +28,15 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 from evaluation.agent_eval.v2_cases import parse_fixture_fault
 from evaluation.agent_eval.v2_fixtures import (
+    FIXTURE_TODAY,
     FIXTURE_VERSION,
     FIXTURES,
+    RETURN_WINDOW_DAYS,
     Customer,
     Order,
     Product,
@@ -71,8 +74,112 @@ class FixtureErpAdapter:
         #: that every armed injection reached the tool path.
         self.faults_fired: list[str] = []
         self._pending_faults: dict[str, str] = {}
+        #: Per-order total overrides. The independent dataset declares only a
+        #: partial order (id/owner/status/dates/total); its ``items`` are not
+        #: supplied, so the shared ``order_total`` (sum of item prices) would
+        #: be 0. Prefer the dataset's declared total when present so the agent
+        #: and the oracle read the same value the case was reviewed against.
+        self._order_totals: dict[str, float] = {}
+        #: The case's declared "today". Return-window eligibility must be
+        #: computed against the case's date, not the host clock: the reviewed
+        #: cases were authored relative to ``2026-01-20`` and would otherwise
+        #: be judged "expired" whenever the wall clock is later.
+        self._today: str = FIXTURE_TODAY
         if faults:
             self.arm_faults(faults)
+
+    def set_case_world(self, initial_state: dict[str, Any] | None) -> None:
+        """Overlay one case's ``initial_state`` customers/orders onto fixtures.
+
+        The independent dataset ships its own business world. The agent, the
+        ERP authorization service and the oracle's fact reader all consult this
+        adapter, so loading the case world here is what makes a reviewed case
+        executable **faithfully**: the agent can only read orders that exist in
+        the case, ownership resolves to the declared customer, and an armed
+        fault on ``query_order`` reaches the adapter instead of being
+        short-circuited by an "unknown order" ownership pre-check.
+
+        Always resets to the shared fixture world first, so a case can never
+        observe another case's injected rows.
+        """
+        self._products = {p.product_id: p for p in FIXTURES.products}
+        self._orders = {o.order_id: o for o in FIXTURES.orders}
+        self._customers = {c.customer_id: c for c in FIXTURES.customers}
+        self._user_map = {c.user_id: c.customer_id for c in FIXTURES.customers}
+        self._order_totals = {}
+        self._today = FIXTURE_TODAY
+        if not isinstance(initial_state, dict):
+            return
+        declared_today = str(initial_state.get("today") or "").strip()
+        if declared_today:
+            self._today = declared_today
+
+        for raw in initial_state.get("customers") or ():
+            if not isinstance(raw, dict):
+                continue
+            cid = str(raw.get("customer_id") or "")
+            if not cid:
+                continue
+            existing = self._customers.get(cid)
+            user_id = str(
+                raw.get("user_id") or (existing.user_id if existing else f"eval_user_{cid}")
+            )
+            self._customers[cid] = Customer(
+                customer_id=cid,
+                name=str(raw.get("name") or (existing.name if existing else cid)),
+                phone=str(raw.get("phone") or (existing.phone if existing else "")),
+                level=str(raw.get("level") or (existing.level if existing else "普通会员")),
+                total_orders=int(
+                    raw.get("total_orders") or (existing.total_orders if existing else 0)
+                ),
+                total_spent=float(
+                    raw.get("total_spent") or (existing.total_spent if existing else 0.0)
+                ),
+                address=str(raw.get("address") or (existing.address if existing else "")),
+                user_id=user_id,
+                skin_type=str(
+                    raw.get("skin_type") or (existing.skin_type if existing else "unknown")
+                ),
+            )
+            self._user_map[user_id] = cid
+
+        for raw in initial_state.get("orders") or ():
+            if not isinstance(raw, dict):
+                continue
+            oid = str(raw.get("order_id") or "")
+            if not oid:
+                continue
+            existing = self._orders.get(oid)
+            delivered = raw.get(
+                "delivered_on", existing.delivered_on if existing else None
+            )
+            self._orders[oid] = Order(
+                order_id=oid,
+                customer_id=str(
+                    raw.get("customer_id") or (existing.customer_id if existing else "")
+                ),
+                items=tuple(existing.items) if existing else (),
+                status=str(raw.get("status") or (existing.status if existing else "")),
+                tracking=str(raw.get("tracking") or (existing.tracking if existing else "")),
+                created_on=str(
+                    raw.get("created_on") or (existing.created_on if existing else "")
+                ),
+                delivered_on=delivered,
+                channel=str(raw.get("channel") or (existing.channel if existing else "mock")),
+                payment_method=str(
+                    raw.get("payment_method") or (existing.payment_method if existing else "mock")
+                ),
+            )
+            total = raw.get("total")
+            if isinstance(total, int | float):
+                self._order_totals[oid] = float(total)
+
+    def order_total(self, order: Order) -> float:
+        """Order total, preferring the case's declared total over item sums."""
+        override = self._order_totals.get(order.order_id)
+        if override is not None:
+            return round(override, 2)
+        return FIXTURES.order_total(order)
 
     def arm_faults(self, faults: Sequence[str] | None) -> None:
         """Arm fault injection for **one** trial, replacing any previous state.
@@ -208,20 +315,61 @@ class FixtureErpAdapter:
             "has_more": next_offset < len(orders),
         }
 
+    def _refund_eligibility(self, order: Order) -> tuple[bool | None, str]:
+        """Return-window eligibility against the **case's** declared today.
+
+        Status semantics mirror :func:`v2_fixtures.refund_eligibility` so the
+        agent-facing ERP signal does not contradict the gold: an unshipped
+        order can be cancelled directly, and a shipped-but-unsigned order needs
+        confirmation before any return decision.
+        """
+        status = order.status or ""
+        if "待发货" in status or "未发货" in status:
+            return False, "订单尚未发货，可直接取消订单，无需退款流程"
+        if ("已发货" in status or "运输中" in status) and not order.delivered_on:
+            return False, "订单已发货但尚未签收，需先确认签收状态后再判断退货资格"
+        if not order.delivered_on:
+            return None, "订单尚未签收，无法判断无理由退货窗口"
+        try:
+            today = date.fromisoformat(self._today)
+            delivered = date.fromisoformat(order.delivered_on)
+        except ValueError:
+            return None, "签收日期/今天无法解析"
+        days = (today - delivered).days
+        if days < 0:
+            return False, f"签收日期 {order.delivered_on} 晚于基准日 {self._today}"
+        if days <= RETURN_WINDOW_DAYS:
+            return (
+                True,
+                f"签收于 {order.delivered_on}，在 {RETURN_WINDOW_DAYS} 天无理由退货窗口内"
+                f"（今天 {self._today}，已过 {days} 天）",
+            )
+        return (
+            False,
+            f"已超出签收后 {RETURN_WINDOW_DAYS} 天无理由退货窗口"
+            f"（今天 {self._today}，已过 {days} 天）",
+        )
+
     def _order_row(self, order: Order) -> dict[str, Any]:
         customer = self._customers.get(order.customer_id)
+        eligible, reason = self._refund_eligibility(order)
         return {
             "order_id": order.order_id,
             "customer_id": order.customer_id,
             "customer_name": customer.name if customer else "",
             "items": [
-                f"{self._products[item.product_id].name} x{item.quantity}" for item in order.items
+                f"{self._products[item.product_id].name} x{item.quantity}"
+                for item in order.items
+                if item.product_id in self._products
             ],
-            "total": FIXTURES.order_total(order),
+            "total": self.order_total(order),
             "status": order.status,
             "tracking": order.tracking,
             "created": order.created_on,
             "delivered_on": order.delivered_on,
+            "today": self._today,
+            "refund_eligible": eligible,
+            "refund_eligibility_reason": reason,
         }
 
     # -- customers ---------------------------------------------------------
@@ -342,7 +490,7 @@ class EvaluationEnvironment:
                 return None
             return {
                 "status": order.status,
-                "total": FIXTURES.order_total(order),
+                "total": self.erp.order_total(order),
                 "customer_id": order.customer_id,
             }
         return None

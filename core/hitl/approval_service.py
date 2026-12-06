@@ -598,6 +598,7 @@ class ApprovalService:
         reason: str,
         withdrawn_by: str = "customer",
         order_id: str | None = None,
+        run_id: str | None = None,
         now: datetime | None = None,
     ) -> list[dict[str, Any]]:
         """撤回某会话中仍 ``PENDING`` 的审批，返回**实际**被撤回的记录。
@@ -635,6 +636,8 @@ class ApprovalService:
                 .all()
             )
             for row in rows:
+                if run_id is not None and str(row.run_id) != str(run_id):
+                    continue
                 proposal = row.proposal if isinstance(row.proposal, dict) else {}
                 if order_id and str(proposal.get("order_id") or "") != str(order_id):
                     continue

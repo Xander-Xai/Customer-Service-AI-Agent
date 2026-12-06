@@ -343,6 +343,10 @@ class BusinessOracle:
 
         invoked_armed = [entry for entry in armed if tool_of(entry) in invoked]
         unfired_invoked = [entry for entry in invoked_armed if entry not in fired]
+        # An armed-but-unfired fault is a FAILURE: an unfired injection must never
+        # be counted as a successful degradation/recovery. Fault-path *validity*
+        # (whether the case's tool is even reachable) is reported separately by
+        # the security diagnostic; here the trial simply does not pass.
         passed = bool(fired) and not unfired_invoked
         return [
             CheckResult(

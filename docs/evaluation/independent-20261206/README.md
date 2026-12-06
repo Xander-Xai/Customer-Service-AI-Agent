@@ -1,11 +1,23 @@
 # Independent Candidate Set — 2026-12-06
 
-Status: **CANDIDATE ONLY — HUMAN REVIEW REQUIRED**
+Status: **OWNER-REVIEWED (Xander, batch attestation) — see below**
 
 This is a new, independent candidate evaluation set. It was generated from
 scratch on 2026-12-06 and does **not** reuse the exposed 301-case V2 set or the
-historical Security-40 candidates. It is not a gold set and must not be used
-for a formal metric until a human has adjudicated every row.
+historical Security-40 candidates.
+
+> **2026-12-06 review status update.** The owner (Xander) attested in-conversation
+> that the 94 rows were reviewed (no problems) and authorized signing as Xander.
+> This is a **batch owner attestation**, not a per-case human adjudication and not
+> a cryptographic signature. The candidate file
+> (`…indep_20261206.jsonl`, SHA-256 `7b62f089…45b1`) is preserved unmodified. A
+> derived gold file (`…indep_20261206.gold.jsonl`, SHA-256 `c9c05c95…c4f`) carries
+> `annotation_status=human_confirmed`, `reviewer=Xander`; every per-case
+> `content_hash` is unchanged (review fields are excluded from the hash). See
+> `review/OWNER-REVIEW-LEDGER.jsonl` for per-case provenance and
+> `review/OWNER-AUTHORIZED-ADJUDICATION.jsonl` for the separately-labelled
+> automated adjudication of the first evaluation failures. The table below
+> describes the *pre-review candidate* state and is retained for provenance.
 
 ## Dataset
 

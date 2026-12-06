@@ -494,6 +494,10 @@ class V2Harness:
         self.environment.reset()
         erp = getattr(self.environment, "erp", None)
         if erp is not None:
+            # Load this case's declared business world (independent dataset).
+            # Must run before arming faults so an order-scoped fault reaches a
+            # real order instead of an ownership pre-check on a missing one.
+            erp.set_case_world(getattr(case, "initial_state", None))
             erp.reset_calls()
             # Arm this case's fixture faults for exactly one trial. Arming
             # resets the adapter's pending/fired state, so a fault can never

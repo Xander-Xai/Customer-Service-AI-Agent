@@ -80,6 +80,8 @@ def _configure_env(pg_url: str, redis_url: str, work: float, post: float, queue:
         "LANGGRAPH_CHECKPOINT_BACKEND": "postgres",
         "LANGGRAPH_CHECKPOINT_DATABASE_URL": pg_url,
         "AGENT_RUN_THREAD_LOCK_BACKEND": "redis",
+        # DEV_MODE=true 下必须显式要求严格 redis 锁，否则跨进程串行化会被静默降级。
+        "AGENT_RUN_THREAD_LOCK_STRICT": "true",
         "AGENT_RUN_DISPATCH": "celery",
         "AGENT_EXECUTION_MODE": "queued",
         "AGENT_RUN_QUEUE": queue,
