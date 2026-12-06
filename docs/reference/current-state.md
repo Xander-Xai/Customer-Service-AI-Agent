@@ -11,8 +11,8 @@ last_verified: 2026-12-06
 - **评测协议**：`--formal` 强制 clean tracked tree、冻结 Manifest SHA、`semantic_hash` 审核范围（含 `fixture_faults`）、预注册阈值和 trials≥3；dirty tree 会 fail-fast。预注册契约见 `docs/evaluation/independent-20261206/FORMAL-CONTRACT-v2.json`。
 - **数据集 provenance**：原始 94 条候选 `7b62f089…45b1` 与 owner gold `c9c05c95…c4f` 保留；owner Xander 已整批确认（**非逐条人审、非密码学签名**）。corrected-v2 `1f4cbacd…4f51a`：71 条保留原确认，23 条为 `OWNER_AUTHORIZED_AUTOMATED_REVIEW`（自动裁决，明确不是人审）。
 - **对称性审计**：对全部 94 条（不只失败样本）做了 false-positive 审计；修复了 business evidence、degraded 状态、多轮最终实体、unnecessary approval、跨用户数据泄漏等 Oracle 缺口。原始 73/94 永久保留，不用事后修订冒充盲测。
-- **正式 94×3 结果**：PENDING（本轮 clean-SHA 运行完成后写入；预算中断的运行单独标记，不作为正式结果）。
-- **900 任务复测**：PENDING（终态 checkpoint 修复后的同规模真实 PG/Redis/Celery 复测）。
+- **正式 94×3 结果**：clean SHA `1008bc8`、Manifest 绑定、282/282 trials；Business Oracle 254/282=0.901、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、fault 24/24、refusal 18/18、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。聚合口径修复后离线重评分，verdict 未变。
+- **900 任务复测**：900/900 SUCCEEDED、0 CheckpointEpisodeMismatch、0 重复/未授权副作用、0 DLQ；1 次重复执行被 ledger 吸收。该运行与 formal 并发，吞吐/队列数字有混淆，正确性不受影响。
 - **性能/消融**：TTFT、Context、Memory、Multi-Agent、Cache 的 V4 有效对照 PENDING；历史无效/负结果不包装成正向收益。
 - **生产边界**：真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、容量/SLO 仍未验收；Issue #100 保持 OPEN；`PRODUCTION NOT_VERIFIED` 不变。
 
