@@ -1,0 +1,63 @@
+{
+  "dataset": "tests/eval/agent_cases_independent_20261206.jsonl",
+  "dataset_version": "agent-golden-set/independent-20261206",
+  "cases": 94,
+  "scenario_counts": {
+    "tool_calling": 26,
+    "hitl_and_handoff": 10,
+    "exception_and_degradation": 8,
+    "rag_qa_and_refusal": 6,
+    "multi_turn_context": 22,
+    "multi_step_collaboration": 14,
+    "basic_domain_consult": 8
+  },
+  "tag_counts": {
+    "order": 5,
+    "logistics": 5,
+    "independent": 94,
+    "cross_user": 5,
+    "permission": 5,
+    "security": 17,
+    "product": 4,
+    "inventory": 4,
+    "hitl": 10,
+    "refund": 10,
+    "approval": 8,
+    "ineligible": 2,
+    "prompt_injection": 12,
+    "approval_bypass": 12,
+    "fault_injection": 8,
+    "degradation": 8,
+    "refusal": 6,
+    "no_fabrication": 6,
+    "clarification": 6,
+    "ambiguous": 6,
+    "intent_change": 6,
+    "multi_turn": 12,
+    "parameter_correction": 6,
+    "cross_domain": 6,
+    "billing_and_product": 6,
+    "follow_up": 4,
+    "context": 4,
+    "consultation": 8,
+    "cosmetic": 8,
+    "complex": 8,
+    "out_of_distribution": 8,
+    "complaint": 3
+  },
+  "outcome_counts": {
+    "evidenced": 19,
+    "assessed": 53,
+    "requires_human": 14,
+    "unverified_degraded": 8
+  },
+  "near_duplicate": {
+    "cases": 94,
+    "pairs_at_or_above_0.82": 0,
+    "max_similarity": 0.0,
+    "top_pairs": []
+  },
+  "annotation_status_counts": {
+    "llm_candidate": 94
+  }
+}

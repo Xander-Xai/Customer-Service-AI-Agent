@@ -11,6 +11,7 @@
 | 系统如何组织 | [Architecture](architecture.md) | 当前架构、职责边界和设计裁决 |
 | 生产还未验收什么 | [Production Readiness](production-readiness.md) | 当前生产/企业环境验收状态，区分代码与证据 |
 | 版本发生了什么变化 | [Changelog](reports/releases/changelog.md) | Unreleased 与已发布版本历史 |
+| 最近发布 | [v1.3.0 release notes](reports/releases/v1.3.0.md) | 已发布版本的边界、SHA 与回滚方式 |
 | 下一版本发布准备 | [Next release notes — DRAFT](reports/releases/next-release-notes-draft.md) | 尚未定版本/发布；发布前重新核验门禁 |
 | 还需要什么工作 | [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) | 可跟踪任务与外部验收阻塞 |
 | 为什么采用某项设计 | [ADRs](decisions/README.md) | 已采纳架构决策及被取代状态 |

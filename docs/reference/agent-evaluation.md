@@ -6,16 +6,19 @@
 >
 > **V1 与 V2 是两条独立的车道，数字不可合并**：
 > - **V1**（§0–§7）：真实编译图 + **脚本化 LLM**，零出网，衡量编排/治理层行为。
-> - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。用户已审核并确认当前
->   修正版 **301 条** case（审核输入 SHA-256：
->   `cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`）；审批按每条
->   `content_hash` 绑定。应用确认标记后的数据集 SHA-256 为
->   `42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`，当前
->   `human_confirmed=301/301`。**2026-12-02 干净 `main` `a18fe3c…` 的 frozen-50 真实
->   MiniMax 回归 `overall_status=PASS`（Oracle 用例 49/50）**；该结果属于已暴露回归集，
->   不是独立盲测。Judge 校准、pass^k、全量 frozen 180 与模型对照仍未完成，**不得据此
->   宣称生产验收已完成（PRODUCTION NOT_VERIFIED）**。见
->   [冻结 50 报告](../../artifacts/evaluation/agent-eval-v2/frozen-50-20261202/report.json)。
+> - **V2**（§8）：真实编译图 + **真实 provider**，衡量模型行为。2026-12-05 治理审计
+>   无法从仓库证据复现此前的 301 条人工确认：`#103` 删除“伪造 gold”，`#104` 在
+>   没有新增签署物的情况下重新安装 26 条 RAG JUDGED；300 条 V2 的批量 approval 引用
+>   的 review-pack SHA 与任何已提交数据集 blob 不一致。因此当前 301 条已改为
+>   `unknown_provenance`（dataset SHA-256
+>   `2a0fc08b1e8fa56bc778855f2de6c02310f056e993e2f10bf0b7beaecb0d0eb0`），
+>   **不能进入正式 human-confirmed 分母**；正式 V2 指标保持 `NOT_MEASURED`。
+>   真实 MiniMax 批次仅作诊断/回归证据，报告见
+>   [`docs/evaluation/final-governance-20261205/`](../evaluation/final-governance-20261205/)。
+>   2026-12-02 的 frozen-50 `overall_status=PASS`（Oracle 49/50）是历史暴露回归集，
+>   使用旧数据集 `42083d18…` 与旧 PASS 语义，不等于当前正式质量证据。
+>   Judge 校准、pass^k、全量 frozen 180 与模型对照仍未完成，**不得据此宣称生产验收
+>   已完成（PRODUCTION NOT_VERIFIED）**。
 
 ---
 
@@ -313,7 +316,7 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 | 测什么 | 编排 / 治理 / 路由层行为 | 模型行为：路由质量、工具选择、参数正确性、答案质量 |
 | 工具计划来源 | 数据集 | **模型** |
 | 数据集 | `tests/eval/agent_cases.jsonl`（115 条） | `tests/eval/agent_cases_v2.jsonl`（301 条） |
-| 人工确认 | 0 / 115 | **301 / 301 当前 content hash 已确认** |
+| 人工确认 | 0 / 115 | **0 / 301**（301/301 为 `unknown_provenance`；旧 `human_confirmed` 标签不可复现，正式分母为 0） |
 | 状态 | `INCONCLUSIVE`（`route_accuracy` = `NOT_MEASURED`，n=0/0） | **frozen-50 真实回归 `PASS`（49/50 Oracle）；pass^3、全量 frozen 180、Judge 校准与独立盲测 `NOT_MEASURED`** |
 
 **两者的数字永远不合并统计。** V1 的 `tool_selection_accuracy = 1.000` 衡量的是
@@ -366,12 +369,12 @@ python3 scripts/evaluate_agent.py --print-contract   # 完整证据边界
 
 ## 8.3 人工审核门禁与已确认标签
 
-修正版 301 条 case 已由用户基于生成的审核 CSV 确认（PR #104 在 300 条基础上加入 changed-order 退款用例）。审核输入候选
-JSONL SHA-256 为
-`cfe59b93656efda01fd60f3cb9bc79e8d1b774e8223f748e28cc88d09ed09d55`；逐条批准记录绑定
-各自的 `content_hash`，应用人工标记后的当前 JSONL SHA-256 为
-`42083d18a9e6c2a890d3585fd51ac52cfddf1097d7c5b1349a20f3059f175bea`。当前审计状态为
-`human_confirmed=301/301`。此前内容版本的决定因哈希不匹配而 stale，不用于当前分母。
+历史快照：301 条 case 曾以 `human_confirmed=301/301` 记录在旧数据集
+`42083d18…` 上。2026-12-05 治理审计无法复现该人工确认（批量 approval 引用的
+review-pack SHA 不匹配任何已提交 blob，PR #103/#104 的 provenance 互相矛盾），
+因此当前数据集 `2a0fc08b…` 的 301 条统一标记为 `unknown_provenance`，正式
+`human_confirmed` 分母为 0，指标为 `NOT_MEASURED`。旧标签仅作为历史记录保留，
+不得用于正式结论。
 
 这是有意 fail-closed：**人工批准必须绑定被审阅的具体 content hash**，不能把对旧
 版本的批准自动迁移到新版本。任何任务内容、预期行为、fixture 实体或 split 变更后，
@@ -588,8 +591,8 @@ Message、Tool Call ID、Structured Output（`json_schema` → `json_object`
 | 项 | 状态 |
 |---|---|
 | 数据集契约（`agent-eval-dataset/v2`） | **IMPLEMENTED**，30 条契约自测通过 |
-| 数据集（301 条 / 41 族 / 61+60+180） | **IMPLEMENTED**，审计 `PASS`；当前 301/301 为 `human_confirmed` |
-| 人工审核 | **修正版当前 hash 确认 301 / 301**；每条批准均按当前 `content_hash` 绑定 |
+| 数据集（301 条 / 41 族 / 61+60+180） | **IMPLEMENTED**，审计 `PASS`；当前 301/301 为 `unknown_provenance` |
+| 人工审核 | **未证实**；正式 human-confirmed 分母 0/301，需按当前 `content_hash` 重新审核 |
 | Phase 1 人工复核抽样 | **60 条清单已生成**（10 dev / 50 frozen，按场景族隔离）；新清单 60 条均为 `pending`，不改变源数据集审批状态。详见[评审清单](../evaluation/agent-eval-v2-phase1-review-60.md)及[CSV](../evaluation/agent-eval-v2-phase1-review-60.csv) |
 | 真实模型开发集 smoke | **已执行**；如上记录。样本小且非冻结集，不构成正式门禁 PASS |
 | L1 组件 / L2 轨迹 / L3 业务 Oracle | **部分实现**；真实 compiled graph、per-turn trajectory、fixture ERP、authorization、工具 Schema/业务参数指标与每 trial SQL approval/side-effect/handoff ledger Oracle 已接通；fixture 订单状态仍为内存事实，真实 PostgreSQL/ERP 与完整故障隔离覆盖仍需补齐 |

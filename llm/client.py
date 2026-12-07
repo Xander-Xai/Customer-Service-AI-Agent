@@ -47,6 +47,10 @@ class LLMServiceError(Exception):
     pass
 
 
+class _EmptyStreamError(Exception):
+    """Internal signal: the stream ended with no usable channel; safe to retry."""
+
+
 class CustomResponse:
     """LLM 响应包装（v3.5: 支持 Function Calling tool_calls）"""
 
@@ -363,6 +367,27 @@ class OpenAICompatibleClient:
                             quota_mgr.consume_tokens(str(user_id), total_tokens)
                     except Exception:
                         pass
+                    if not content.strip() and not parsed_tool_calls:
+                        # A non-stream response with no user-visible content and no
+                        # tool call is an empty terminal, not a successful answer.
+                        # Retry within the bounded attempt budget; never return an
+                        # empty success that the agent would silently replace with a
+                        # fallback string while the run is marked SUCCEEDED.
+                        if attempt < self.max_retries - 1:
+                            delay = self._retry_delay(
+                                attempt, self.base_delay, self.backoff_factor, self.max_delay
+                            )
+                            logger.warning(
+                                f"[LLM-async] [{get_trace_id()}] empty terminal content "
+                                f"(no tool_calls); retry in {delay:.1f}s"
+                            )
+                            await asyncio.sleep(delay)
+                            continue
+                        if self.circuit_breaker:
+                            await self.circuit_breaker.record_failure()
+                        raise LLMServiceError(
+                            "LLM 响应为空（无 content / tool_calls），不得当作成功"
+                        )
                     return CustomResponse(content, parsed_tool_calls)
                 return CustomResponse("API response format error")
             except (httpx.HTTPStatusError, httpx.RequestError) as e:
@@ -436,6 +461,11 @@ class OpenAICompatibleClient:
                     message = result["choices"][0].get("message", {})
                     return CustomResponse(message.get("content", "") or "")
                 return CustomResponse("API response format error")
+            except _EmptyStreamError:
+                if attempt == self.max_retries - 1:
+                    raise LLMServiceError(
+                        "LLM 流式响应为空（无 content / tool_call / reasoning 通道）"
+                    ) from None
             except (httpx.HTTPStatusError, httpx.RequestError) as e:
                 if attempt == self.max_retries - 1:
                     break
@@ -492,32 +522,60 @@ class OpenAICompatibleClient:
                     if self.circuit_breaker:
                         await self.circuit_breaker.record_success()
 
+                    saw_content = False
+                    saw_tool_or_reasoning = False
+                    finish_reason = None
                     async for line in resp.aiter_lines():
                         if not line:
                             continue
                         if line.startswith("data: "):
                             data = line[6:]
                             if data.strip() == "[DONE]":
-                                return
+                                break
                             try:
                                 chunk = json.loads(data)
                                 if usage_attempt is not None:
                                     usage_attempt.observe(chunk)
                                 choices = chunk.get("choices", [])
                                 if choices:
-                                    finish_reason = choices[0].get("finish_reason")
+                                    if choices[0].get("finish_reason"):
+                                        finish_reason = choices[0].get("finish_reason")
                                     if finish_reason == "length":
                                         logger.warning(
                                             f"[LLM-stream] [{get_trace_id()}] "
                                             f"输出被截断 (finish_reason=length, max_tokens={LLM_MAX_TOKENS})"
                                         )
                                     delta = choices[0].get("delta", {})
+                                    if delta.get("tool_calls") or delta.get("function_call"):
+                                        saw_tool_or_reasoning = True
+                                    if delta.get("reasoning_content") or delta.get("reasoning"):
+                                        saw_tool_or_reasoning = True
                                     content = delta.get("content", "")
                                     if content:
+                                        saw_content = True
                                         yield content
                             except json.JSONDecodeError:
                                 continue
+                    if not saw_content and not saw_tool_or_reasoning:
+                        # An empty terminal is a provider failure, not an answer.
+                        # Nothing has been yielded, so a bounded retry cannot
+                        # duplicate user-visible output or a side effect.
+                        last_empty_error = "EMPTY_CONTENT_CHANNEL"
+                        if attempt < self.max_retries - 1:
+                            logger.warning(
+                                f"[LLM-stream] [{get_trace_id()}] empty terminal "
+                                f"(finish_reason={finish_reason}); retrying"
+                            )
+                            raise _EmptyStreamError(last_empty_error)
+                        raise LLMServiceError(
+                            "LLM 流式响应为空（无 content / tool_call / reasoning 通道）"
+                        )
                 return
+            except _EmptyStreamError:
+                if attempt == self.max_retries - 1:
+                    raise LLMServiceError(
+                        "LLM 流式响应为空（无 content / tool_call / reasoning 通道）"
+                    ) from None
             except (httpx.HTTPStatusError, httpx.RequestError) as e:
                 if attempt == self.max_retries - 1:
                     break

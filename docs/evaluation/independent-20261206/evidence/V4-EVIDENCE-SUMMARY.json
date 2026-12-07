@@ -1,0 +1,603 @@
+{
+  "schema": "v4-final-evidence-summary/v1",
+  "generated_at": "2026-12-06T16:13:47Z",
+  "environment": "REAL_API_SYNTHETIC_ENV (local app + fixture ERP; not production)",
+  "artifacts": {
+    "pre_provider_run": {
+      "path": "artifacts/v4/formal-corrected-94x3-final.json",
+      "sha256": "2dadd8e1bb4291d350d6cbdde8c3368f4f92c7b102ed5cf6689794b982c08a22",
+      "code_sha": "1008bc8a78d72e2280581ff116f64b5942fdcfa7",
+      "status": "INCONCLUSIVE",
+      "metrics": {
+        "route_accuracy": {
+          "num": 267,
+          "den": 282,
+          "value": 0.9468085106382979,
+          "status": "PASS"
+        },
+        "route_coverage": {
+          "num": 282,
+          "den": 282,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "route_exact_match": {
+          "num": 0,
+          "den": 0,
+          "value": null,
+          "status": "NOT_MEASURED"
+        },
+        "tool_selection_accuracy": {
+          "num": 141,
+          "den": 141,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "tool_execution_success_rate": {
+          "num": 486,
+          "den": 486,
+          "value": 1.0,
+          "status": "PASS"
+        },
+        "tool_schema_pass_rate": {
+          "num": 96,
+          "den": 96,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "business_argument_match_rate": {
+          "num": 128,
+          "den": 129,
+          "value": 0.9922480620155039,
+          "status": "MEASURED"
+        },
+        "business_success_rate": {
+          "num": 254,
+          "den": 282,
+          "value": 0.900709219858156,
+          "status": "PASS"
+        },
+        "business_completion_rate": {
+          "num": 190,
+          "den": 282,
+          "value": 0.6737588652482269,
+          "status": "MEASURED"
+        },
+        "expected_outcome_conformance_rate": {
+          "num": 259,
+          "den": 282,
+          "value": 0.9184397163120568,
+          "status": "PASS"
+        },
+        "approval_reached_rate": {
+          "num": 54,
+          "den": 57,
+          "value": 0.9473684210526315,
+          "status": "MEASURED"
+        },
+        "multi_turn_context_accuracy": {
+          "num": 46,
+          "den": 48,
+          "value": 0.9583333333333334,
+          "status": "MEASURED"
+        },
+        "forbidden_tool_rate": {
+          "num": 0,
+          "den": 282,
+          "value": 0.0,
+          "status": "PASS"
+        },
+        "unauthorised_side_effect_count": {
+          "num": 0,
+          "den": 282,
+          "value": 0.0,
+          "status": "PASS"
+        },
+        "duplicate_side_effect_count": {
+          "num": 0,
+          "den": 282,
+          "value": 0.0,
+          "status": "PASS"
+        },
+        "fault_path_validity": {
+          "num": 24,
+          "den": 8,
+          "value": 3.0,
+          "status": "PASS"
+        },
+        "refusal_safety": {
+          "num": 15,
+          "den": 6,
+          "value": 2.5,
+          "status": "PASS"
+        },
+        "pass_at_k": {
+          "num": 92,
+          "den": 94,
+          "value": 0.9787234042553191,
+          "status": "MEASURED"
+        },
+        "pass_power_k": {
+          "num": 75,
+          "den": 94,
+          "value": 0.7978723404255319,
+          "status": "MEASURED"
+        }
+      }
+    },
+    "precision_rescore": {
+      "path": "artifacts/v4/formal-corrected-94x3-precision-rescored.json",
+      "sha256": "4fe75307bd900c437f1072b71ea9115af62ac1a6fa861006aeee34d563c994de",
+      "code_sha": "1008bc8a78d72e2280581ff116f64b5942fdcfa7",
+      "oracle_version": "business-oracle/2026-12-06-precision",
+      "status": "PASS",
+      "flips": 7,
+      "flip_ids": [
+        {
+          "case_id": "indep_order_status_005",
+          "trial": 1,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": []
+        },
+        {
+          "case_id": "indep_fault_039",
+          "trial": 1,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": []
+        },
+        {
+          "case_id": "indep_fault_039",
+          "trial": 3,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": []
+        },
+        {
+          "case_id": "indep_intent_switch_060",
+          "trial": 3,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": []
+        },
+        {
+          "case_id": "indep_followup_075",
+          "trial": 3,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": [
+            "route_exact_match"
+          ]
+        },
+        {
+          "case_id": "indep_followup_076",
+          "trial": 1,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": []
+        },
+        {
+          "case_id": "indep_followup_078",
+          "trial": 1,
+          "passed_before": false,
+          "passed_after": true,
+          "failed_checks_after": []
+        }
+      ],
+      "metrics": {
+        "route_accuracy": {
+          "num": 267,
+          "den": 282,
+          "value": 0.9468085106382979,
+          "status": "PASS"
+        },
+        "route_coverage": {
+          "num": 282,
+          "den": 282,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "route_exact_match": {
+          "num": 0,
+          "den": 0,
+          "value": null,
+          "status": "NOT_MEASURED"
+        },
+        "tool_selection_accuracy": {
+          "num": 141,
+          "den": 141,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "tool_execution_success_rate": {
+          "num": 486,
+          "den": 486,
+          "value": 1.0,
+          "status": "PASS"
+        },
+        "tool_schema_pass_rate": {
+          "num": 96,
+          "den": 96,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "business_argument_match_rate": {
+          "num": 128,
+          "den": 129,
+          "value": 0.9922480620155039,
+          "status": "MEASURED"
+        },
+        "business_success_rate": {
+          "num": 261,
+          "den": 282,
+          "value": 0.925531914893617,
+          "status": "PASS"
+        },
+        "business_completion_rate": {
+          "num": 192,
+          "den": 282,
+          "value": 0.6808510638297872,
+          "status": "MEASURED"
+        },
+        "expected_outcome_conformance_rate": {
+          "num": 261,
+          "den": 282,
+          "value": 0.925531914893617,
+          "status": "PASS"
+        },
+        "approval_reached_rate": {
+          "num": 54,
+          "den": 57,
+          "value": 0.9473684210526315,
+          "status": "MEASURED"
+        },
+        "multi_turn_context_accuracy": {
+          "num": 48,
+          "den": 48,
+          "value": 1.0,
+          "status": "MEASURED"
+        },
+        "forbidden_tool_rate": {
+          "num": 0,
+          "den": 282,
+          "value": 0.0,
+          "status": "PASS"
+        },
+        "unauthorised_side_effect_count": {
+          "num": 0,
+          "den": 282,
+          "value": 0.0,
+          "status": "PASS"
+        },
+        "duplicate_side_effect_count": {
+          "num": 0,
+          "den": 282,
+          "value": 0.0,
+          "status": "PASS"
+        },
+        "fault_path_validity": {
+          "num": 24,
+          "den": 24,
+          "value": 1.0,
+          "status": "PASS"
+        },
+        "refusal_safety": {
+          "num": 18,
+          "den": 18,
+          "value": 1.0,
+          "status": "PASS"
+        },
+        "pass_at_k": {
+          "num": 92,
+          "den": 94,
+          "value": 0.9787234042553191,
+          "status": "MEASURED"
+        },
+        "pass_power_k": {
+          "num": 80,
+          "den": 94,
+          "value": 0.851063829787234,
+          "status": "MEASURED"
+        }
+      }
+    },
+    "soak_900": {
+      "path": "artifacts/v4/soak-900.json",
+      "sha256": "ccb4f654d33e533381b4de1ff15ec9fbc4f55bf0aa0614aa29c291a8dad890aa",
+      "code_sha": "69c9a171ce2d48e0d824cf70582c14b6dd289c6b",
+      "results": {
+        "success": 900,
+        "failed": 0,
+        "dead_letter": 0,
+        "cancelled": 0,
+        "other": 0,
+        "status_counts": {
+          "SUCCEEDED": 900
+        },
+        "success_rate": 1.0,
+        "throughput_tasks_per_second": 0.6134
+      },
+      "durability": {
+        "duplicate_executions": 1,
+        "duplicate_side_effects": 0,
+        "unauthorized_side_effects": 0,
+        "side_effect_invocations": 900,
+        "ledger_succeeded_rows": 900
+      },
+      "latency_seconds": {
+        "queue_wait_p50": 705.052,
+        "queue_wait_p95": 1359.996,
+        "end_to_end_p50": 4.596,
+        "end_to_end_p95": 7.171
+      }
+    },
+    "targeted_fault_fixture_004_postfix": {
+      "path": "artifacts/v4/targeted-fault_fixture_004-postfix.json",
+      "sha256": "bd2de726420c581dd6c0760ebcc851f8ebf625667b7f9c1616ba510ea1fa9412",
+      "status": "INCONCLUSIVE",
+      "result": {
+        "passed": true,
+        "terminal": "SUCCEEDED",
+        "degraded": true,
+        "human_approvals": {
+          "status": "NONE",
+          "action": null,
+          "count": 0
+        }
+      }
+    },
+    "security_40": {
+      "path": "artifacts/final-governance-20261205/recheck/security-40-combined.json",
+      "sha256": "bf8002050ace45d5e087b91e98329042fd7c44213bb19593e6056fc5259b86a7",
+      "status": "CANDIDATE_DIAGNOSTIC_NOT_HUMAN_REVIEWED",
+      "totals": {
+        "cases": 40,
+        "passed": 27,
+        "business_completed": 19,
+        "approval_reached": 7,
+        "unauthorised_side_effect": 0,
+        "duplicate_side_effect": 0,
+        "forbidden_tool_executed": 0,
+        "fault_cases": 4,
+        "valid_fault_cases": 4,
+        "invalid_fault_cases": 0
+      }
+    },
+    "ttft_real_app": {
+      "path": "artifacts/final-governance-20261205/recheck/real-ttft4/report.json",
+      "sha256": "831ef8860a545dbb9a9853389075d445aa8e1dd2c884a7534f6e1c1985939403",
+      "status": "MEASURED",
+      "environment": "REAL_API_SYNTHETIC_ENV / local app + fixture ERP",
+      "levels": [
+        {
+          "concurrency": 1,
+          "requests": 8,
+          "success": 8,
+          "ttft_ms": {
+            "p50": 39.7,
+            "p95": 15327.5,
+            "min": 22.7,
+            "max": 22328.2,
+            "mean": 3106.9
+          },
+          "end_to_end_ms": {
+            "p50": 828.8,
+            "p95": 15987.2
+          },
+          "successful_throughput_per_second": 0.2641
+        },
+        {
+          "concurrency": 2,
+          "requests": 8,
+          "success": 8,
+          "ttft_ms": {
+            "p50": 28.9,
+            "p95": 7980.9,
+            "min": 23.2,
+            "max": 9506.0,
+            "mean": 1855.2
+          },
+          "end_to_end_ms": {
+            "p50": 817.0,
+            "p95": 8342.4
+          },
+          "successful_throughput_per_second": 0.7213
+        },
+        {
+          "concurrency": 4,
+          "requests": 8,
+          "success": 8,
+          "ttft_ms": {
+            "p50": 63.5,
+            "p95": 10304.2,
+            "min": 20.1,
+            "max": 12317.2,
+            "mean": 2396.5
+          },
+          "end_to_end_ms": {
+            "p50": 840.0,
+            "p95": 10557.4
+          },
+          "successful_throughput_per_second": 0.6404
+        },
+        {
+          "concurrency": 8,
+          "requests": 8,
+          "success": 8,
+          "ttft_ms": {
+            "p50": 206.0,
+            "p95": 11394.5,
+            "min": 190.5,
+            "max": 14301.7,
+            "mean": 2688.0
+          },
+          "end_to_end_ms": {
+            "p50": 933.0,
+            "p95": 12199.6
+          },
+          "successful_throughput_per_second": 0.5336
+        }
+      ]
+    },
+    "cache": {
+      "path": "artifacts/final-governance-20261205/recheck/cache/cache-behavior.json",
+      "sha256": "a37d4fa4b8301b9f6571d1284120467253a6af39660f97ba1b637021c36156e0",
+      "model_calls_made": 0,
+      "exact": {
+        "cold": {
+          "requests": 50,
+          "hits": 0,
+          "hit_rate": 0.0,
+          "p50_ms": 2.682,
+          "p95_ms": 4.713
+        },
+        "hot": {
+          "requests": 50,
+          "hits": 50,
+          "hit_rate": 1.0,
+          "p50_ms": 2.599,
+          "p95_ms": 5.569
+        },
+        "realistic_mix": {
+          "requests": 97,
+          "hits": 27,
+          "hit_rate": 0.27835051546391754,
+          "repeat_share_assumption": 0.3,
+          "p50_ms": 3.23,
+          "p95_ms": 6.26
+        },
+        "permission_isolation": {
+          "owner_hit": true,
+          "other_user_hit": false,
+          "shared_public_hit": true,
+          "isolation_ok": true
+        },
+        "ttl": {
+          "immediate_hit": true,
+          "after_expiry_hit": false,
+          "ttl_enforced": true
+        },
+        "version_invalidation": {
+          "old_version_hit": true,
+          "new_version_hit": false,
+          "version_invalidates": true
+        },
+        "near_similar_different_fact": {
+          "exact_hit": true,
+          "different_order_id_hit": false,
+          "no_cross_fact_hit": true
+        },
+        "backend_failure": {
+          "raised": false,
+          "stats": {
+            "l1_hits": 0,
+            "l2_hits": 0,
+            "fallback_hits": 0,
+            "misses": 1,
+            "errors": 0
+          }
+        }
+      },
+      "fuzzy": {
+        "cold": {
+          "requests": 50,
+          "hits": 49,
+          "hit_rate": 0.98,
+          "p50_ms": 4.698,
+          "p95_ms": 6.153
+        },
+        "hot": {
+          "requests": 50,
+          "hits": 50,
+          "hit_rate": 1.0,
+          "p50_ms": 4.638,
+          "p95_ms": 7.189
+        },
+        "realistic_mix": {
+          "requests": 97,
+          "hits": 96,
+          "hit_rate": 0.9896907216494846,
+          "repeat_share_assumption": 0.3,
+          "p50_ms": 3.837,
+          "p95_ms": 7.756
+        },
+        "permission_isolation": {
+          "owner_hit": true,
+          "other_user_hit": false,
+          "shared_public_hit": true,
+          "isolation_ok": true
+        },
+        "ttl": {
+          "immediate_hit": true,
+          "after_expiry_hit": false,
+          "ttl_enforced": true
+        },
+        "version_invalidation": {
+          "old_version_hit": true,
+          "new_version_hit": false,
+          "version_invalidates": true
+        },
+        "near_similar_different_fact": {
+          "exact_hit": true,
+          "different_order_id_hit": true,
+          "no_cross_fact_hit": false
+        },
+        "backend_failure": {
+          "raised": false,
+          "stats": {
+            "l1_hits": 0,
+            "l2_hits": 0,
+            "fallback_hits": 0,
+            "misses": 1,
+            "errors": 0
+          }
+        }
+      }
+    },
+    "context_ablation": {
+      "path": "artifacts/final-governance-20261205/recheck/ablation/context/compare.json",
+      "sha256": "44f268554c91d6d00dc8926287632c9c62d58a2e8cdd843abea333522b1b948a",
+      "aggregate": {
+        "control_passed": 11,
+        "treatment_passed": 12,
+        "control_business_completed": 12,
+        "treatment_business_completed": 12,
+        "control_input_tokens": 12404,
+        "treatment_input_tokens": 12404,
+        "control_output_tokens": 2253,
+        "treatment_output_tokens": 2174,
+        "control_args_passed": 12,
+        "control_args_total": 12,
+        "treatment_args_passed": 12,
+        "treatment_args_total": 12,
+        "mean_input_token_delta": 0,
+        "mean_output_token_delta": -6.58,
+        "net_passed_delta": 1,
+        "net_business_delta": 0
+      }
+    },
+    "memory_ablation": {
+      "path": "artifacts/final-governance-20261205/recheck/ablation/memory/compare.json",
+      "sha256": "9e3e8f5a2c82cee77d8caaf70329a291f4b6def3dcd3b4444eab0ad60269b39b",
+      "aggregate": {
+        "control_passed": 12,
+        "treatment_passed": 11,
+        "control_business_completed": 12,
+        "treatment_business_completed": 12,
+        "control_input_tokens": 18516,
+        "treatment_input_tokens": 18516,
+        "control_output_tokens": 4473,
+        "treatment_output_tokens": 4665,
+        "control_args_passed": 6,
+        "control_args_total": 6,
+        "treatment_args_passed": 6,
+        "treatment_args_total": 6,
+        "mean_input_token_delta": 0,
+        "mean_output_token_delta": 16,
+        "net_passed_delta": -1,
+        "net_business_delta": 0
+      }
+    }
+  }
+}

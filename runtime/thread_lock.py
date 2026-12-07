@@ -175,10 +175,17 @@ def get_thread_lock_manager() -> ThreadLock:
     if _manager is not None:
         return _manager
 
-    from core.config import AGENT_RUN_THREAD_LOCK_BACKEND, DEV_MODE, REDIS_URL
+    from core.config import (
+        AGENT_RUN_THREAD_LOCK_BACKEND,
+        AGENT_RUN_THREAD_LOCK_STRICT,
+        DEV_MODE,
+        REDIS_URL,
+    )
 
     backend = AGENT_RUN_THREAD_LOCK_BACKEND
-    if DEV_MODE and backend == "redis":
+    # DEV_MODE 下默认降级为进程内锁，但显式 redis + STRICT 必须生效：否则跨进程
+    # 互斥被静默关闭（soak/分布式回归会因此暴露出非真实的并发冲突）。
+    if DEV_MODE and backend == "redis" and not AGENT_RUN_THREAD_LOCK_STRICT:
         backend = "memory"
     _manager = build_thread_lock(backend, REDIS_URL)
     return _manager

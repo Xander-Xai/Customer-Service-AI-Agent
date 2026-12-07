@@ -370,6 +370,24 @@ async def cancel_run(run_id: str, request: Request):
     cancelled = service.cancel_run(run_id)
     after = cancelled["status"]
     run_metrics.record_run_status(after)
+    if before != after and run.get("thread_id"):
+        # 取消 run 也必须让其尚未决策的审批失效：否则该 run 的 PENDING 审批
+        # 仍可能被迟到批准并触发副作用。按 run_id 精确撤回（不误伤同线程的
+        # 其它独立审批）。失败不影响取消结果，但要可观测。
+        try:
+            import asyncio
+
+            from core.hitl.approval_service import get_approval_service
+
+            await asyncio.to_thread(
+                get_approval_service().withdraw_pending_for_thread,
+                thread_id=run["thread_id"],
+                reason="run cancelled by API",
+                withdrawn_by="system",
+                run_id=run_id,
+            )
+        except Exception:  # noqa: BLE001 - 审批库不可用时取消仍然有效
+            logger.warning("cancel run 时撤回待审批失败 run_id=%s", run_id, exc_info=True)
     if before != after:
         logger.info("run 已取消 run_id=%s %s -> %s", run_id, before, after)
     payload = _serialize(cancelled)

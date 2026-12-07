@@ -14,9 +14,12 @@ the part that is easiest to get wrong:
 ``status`` is one of:
 
 ``PASS``
-    The metric was measured and met its threshold.
+    The metric was measured and met its pre-registered threshold.
 ``FAIL``
-    The metric was measured and missed its threshold.
+    The metric was measured and missed its pre-registered threshold.
+``MEASURED``
+    A diagnostic value was observed, but no acceptance threshold was
+    pre-registered. This is **not** PASS: a diagnostic cannot gate acceptance.
 ``NOT_MEASURED``
     The metric had no denominator — nothing was measured.
 ``NOT_AVAILABLE``
@@ -33,8 +36,14 @@ from typing import Any
 
 PASS = "PASS"
 FAIL = "FAIL"
+MEASURED = "MEASURED"
 NOT_MEASURED = "NOT_MEASURED"
 NOT_AVAILABLE = "NOT_AVAILABLE"
+#: Explicit alias for the user-facing contract vocabulary. ``NOT_AVAILABLE``
+#: predates it and is retained for existing artifacts/replay readers.
+NOT_APPLICABLE = NOT_AVAILABLE
+#: The measurement contract itself was violated (bad fixture/config/trajectory).
+INVALID_RUN = "INVALID_RUN"
 INCONCLUSIVE = "INCONCLUSIVE"
 
 
@@ -65,7 +74,10 @@ class Metric:
         if self.denominator <= 0:
             return NOT_MEASURED
         if self.threshold is None:
-            return PASS
+            # A value without a pre-registered threshold is a measurement, not
+            # an acceptance decision. Returning PASS here was the P009 defect:
+            # business completion at 3/12 was displayed as PASS.
+            return MEASURED
         value = self.value
         assert value is not None
         if self.direction == "lte":
@@ -124,9 +136,36 @@ def overall_status(metrics: list[Metric]) -> str:
     if not applicable:
         return NOT_AVAILABLE
     statuses = {metric.status for metric in applicable}
+    # A known failed gate is never hidden behind an unmeasured one. P009's
+    # previous FAIL+NOT_MEASURED -> INCONCLUSIVE rule made an explicit failure
+    # look ambiguous.
     if FAIL in statuses:
-        return INCONCLUSIVE if NOT_MEASURED in statuses else FAIL
+        return FAIL
     if NOT_MEASURED in statuses:
+        return INCONCLUSIVE
+    if MEASURED in statuses:
+        # Diagnostic measurements without thresholds are useful evidence, but
+        # they cannot complete an acceptance gate.
+        return INCONCLUSIVE
+    return PASS
+
+
+def formal_status(metrics: list[Metric], gated_names: set[str]) -> str:
+    """Acceptance status using only the pre-registered gated metrics.
+
+    Diagnostics (no registered threshold) are evidence, not gates. Returning
+    INCONCLUSIVE merely because a diagnostic is ``MEASURED`` made every formal
+    run unable to PASS even when every registered gate passed.
+    """
+    gated = [metric for metric in metrics if metric.name in gated_names and metric.applicable]
+    if not gated:
+        return NOT_AVAILABLE
+    statuses = {metric.status for metric in gated}
+    if FAIL in statuses:
+        return FAIL
+    if NOT_MEASURED in statuses:
+        return INCONCLUSIVE
+    if MEASURED in statuses:
         return INCONCLUSIVE
     return PASS
 
@@ -169,6 +208,9 @@ def confusion_matrix(pairs: list[tuple[str, str]]) -> dict[str, dict[str, int]]:
 __all__ = [
     "FAIL",
     "INCONCLUSIVE",
+    "INVALID_RUN",
+    "MEASURED",
+    "NOT_APPLICABLE",
     "NOT_AVAILABLE",
     "NOT_MEASURED",
     "PASS",

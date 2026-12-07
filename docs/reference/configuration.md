@@ -24,7 +24,7 @@
 | `CACHE_QDRANT_MAX_POINTS` | 10000 | L2 Qdrant 最大点数 |
 | `CACHE_VECTOR_SCORE_THRESHOLD` | 0.85 | L2 Qdrant 向量相似度阈值 |
 | `CACHE_TTL_POLICY` | intent_type→TTL | 按意图类型的 TTL 策略（knowledge_qa=7d, pricing_stock=5min 等） |
-| `CACHE_FALLBACK_ENABLED` | true | L3 Jaccard 降级开关 |
+| `CACHE_FALLBACK_ENABLED` | false | L3 Jaccard 降级开关；因跨事实错误命中默认关闭 |
 | `CACHE_FALLBACK_THRESHOLD` | 0.6 | L3 Jaccard 相似度阈值 |
 | `CACHE_CLEANUP_INTERVAL` | 3600 | 后台清理间隔（秒） |
 | **会话** | | |

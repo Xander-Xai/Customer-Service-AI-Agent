@@ -55,7 +55,9 @@ _SOURCE_SUFFIXES = frozenset(
         ".sql",
         ".html",
         ".css",
-        ".jsonl",
+        # Deliberately NOT ".jsonl": evaluation checkpoints/reports are evidence
+        # outputs. Counting them made a run's own `.partial.jsonl` change the code
+        # fingerprint, so `--resume` always refused as "dirty" on the next attempt.
     }
 )
 

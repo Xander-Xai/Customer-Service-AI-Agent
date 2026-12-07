@@ -2,6 +2,15 @@
 
 > 本文档记录 Customer Service AI Agent 多智能体客服系统的所有版本变更。
 
+## v1.3.0 — 2026-12-05
+
+Final governance / clean-SHA evidence release, **not production GA**. Merge
+commit and tag target `eb8daf261d52df907ef94d57e97e7b756ad94dff`; PR #106
+delivery head `1868294`; formal eval SHA `106dfa8`. See
+[v1.3.0 notes](v1.3.0.md). The historical `301 human_confirmed` claim is
+superseded by the 2026-12-05 provenance audit; formal human-confirmed metrics
+are `NOT_MEASURED` on the governance branch.
+
 ## Unreleased
 
 - 2026-12-02 `v1.2.1` Runtime recovery patch（见 [release notes](v1.2.1.md)）：Gate11 seed checkpoint 修复、冻结 50 重跑证据入库、RAG reviewed-gold 诊断与文档统一。

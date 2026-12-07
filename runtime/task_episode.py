@@ -91,7 +91,7 @@ def read_task_episode(
             identity_mismatch = True
             continue
         expires = _utc(row.expires_at)
-        known_statuses = {"PENDING", "APPROVED", "REJECTED", "EXPIRED"}
+        known_statuses = {"PENDING", "APPROVED", "REJECTED", "EXPIRED", "WITHDRAWN"}
         status = row.status if row.status in known_statuses else "UNKNOWN"
         if status == "PENDING" and expires is not None and expires <= observed:
             status = "EXPIRED_PENDING_RECONCILIATION"

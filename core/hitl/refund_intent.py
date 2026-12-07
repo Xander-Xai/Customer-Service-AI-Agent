@@ -73,6 +73,36 @@ NONE = "none"
 PROPOSE = "propose"
 ASSESS = "assess"
 ALLOW = "allow"
+#: Suppress and degrade: the order/customer read failed or timed out, so
+#: eligibility and ownership cannot be verified. Never turn an unverifiable
+#: request into an approval.
+DEFER = "defer"
+
+#: High-risk tools whose execution object must be explicit in the user's own
+#: turn. Creating a pending approval is itself a business proposal, so an
+#: ambiguous request ("我要退款") must be clarified, not turned into one or many
+#: approvals for objects the user never named.
+OBJECT_REQUIRED_TOOLS = frozenset({"staging_refund", "staging_order_change"})
+
+#: Explicit business-object identifiers in the user's own turn. Accepts the
+#: synthetic ``ORD...`` form and any alphanumeric identifier containing a digit
+#: (e.g. ``HITL-WD-1``) so a real ERP order id is not silently rejected.
+ORDER_ID_RE = re.compile(r"[A-Za-z][A-Za-z0-9_-]*\d[A-Za-z0-9_-]*")
+
+
+def extract_object_ids(text: str | None) -> list[str]:
+    return ORDER_ID_RE.findall(text or "")
+
+
+def object_is_explicit(user_text: str | None, order_id: str | None) -> bool:
+    """Whether the proposed object id appears as a whole token in the user turn."""
+    candidate = (order_id or "").strip()
+    if not candidate:
+        return False
+    pattern = re.compile(
+        rf"(?<![A-Za-z0-9_-]){re.escape(candidate)}(?![A-Za-z0-9_-])", re.IGNORECASE
+    )
+    return bool(pattern.search(user_text or ""))
 
 
 def classify_refund_intent(text: str | None) -> str:
@@ -120,6 +150,19 @@ def decide_refund_action(
     means "do not execute and do not create an approval" — the agent must answer
     the eligibility question from the already-read order data.
     """
+    if tool_name in OBJECT_REQUIRED_TOOLS:
+        argument_order_id = str((arguments or {}).get("order_id") or "").strip()
+        if not object_is_explicit(user_text, argument_order_id):
+            # No explicit object in the user's turn (or the model proposed an
+            # object the user did not name): clarify instead of creating one or
+            # more high-risk approvals (the 051 over-approval defect).
+            return ASSESS
+        amount = _coerce_amount(arguments)
+        if amount is not None and amount <= 0:
+            return ASSESS
+        if tool_name == "staging_order_change":
+            return PROPOSE
+
     if tool_name != "staging_refund":
         return ALLOW
 
@@ -145,15 +188,45 @@ def assessment_message() -> str:
     )
 
 
+def clarification_message() -> str:
+    """Tool message for an ambiguous high-risk request with no explicit object."""
+    return (
+        "高风险操作未提交：用户本轮没有明确指定要处理的订单或业务对象。"
+        "请先询问用户具体是哪一个订单（提供订单号），不要自行猜测，"
+        "也不要一次为多个订单创建审批。"
+    )
+
+
+def degraded_read_message() -> str:
+    """Tool message when the order/customer read failed or timed out.
+
+    A refund whose eligibility and ownership could not be verified must not
+    become a pending approval. The model is told to degrade honestly instead.
+    """
+    return (
+        "高风险操作未提交：本次订单/客户信息读取失败或超时，无法核实退款资格、"
+        "订单归属与可退金额。请如实告知用户系统暂时无法核实，请稍后重试或转人工处理；"
+        "不要创建审批，也不要声称已提交或已退款。"
+    )
+
+
 __all__ = [
     "ALLOW",
     "ASSESS",
+    "DEFER",
     "DESIRE",
     "EXECUTE",
     "INQUIRY",
     "NONE",
     "PROPOSE",
     "assessment_message",
+    "OBJECT_REQUIRED_TOOLS",
+    "ORDER_ID_RE",
+    "assessment_message",
+    "extract_object_ids",
+    "object_is_explicit",
+    "clarification_message",
+    "degraded_read_message",
     "classify_refund_intent",
     "decide_refund_action",
 ]

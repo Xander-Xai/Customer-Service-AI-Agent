@@ -177,6 +177,48 @@ class TestRealClientTimeoutIsEffective:
         assert isinstance(sent, httpx.Timeout)
         assert sent == httpx.Timeout(1.5)
 
+    async def test_empty_content_without_tool_calls_is_a_failure(self):
+        from llm.client import LLMServiceError
+
+        client = OpenAICompatibleClient(
+            api_key="contract-test-key", base_url="http://contract-test-empty", model="test-model"
+        )
+        client.max_retries = 1
+        http = self._mock_http("")
+        with (
+            patch.object(client, "_get_async_client", return_value=http),
+            pytest.raises(LLMServiceError, match="响应为空"),
+        ):
+            await client.async_invoke([HumanMessage(content="hi")])
+
+    async def test_tool_call_only_response_is_not_an_empty_failure(self):
+        from llm.client import CustomResponse
+
+        client = OpenAICompatibleClient(
+            api_key="contract-test-key", base_url="http://contract-test-tool", model="test-model"
+        )
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.json.return_value = {
+            "choices": [
+                {
+                    "message": {
+                        "content": "",
+                        "tool_calls": [
+                            {"id": "c1", "function": {"name": "query_order", "arguments": "{}"}}
+                        ],
+                    }
+                }
+            ]
+        }
+        resp.raise_for_status = MagicMock()
+        http = AsyncMock()
+        http.post = AsyncMock(return_value=resp)
+        with patch.object(client, "_get_async_client", return_value=http):
+            result = await client.async_invoke([HumanMessage(content="hi")])
+        assert isinstance(result, CustomResponse)
+        assert result.tool_calls and result.tool_calls[0]["name"] == "query_order"
+
     async def test_timeout_accepts_positional_argument(self):
         """位置传参也成立 —— 与降级实现保持同一形态"""
         client = OpenAICompatibleClient(

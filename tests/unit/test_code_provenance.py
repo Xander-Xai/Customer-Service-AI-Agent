@@ -131,3 +131,15 @@ def test_no_secrets_in_provenance(git_repo: Path):
     assert "token" not in text
     assert "secret" not in text
     assert "password" not in text
+
+
+def test_untracked_jsonl_evidence_does_not_make_code_dirty(git_repo: Path):
+    """A run's own .partial.jsonl must not change the code fingerprint.
+
+    Otherwise ``--resume`` sees a different untracked-source digest on the
+    second attempt and refuses to continue a legitimate budget-stopped run.
+    """
+    (git_repo / "report.partial.jsonl").write_text('{"trial": 1}\n', encoding="utf-8")
+    prov = collect_code_provenance(git_repo)
+    assert prov.dirty is False
+    assert prov.untracked_source_sha256 is None

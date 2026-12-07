@@ -22,7 +22,9 @@
 - **多轮指标**：从“无异常+非空回复”改为按家族的确定性断言（指代/订单继承、澄清后作答、
   需求变更跟随、取消确认）；v2 manifest 的多轮分母全部为真实多轮样本。
 - **语义 Oracle**：新增假办结/假拒答/投诉承接护栏；11/11 注入缺陷检出，
-  50 条真实轨迹重放 0 失配，合法拒答/转人工 0 误判；MiniMax Judge 作为校准前诊断层。
+  50 条 positive controls 重放：48 条不变、2 条预期故障注入变化
+  (`exception_erp_timeout_001/004`)、0 条意外失配；合法拒答/转人工 0 误判；
+  MiniMax Judge 作为校准前诊断层。
 - **故障注入**：V2 harness 支持 `fixture_faults` 并校验“注入确实触达”，exception 家族
   不再跑 happy path。
 - **计量**：流式补 `stream_options.include_usage`；真实探针与复测 trial usage 见证据。

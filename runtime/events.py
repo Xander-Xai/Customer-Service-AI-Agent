@@ -59,6 +59,14 @@ EVENT_CANCELLED = "cancelled"
 #: 单个 run 事件保留条数上限（控制 Redis 内存；超出后旧事件被裁剪）
 DEFAULT_MAXLEN = int(os.getenv("AGENT_RUN_EVENT_MAXLEN", "500"))
 
+#: Observability must never own the business critical path. The sync redis client
+#: is bounded by socket timeouts, and a small circuit breaker stops retrying a
+#: dead endpoint on every lifecycle event. These are deliberately separate from
+#: any authority/lease TTL: losing an event only loses a rebuildable notification.
+PUBLISH_TIMEOUT_SECONDS = float(os.getenv("RUN_EVENT_PUBLISH_TIMEOUT_SECONDS", "1.5"))
+PUBLISH_FAILURE_THRESHOLD = int(os.getenv("RUN_EVENT_FAILURE_THRESHOLD", "3"))
+PUBLISH_COOLDOWN_SECONDS = float(os.getenv("RUN_EVENT_COOLDOWN_SECONDS", "30"))
+
 #: 允许写入事件负载的 key 白名单，避免把 query / 用户输入等敏感内容塞进 Redis。
 #: label/查询文本不进入事件流是刻意的安全约束。
 _SAFE_FIELDS = frozenset(
@@ -101,9 +109,22 @@ class RunEventPublisher:
     无关，worker 的长生命周期 loop 和测试的短生命周期 loop 都能安全复用。
     """
 
-    def __init__(self, client: Any = None, *, maxlen: int = DEFAULT_MAXLEN):
+    def __init__(
+        self,
+        client: Any = None,
+        *,
+        maxlen: int = DEFAULT_MAXLEN,
+        publish_timeout: float = PUBLISH_TIMEOUT_SECONDS,
+        failure_threshold: int = PUBLISH_FAILURE_THRESHOLD,
+        cooldown_seconds: float = PUBLISH_COOLDOWN_SECONDS,
+    ):
         self._client = client
         self._maxlen = maxlen
+        self._publish_timeout = max(0.05, publish_timeout)
+        self._failure_threshold = max(1, failure_threshold)
+        self._cooldown_seconds = max(0.0, cooldown_seconds)
+        self._consecutive_failures = 0
+        self._circuit_open_until = 0.0
 
     def _ensure_client(self):
         if self._client is None:
@@ -112,7 +133,16 @@ class RunEventPublisher:
             from core.config import REDIS_URL
 
             self._client = redis_lib.Redis.from_url(
-                REDIS_URL, decode_responses=True, socket_timeout=2
+                REDIS_URL,
+                decode_responses=True,
+                # Bound connect/read so a dead Redis cannot pin the worker thread
+                # for seconds. ``retry_on_timeout`` is off: retrying an
+                # observability write is the caller's circuit-breaker decision.
+                socket_connect_timeout=1.0,
+                socket_timeout=1.0,
+                retry_on_timeout=False,
+                health_check_interval=0,
+                max_connections=4,
             )
         return self._client
 
@@ -122,12 +152,30 @@ class RunEventPublisher:
         """写入一条事件，返回 Redis 生成的 event id（失败返回 None）。"""
         fields = {"event": event, **sanitize_payload(payload), "ts": _now_iso()}
         key = events_key(run_id)
+        now = asyncio.get_running_loop().time()
+        if now < self._circuit_open_until:
+            # Fail fast while the circuit is open; do not touch a dead endpoint.
+            return None
         try:
             client = self._ensure_client()
-            return await asyncio.to_thread(
-                client.xadd, key, fields, maxlen=self._maxlen, approximate=True
+            event_id = await asyncio.wait_for(
+                asyncio.to_thread(client.xadd, key, fields, maxlen=self._maxlen, approximate=True),
+                timeout=self._publish_timeout,
             )
+            self._consecutive_failures = 0
+            self._circuit_open_until = 0.0
+            return event_id
         except Exception as e:  # pragma: no cover - 观测通道不得影响业务
+            self._consecutive_failures += 1
+            if self._consecutive_failures >= self._failure_threshold:
+                self._circuit_open_until = now + self._cooldown_seconds
+                logger.warning(
+                    "run 事件通道熔断 %ss（连续失败 %s）run_id=%s event=%s",
+                    self._cooldown_seconds,
+                    self._consecutive_failures,
+                    run_id,
+                    event,
+                )
             logger.debug("run 事件写入失败 run_id=%s event=%s: %s", run_id, event, type(e).__name__)
             return None
 

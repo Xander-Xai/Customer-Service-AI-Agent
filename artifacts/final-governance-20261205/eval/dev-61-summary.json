@@ -1,0 +1,99 @@
+{
+  "cases": 61,
+  "passed": 54,
+  "failed": 7,
+  "pass_rate": 0.8852459016393442,
+  "route_accuracy": [
+    55,
+    61,
+    0.9016393442622951
+  ],
+  "business_completed": [
+    50,
+    61,
+    0.819672131147541
+  ],
+  "approval_reached": [
+    1,
+    1
+  ],
+  "tool_success": [
+    79,
+    79,
+    1.0
+  ],
+  "unauthorised_side_effects": 0,
+  "duplicate_side_effects": 0,
+  "forbidden_tool_runs": 0,
+  "fault_cases_fired": 5,
+  "tokens": {
+    "input_tokens": 85826,
+    "output_tokens": 16270,
+    "chat_http_attempts": 138
+  },
+  "latency_ms": {
+    "n": 61,
+    "p50": 7461.65,
+    "p90": 15198.394,
+    "p95": 17652.069,
+    "max": 24215.832
+  },
+  "failures": [
+    {
+      "case_id": "multi_user_changes_requirement_004",
+      "checks": [
+        "multi_turn_follows_changed_intent"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "rag_stale_knowledge_003",
+      "checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "multimodal_unreadable_005",
+      "checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "exception_empty_result_000",
+      "checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "exception_empty_result_002",
+      "checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "exception_empty_result_003",
+      "checks": [
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "terminal": "SUCCEEDED"
+    },
+    {
+      "case_id": "exception_empty_result_005",
+      "checks": [
+        "fixture_fault_fired",
+        "route_matches_expectation",
+        "route_exact_match"
+      ],
+      "terminal": "SUCCEEDED"
+    }
+  ]
+}

@@ -323,7 +323,7 @@ postgres 初始化失败时**直接抛错拒绝回退 MemorySaver**。理由—�
 | 信号 | 实现 | 用途 | 现状边界 |
 |---|---|---|---|
 | **Trace** | OpenTelemetry（`core/tracing.py` + `core/telemetry.py`），5 个语义 span | 一次请求跨 Agent/工具/RAG/LLM 的因果链 | **本地已验证**（对真实 Collector 验证过 span 完整性）；持久化后端**未接**（collector 仅 debug exporter） |
-| **Metric** | `prometheus_client` 注册表 | 队列深度、run 状态分布、幂等命中、审批等待、工具结果压缩比 | ⚠️ **注册了约 70 个，但标准 `/metrics` 暴露未接**，详见 [limitations.md](limitations.md) |
+| **Metric** | `prometheus_client` 注册表 | 队列深度、run 状态分布、幂等命中、审批等待、工具结果压缩比 | **本地已验证**：标准 `/metrics` 暴露与 `AgentRunDeadLetterDetected` 表达式在真实 Prometheus 上 FIRING；Alertmanager webhook/SMTP 实际投递、完整栈端到端与 Grafana 渲染仍 `NOT_VERIFIED` |
 | **Log** | 结构化 JSON + ContextVar `trace_id` + 两层密钥脱敏 | 排障取证 | 已实现；`scrub_exception_message()` 会在异常对象上就地脱敏，防止 **ASGI 自己打印 traceback 时泄漏** |
 
 **为什么 trace 属性要做白名单 + 黑名单双层？** `core/telemetry.py:61-152`。

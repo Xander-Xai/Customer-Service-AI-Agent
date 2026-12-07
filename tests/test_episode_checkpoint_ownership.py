@@ -360,3 +360,68 @@ async def test_pending_checkpoint_rejects_incomplete_trusted_input(field, approv
         graph.ainvoke.assert_not_awaited()
     finally:
         reset_run_context(tokens)
+
+
+@pytest.mark.asyncio
+async def test_terminal_foreign_checkpoint_does_not_block_isolated_episode():
+    """V4-06: a terminal foreign unfinished episode must not poison the thread.
+
+    The old checkpoint is left untouched (evidence preserved); the new run uses an
+    explicit episode namespace and can complete.
+    """
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.graph import END, START, StateGraph
+
+    from core.state import AgentState
+
+    builder = StateGraph(AgentState)
+    builder.add_node("first", lambda state: {"response": "terminal-owner"})
+    builder.add_node("second", lambda state: {"response": "finished"})
+    builder.add_edge(START, "first")
+    builder.add_edge("first", "second")
+    builder.add_edge("second", END)
+    saver = InMemorySaver()
+    graph = builder.compile(checkpointer=saver, interrupt_before=["second"])
+
+    base_thread = "poisoned-thread"
+    owner_state = {
+        "episode_run_id": "terminal-owner-run",
+        "customer_query": "synthetic",
+        "session_id": base_thread,
+        "user_id": None,
+    }
+    await graph.ainvoke(owner_state, config={"configurable": {"thread_id": base_thread}})
+    # The owner is now terminal but its checkpoint still has next=("second",).
+    assert await inspect_episode_checkpoint(
+        graph, {"configurable": {"thread_id": base_thread}}, "terminal-owner-run"
+    ) == ("second",)
+
+    # A normal run compiles the same workflow without the interrupt boundary.
+    runner = builder.compile(checkpointer=saver)
+    scope = f"{base_thread}#episode::new-run"
+    new_state = {
+        "episode_run_id": "new-run",
+        "customer_query": "new question",
+        "session_id": base_thread,
+        "user_id": None,
+    }
+    tokens = set_run_context("new-run", base_thread)
+    try:
+        result, resumed = await invoke_graph_with_resume(
+            runner,
+            new_state,
+            {"configurable": {"thread_id": scope}},
+            checkpoint_thread_id=scope,
+        )
+        assert not resumed
+        assert result["response"] == "finished"
+        assert result["episode_run_id"] == "new-run"
+        # The foreign terminal checkpoint is preserved, not deleted/rewritten.
+        snapshot = await saver.aget_tuple({"configurable": {"thread_id": base_thread}})
+        assert snapshot is not None
+        snapshot = snapshot.checkpoint
+        saved = await graph.aget_state({"configurable": {"thread_id": base_thread}})
+        assert saved.values["episode_run_id"] == "terminal-owner-run"
+        assert tuple(saved.next) == ("second",)
+    finally:
+        reset_run_context(tokens)

@@ -308,13 +308,19 @@ def test_committed_dataset_matches_the_acceptance_quotas():
     assert report["split_counts"] == SPLIT_SIZES
 
 
-def test_current_reviewed_content_is_human_confirmed():
-    """The current reviewed dataset, unlike its stale predecessor, is confirmed."""
+def test_current_content_provenance_is_not_treated_as_human_confirmed():
+    """P005: the 2026-12-05 audit could not reproduce the claimed human review.
+
+    The historical reviewer fields are retained as a record, but a blanket
+    timestamp citing a non-reproducible review-pack SHA is not proof of
+    per-case human adjudication. The rows therefore must not enter formal
+    human-confirmed denominators.
+    """
     dataset = load_v2_dataset(DATASET_PATH)
-    assert dataset.human_confirmed_count() == 301
+    assert dataset.human_confirmed_count() == 0
     for case in dataset.cases:
-        assert case.annotation_status == "human_confirmed"
-        assert case.reviewer == "Xander-Xai"
+        assert case.annotation_status == "unknown_provenance"
+        assert not case.is_human_confirmed
 
 
 def test_current_approvals_are_bound_to_each_case_content_hash():
@@ -498,3 +504,32 @@ def test_stale_approval_cannot_confirm_changed_case_content(tmp_path):
     case = next(item for item in dataset.cases if item.case_id == "basic_greeting_000")
     assert case.annotation_status == "llm_candidate"
     assert case.reviewer is None
+
+
+def test_corrected_v2_dataset_has_complete_semantic_review_scope():
+    """V4-03: every corrected-v2 row is formally reviewed and hash-bound.
+
+    The file is the exposed corrected regression set; its semantic hash includes
+    fixture_faults so a later fault edit cannot silently inherit a review.
+    """
+    from pathlib import Path
+
+    from evaluation.agent_eval.v2_cases import compute_semantic_hash, load_v2_dataset
+
+    path = (
+        Path(__file__).resolve().parents[2]
+        / "tests/eval/agent_cases_independent_20261206.corrected-v2.jsonl"
+    )
+    dataset = load_v2_dataset(path)
+    assert len(dataset.cases) == 94
+    rows = [__import__("json").loads(line) for line in path.read_text().splitlines() if line]
+    for case, row in zip(dataset.cases, rows, strict=True):
+        assert case.is_formally_reviewed
+        assert row["semantic_hash"] == compute_semantic_hash(row)
+    # 23 rows had an explicit automated adjudication; 71 keep owner attestation.
+    automated = [
+        c for c in dataset.cases if c.annotation_status == "owner_authorized_automated_review"
+    ]
+    assert len(automated) == 23
+    human = [c for c in dataset.cases if c.is_human_confirmed]
+    assert len(human) == 71

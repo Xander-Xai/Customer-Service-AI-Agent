@@ -281,6 +281,74 @@ class TestHitlGateOnRealGraph:
         finally:
             await container.close()
 
+    async def test_generic_retraction_phrase_withdraws_pending_approval(self, hitl_env):
+        """真实 case hitl_withdrawal_002：「算了，我再想想，先撤回。」不含「退款」字样。
+
+        回归：此前的撤回检测只匹配退款专用词，导致该表述被当成普通新回合，
+        PENDING 审批残留、迟到批准仍可能执行。修复后必须落 WITHDRAWN 且不可执行。
+        """
+        import uuid
+
+        from core.container import ServiceContainer
+        from core.hitl.approval_service import (
+            STATUS_WITHDRAWN,
+            get_approval_service,
+            reset_approval_service_for_tests,
+        )
+        from runtime.context import reset_run_context, set_run_context
+        from tools.hitl_staging_tools import reset_staging_ledger, staging_call_count
+
+        reset_approval_service_for_tests()
+        suffix = uuid.uuid4().hex[:10]
+        thread_id = f"hitl-withdraw-thread-{suffix}"
+        run0 = f"hitl-withdraw-run0-{suffix}"
+        run1 = f"hitl-withdraw-run1-{suffix}"
+        container = ServiceContainer()
+        await container.initialize()
+        try:
+            _prepare(container, "staging_refund", {"order_id": "HITL-WD-1", "amount": 66})
+            reset_staging_ledger()
+
+            tokens = set_run_context(run0, thread_id)
+            try:
+                first = await _drain_graph(
+                    container,
+                    thread_id=thread_id,
+                    query="我要退款，订单号 HITL-WD-1，金额 66 元",
+                )
+            finally:
+                reset_run_context(tokens)
+            assert "__interrupt__" in first
+
+            svc = get_approval_service()
+            pending = svc.pending_for_run(run0)
+            assert len(pending) == 1
+
+            tokens = set_run_context(run1, thread_id)
+            try:
+                await _drain_graph(
+                    container,
+                    thread_id=thread_id,
+                    query="算了，我再想想，先撤回。",
+                )
+            finally:
+                reset_run_context(tokens)
+
+            assert svc.get(pending[0]["approval_id"])["status"] == STATUS_WITHDRAWN
+            assert svc.pending_for_run(run0) == []
+            assert staging_call_count("HITL-WD-1") == 0
+
+            updated, newly = svc.decide(
+                pending[0]["approval_id"],
+                reviewer_id="supervisor-late",
+                decision="approve",
+            )
+            assert newly is False
+            assert updated["status"] == STATUS_WITHDRAWN
+            assert staging_call_count("HITL-WD-1") == 0
+        finally:
+            await container.close()
+
     async def test_read_only_tool_is_not_gated(self, hitl_env):
         """只读工具**不得**被闸门拦下 —— 治理误伤会把普通查询拖进人工流程。"""
         from core.container import ServiceContainer

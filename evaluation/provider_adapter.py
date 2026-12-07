@@ -326,6 +326,13 @@ class ProviderCallResult:
     error_code: str | None = None
     error_category: str | None = None
     http_status: int | None = None
+    #: Terminal stream classification. A tool-call-only stream is a valid response
+    #: with no user-visible content; an empty stop with no tool/reasoning channel
+    #: is an invalid terminal and must not be counted as success.
+    finish_reason: str | None = None
+    tool_call_only: bool = False
+    reasoning_only: bool = False
+    empty_terminal: bool = False
 
 
 class ProviderAdapter:
@@ -365,6 +372,9 @@ class ProviderAdapter:
                         response.raise_for_status()
                         first_token_at: float | None = None
                         response_nonempty = False
+                        saw_tool_call = False
+                        saw_reasoning = False
+                        finish_reason = None
                         final_payload: dict[str, Any] = {}
                         network_start = time.perf_counter()
                         for event in parse_sse_events(response.iter_lines()):
@@ -374,16 +384,49 @@ class ProviderAdapter:
                                 final_payload["id"] = event["id"]
                             if event.get("model"):
                                 final_payload["model"] = event["model"]
-                            delta = _nested(event, "choices", 0, "delta")
-                            if isinstance(delta, Mapping) and delta.get("content"):
-                                response_nonempty = True
-                                if first_token_at is None:
-                                    first_token_at = time.perf_counter()
+                            choice = _nested(event, "choices", 0)
+                            delta = choice.get("delta") if isinstance(choice, Mapping) else None
+                            if isinstance(choice, Mapping) and choice.get("finish_reason"):
+                                finish_reason = choice.get("finish_reason")
+                            if isinstance(delta, Mapping):
+                                if delta.get("content"):
+                                    response_nonempty = True
+                                    if first_token_at is None:
+                                        first_token_at = time.perf_counter()
+                                if delta.get("tool_calls") or delta.get("function_call"):
+                                    saw_tool_call = True
+                                if delta.get("reasoning_content") or delta.get("reasoning"):
+                                    saw_reasoning = True
                         end = time.perf_counter()
                         final_payload.setdefault("id", response.headers.get("x-request-id"))
                         usage = normalize_provider_response(
                             final_payload, provider=provider, fallback_model=self.model
                         )
+                        valid_terminal = response_nonempty or saw_tool_call or saw_reasoning
+                        if not valid_terminal:
+                            # An empty terminal with no tool/reasoning channel is a
+                            # provider failure, not a successful answer. Retry within
+                            # the bounded attempt budget; never cache or execute on it.
+                            last_error = "EMPTY_CONTENT_CHANNEL"
+                            if attempts < self.max_attempts:
+                                retries += 1
+                                continue
+                            return ProviderCallResult(
+                                usage=usage,
+                                ttft_ms=None,
+                                e2e_ms=(end - start) * 1000,
+                                network_ms=(end - network_start) * 1000,
+                                attempt_count=attempts,
+                                retry_count=retries,
+                                timeout_count=timeouts,
+                                final_status="FAILURE",
+                                response_nonempty=False,
+                                error_code=last_error,
+                                error_category="CONTENT",
+                                http_status=response.status_code,
+                                finish_reason=finish_reason,
+                                empty_terminal=True,
+                            )
                         return ProviderCallResult(
                             usage=usage,
                             ttft_ms=(first_token_at - start) * 1000 if first_token_at else None,
@@ -394,6 +437,11 @@ class ProviderAdapter:
                             timeout_count=timeouts,
                             final_status="SUCCESS",
                             response_nonempty=response_nonempty,
+                            finish_reason=finish_reason,
+                            tool_call_only=saw_tool_call and not response_nonempty,
+                            reasoning_only=saw_reasoning
+                            and not response_nonempty
+                            and not saw_tool_call,
                         )
                 except httpx.TimeoutException:
                     timeouts += 1

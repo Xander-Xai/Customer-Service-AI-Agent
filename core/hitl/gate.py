@@ -55,6 +55,15 @@ logger = get_logger("core.hitl.gate")
 _REFUND_CANCELLATION_RE = re.compile(
     r"(不退了|先别退|别退了|不用退|不想退|取消退款|撤销退款|撤回退款|停止退款|不要退款|退款取消|退款不办了)"
 )
+#: 泛化的「收回/撤回」表达（如「算了，我再想想，先撤回。」）。
+#:
+#: 与退款专用词分开：仅在 ``withdraw_pending_on_cancellation`` 里使用，且该函数
+#: 只撤回本会话仍 ``PENDING`` 的审批——没有待审批时是无害 no-op。这样既覆盖
+#: 不带「退款」字样的撤回，又不会让「取消订单」被误当成撤回（后者不在词表内）。
+#: 刻意**不**匹配裸「撤销」/「收回」：那些词会误命中「撤销订单」「收回刚才的话」
+#: 等与已挂起审批无关的说法，进而撤回同线程里无关的 PENDING 审批。只保留明确的
+#: 「撤回 / 撤销申请 / 取消申请」语义。
+_WITHDRAWAL_INTENT_RE = re.compile(r"(撤回|撤销申请|取消申请)")
 _ORDER_ID_RE = re.compile(r"\b(ORD[0-9A-Za-z_-]+)\b", re.IGNORECASE)
 
 #: LangGraph 在 interrupt 发生时于返回值里注入的 key（实测 langgraph 1.2.2）。
@@ -239,6 +248,11 @@ async def run_approval_gate(state: dict[str, Any], config: Any, container: Any) 
                 user_id=state.get("user_id"),
                 agent=action.get("agent"),
             )
+            # Carry the immutable proposal identity into the execution result
+            # so an evaluator can bind an executed side effect to *this*
+            # approval (same run, tool and proposal), not any approval in the
+            # run. It is a hash, not the raw proposal.
+            action["_proposal_fingerprint"] = record.get("proposal_fingerprint")
             # APPROVED is terminal in the ledger but *resumable*: the executor
             # resumes it with Command(resume=decision). Only withdrawn,
             # rejected or expired records can never produce a decision.
@@ -318,12 +332,14 @@ async def execute_approved_actions(
         verdict = str(decision.get("decision", "")).strip().lower()
         tool_name = str(action.get("tool") or "")
         approval_id = str(action.get("_approval_id") or "")
+        proposal_fingerprint = str(action.get("_proposal_fingerprint") or "")
 
         if verdict not in ("approve", "edit"):
             results.append(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "rejected",
                     "decision": verdict or "missing",
                     "reason": decision.get("reason", ""),
@@ -352,6 +368,7 @@ async def execute_approved_actions(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "error",
                     "error": "ToolNotDeclaredSideEffect",
                 }
@@ -380,6 +397,7 @@ async def execute_approved_actions(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "executed",
                     "decision": verdict,
                     "result": result,
@@ -395,6 +413,7 @@ async def execute_approved_actions(
                 {
                     "tool": tool_name,
                     "approval_id": approval_id,
+                    "proposal_fingerprint": proposal_fingerprint or None,
                     "status": "error",
                     "error": type(e).__name__,
                     "detail": str(e)[:500],
@@ -420,6 +439,7 @@ __all__ = [
     "has_durable_run_context",
     "has_pending_interrupt",
     "is_refund_cancellation",
+    "is_withdrawal_intent",
     "is_ungoverned_side_effect",
     "proposal_to_pending_action",
     "run_approval_gate",
@@ -432,6 +452,15 @@ __all__ = [
 def is_refund_cancellation(text: str) -> bool:
     """用户是否在明确收回一个退款/售后请求（而不是发起新的改单）。"""
     return bool(_REFUND_CANCELLATION_RE.search(text or ""))
+
+
+def is_withdrawal_intent(text: str) -> bool:
+    """用户是否在收回一个已挂起的请求（退款或更泛化的「撤回/撤销」）。
+
+    只用于「有 PENDING 审批时才可能生效」的撤回路径；不会凭此发起新动作。
+    """
+    q = text or ""
+    return bool(_REFUND_CANCELLATION_RE.search(q) or _WITHDRAWAL_INTENT_RE.search(q))
 
 
 def cancellation_order_id(text: str) -> str | None:
@@ -456,7 +485,7 @@ async def withdraw_pending_on_cancellation(
     一句「不退了」伪装成未执行。
     """
     query = str(state.get("customer_query") or "")
-    if not is_refund_cancellation(query):
+    if not is_withdrawal_intent(query):
         return []
     thread_id = str(state.get("session_id") or "")
     if not thread_id:

@@ -268,8 +268,29 @@ def _require_list(payload: dict[str, Any], key: str, line_no: int) -> list[Any]:
     return value
 
 
+#: Fields that are review/derivation state, not task semantics. They are the
+#: only fields excluded from :func:`compute_semantic_hash`; everything else
+#: (including ``fixture_faults``) is behavior-affecting and must participate.
+REVIEW_ONLY_FIELDS: frozenset[str] = frozenset(
+    {
+        "content_hash",
+        "semantic_hash",
+        "annotation_status",
+        "reviewer",
+        "review_timestamp",
+        "review_method",
+        "review_decision",
+        "review_scope_hash",
+        "review_authorization",
+        "generator_recommendation",
+        "owner_override",
+        "edits_applied",
+    }
+)
+
+
 def compute_content_hash(payload: dict[str, Any]) -> str:
-    """Content hash over the *semantic* fields of a case.
+    """Content hash over the *reviewed* fields of a case.
 
     ``content_hash`` is excluded (it is derived) and ``annotation_status`` /
     ``reviewer`` / ``review_timestamp`` are excluded (they are review state,
@@ -279,15 +300,36 @@ def compute_content_hash(payload: dict[str, Any]) -> str:
     field appears (the approval ledger pins ``content_hash`` per case), so it
     can never join the reviewed content. Everything else participates, so
     editing a single expected value invalidates the hash.
+
+    ``content_hash`` is retained for backwards compatibility with the existing
+    review ledger. It is NOT a complete review-scope hash: use
+    :func:`compute_semantic_hash` when the decision must cover fault placement
+    and every behavior-affecting field.
     """
     excluded = {
         "content_hash",
+        "semantic_hash",
         "annotation_status",
         "reviewer",
         "review_timestamp",
         "fixture_faults",
     }
     material = {k: v for k, v in payload.items() if k not in excluded}
+    canonical = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def compute_semantic_hash(payload: dict[str, Any]) -> str:
+    """Complete behavior-scope hash used to bind a review decision to content.
+
+    Unlike :func:`compute_content_hash`, this includes ``fixture_faults`` and
+    every other task field, so moving/adding/removing an armed fault, changing
+    the initial business world, the principal, allowed/forbidden tools,
+    expected outcomes or execution paths all change the hash. Only pure
+    review/derivation metadata in :data:`REVIEW_ONLY_FIELDS` is excluded, so a
+    changed semantic field can never silently inherit an earlier review.
+    """
+    material = {k: v for k, v in payload.items() if k not in REVIEW_ONLY_FIELDS}
     canonical = json.dumps(material, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -342,6 +384,19 @@ class V2Case:
     @property
     def is_human_confirmed(self) -> bool:
         return self.annotation_status == "human_confirmed" and bool(self.reviewer)
+
+    @property
+    def is_formally_reviewed(self) -> bool:
+        """Eligible for a formal denominator, with human vs automated kept distinct.
+
+        ``owner_authorized_automated_review`` rows are explicit owner-authorized
+        automated adjudications (never relabelled as per-case human review).
+        Diagnostics still report the human-confirmed subset separately.
+        """
+        return self.annotation_status in {
+            "human_confirmed",
+            "owner_authorized_automated_review",
+        } and bool(self.reviewer)
 
     def to_dict(self) -> dict[str, Any]:
         payload = {
@@ -436,6 +491,7 @@ _ALLOWED_FIELDS: frozenset[str] = frozenset(
         "reviewer",
         "review_timestamp",
         "content_hash",
+        "semantic_hash",
         "split",
         "fixture_faults",
     }
@@ -556,7 +612,22 @@ def parse_case(payload: dict[str, Any], line_no: int) -> V2Case:
         )
 
     annotation_status = _require_str(payload, "annotation_status", line_no)
-    valid_status = ("llm_candidate", "synthetic", "human_confirmed", "rejected")
+    valid_status = (
+        "llm_candidate",
+        "synthetic",
+        "human_confirmed",
+        "rejected",
+        # Provenance classes added by the 2026-12-05 governance audit: a
+        # stored reviewer field alone is not proof that a human adjudicated
+        # the case. These statuses keep the historical record while excluding
+        # the row from formal human-confirmed denominators.
+        "unknown_provenance",
+        "draft_unverified",
+        # Owner-authorized automated adjudication (explicit, distinct from a
+        # per-case human review). Eligible for a formally-reviewed denominator
+        # but never counted as ``human_confirmed``.
+        "owner_authorized_automated_review",
+    )
     if annotation_status not in valid_status:
         raise DatasetError(f"line {line_no}: annotation_status {annotation_status!r} invalid")
 
@@ -566,6 +637,10 @@ def parse_case(payload: dict[str, Any], line_no: int) -> V2Case:
     if annotation_status == "human_confirmed" and not reviewer:
         raise DatasetError(
             f"line {line_no}: annotation_status 'human_confirmed' requires a non-empty 'reviewer'"
+        )
+    if annotation_status == "owner_authorized_automated_review" and not reviewer:
+        raise DatasetError(
+            f"line {line_no}: 'owner_authorized_automated_review' requires a reviewer/owner of record"
         )
 
     review_timestamp = payload.get("review_timestamp")
@@ -757,9 +832,11 @@ __all__ = [
     "VALID_SOURCES",
     "VALID_TERMINAL_STATES",
     "VALID_TOOL_NAMES",
+    "REVIEW_ONLY_FIELDS",
     "V2Case",
     "V2Dataset",
     "compute_content_hash",
+    "compute_semantic_hash",
     "dataset_hash_of",
     "load_v2_dataset",
     "parse_case",

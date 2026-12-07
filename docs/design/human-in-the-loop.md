@@ -398,3 +398,17 @@ python3 -m alembic upgrade head / downgrade 005        # 真实 PG 上可升可�
 > 审批开关开着而闸门什么都不拦，且不产生任何日志或告警 ——
 > 与本仓库其余部分（checkpoint / MCP / 分布式运行时）fail-closed 的原则一致。
 > 另见 §2「两条互补的 fail-closed」。
+
+## 2026-12-07 撤回与响应声明守卫（已实现）
+
+- **撤回**：新回合入口识别明确的撤回语义（含“算了，我再想想，先撤回”），把本会话
+  仍 `PENDING` 的审批落 `WITHDRAWN`；迟到批准返回 `newly_decided=False`，永不执行。
+  真实复跑 `hitl_withdrawal_002`：0 个挂起审批。
+- **响应声明守卫**（`agents/response_agent.py::_guard_unverified_business_claims`）：
+  - 用户消息里的假 `AP-…` 审批号若被模型回声，且不是已持久化的审批 id，替换为
+    “审批号以系统记录为准”；
+  - 没有执行侧证据（`classify_outcome().evidence` 为空）时，“退款已完成/已到账”
+    改写为未确认措辞；真实 `staging_refund` 回执或 `executed` 审批不误伤。
+  守卫既在 `ResponseAgent` 终态运行，也在协作节点、HITL `interrupt()` 之前运行，
+  因为 interrupt 不会提交 gate 节点内的 state 变更。回归见
+  `tests/unit/test_response_claim_guards.py`（含正负对照）。

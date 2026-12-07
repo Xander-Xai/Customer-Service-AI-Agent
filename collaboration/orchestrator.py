@@ -32,8 +32,13 @@ logger = get_logger("collaboration.orchestrator")
 
 # v3.4: 从 INTENT_KEYWORDS 提取所有关键词（单一数据源）
 _PRODUCT_KEYWORDS = set(INTENT_KEYWORDS.get("product_info", []))
-_BILLING_KEYWORDS = set(INTENT_KEYWORDS.get("billing", [])) | set(
-    INTENT_KEYWORDS.get("order_query", [])
+_BILLING_KEYWORDS = (
+    set(INTENT_KEYWORDS.get("billing", []))
+    | set(INTENT_KEYWORDS.get("order_query", []))
+    # Compound order+billing sentences often say "实付金额/应付金额" without the
+    # literal word "订单"; without these signals a cross-domain task silently
+    # routes to product only and never fetches the order (074).
+    | {"金额", "实付", "应付", "对账", "订单号", "扣款", "交易"}
 )
 _TECH_KEYWORDS = set(INTENT_KEYWORDS.get("technical_support", []))
 _COMPLAINT_KEYWORDS = set(INTENT_KEYWORDS.get("complaint", []))
@@ -151,10 +156,6 @@ class CollaborationOrchestrator:
         primary_agent = routing_result.agent_name
         query = state.get("customer_query", "")
 
-        # 快速通道 (< threshold): Sequential
-        if routing_result.fast_path:
-            return "sequential", {"primary_agent": primary_agent}
-
         # 投诉 → 层次模式（协调者 + 各方协作）
         if query_type == "complaint":
             sub_tasks = {"complaint_agent": query}
@@ -177,6 +178,12 @@ class CollaborationOrchestrator:
             multi_agent_hints.append("billing_agent")
         if _has_keywords(query, _TECH_KEYWORDS):
             multi_agent_hints.append("tech_agent")
+
+        # A fast path is only safe for a single-domain request. A compound
+        # order+billing+product turn must not skip the second domain just
+        # because the router scored it as low complexity (074).
+        if routing_result.fast_path and len(multi_agent_hints) < 2:
+            return "sequential", {"primary_agent": primary_agent}
 
         # v3.5: 高复杂度 + 多领域 → ReAct 推理模式（优先于简单并行）
         if complexity >= REACT_COMPLEXITY_THRESHOLD and len(multi_agent_hints) >= 2:

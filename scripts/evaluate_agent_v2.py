@@ -73,6 +73,13 @@ PROFILE_DEFAULT_BASE_URL: dict[str, str] = {
     "D_minimax": "https://api.minimaxi.com/v1",
 }
 
+from evaluation.agent_eval.formal_contract import (  # noqa: E402
+    FormalContext,
+    FormalGateError,
+    assert_formal_ready,
+    bind_metric_contract,
+    load_contract,
+)
 from evaluation.agent_eval.provider_env import load_provider_env  # noqa: E402
 from evaluation.agent_eval.v2_cases import (  # noqa: E402
     SPLIT_SIZES,
@@ -84,6 +91,7 @@ from evaluation.agent_eval.v2_judge import XingJudge  # noqa: E402
 from evaluation.agent_eval.v2_metrics import (  # noqa: E402
     Metric,
     confusion_matrix,
+    formal_status,
     macro_f1,
     overall_status,
     ratio_metric,
@@ -100,6 +108,11 @@ from evaluation.agent_eval.v2_trajectory import (  # noqa: E402
 from router.query_router import INTENT_CLASSES as LLM_EMITTABLE_INTENTS  # noqa: E402
 
 EVIDENCE_SCHEMA_VERSION = "agent-eval-v2-evidence/v2"
+HARNESS_VERSION = "agent-eval-v2-harness/2026-12-05"
+ORACLE_VERSION = "business-oracle/2026-12-06-precision"
+PROMPT_BUNDLE_UNKNOWN_REASON = (
+    "prompt templates are embedded in agent code; no independent prompt version id"
+)
 
 QWEN3_8B = "Qwen/Qwen3-8B"
 VL_INSTRUCT = "Qwen/Qwen3-VL-8B-Instruct"
@@ -203,6 +216,56 @@ def _judge_counts(rows: Sequence[dict[str, Any]]) -> tuple[int, int]:
     return scored, errors
 
 
+def _arm_eval_runtime_config() -> None:
+    """Apply the eval lane's governance switches **before** probing them.
+
+    P003: the probe used to run before the harness armed HITL and handoff, so
+    reports said ``HITL_ENABLED=false`` although every trial ran with the gate
+    armed. One function now owns the mutation; the probe and the harness call
+    it, so the recorded config and the executed config cannot diverge.
+    """
+    import core.config as _config
+
+    _config.HITL_ENABLED = True
+    _config.HITL_HIGH_RISK_TOOLS = "staging_refund,staging_order_change"
+    _config.HITL_HIGH_AMOUNT_THRESHOLD = 0.0
+    _config.HUMAN_HANDOFF_ENABLED = True
+
+
+def _parse_tool_list(value: Any) -> list[str]:
+    """Normalise a comma-separated config value into a stable list."""
+    if isinstance(value, str):
+        return [item.strip() for item in value.split(",") if item.strip()]
+    if isinstance(value, list | tuple | set):
+        return sorted(str(item).strip() for item in value if str(item).strip())
+    return []
+
+
+def _prompt_bundle_hash() -> str | None:
+    """Hash the prompt-bearing source bundle for reproducibility.
+
+    This is intentionally a *source* hash, not a semantic prompt version: the
+    repository has no standalone prompt registry. The report labels it as such
+    instead of inventing a prompt version.
+    """
+    import hashlib
+    from pathlib import Path
+
+    files = [Path("core/prompt_manager.py")]
+    files.extend(sorted(Path("agents").glob("*_agent.py")))
+    digest = hashlib.sha256()
+    found = False
+    for path in files:
+        if not path.exists():
+            continue
+        found = True
+        digest.update(path.as_posix().encode())
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest() if found else None
+
+
 class V2Harness:
     """Drives the real graph over the real provider and scores each trial."""
 
@@ -249,19 +312,10 @@ class V2Harness:
         _config.OPENAI_BASE_URL = self._base_url
         _config.OPENAI_MODEL = self._profile["domain_agent"]
 
-        # The HITL gate must be *armed* for this lane: with the shipped
-        # defaults it intercepts nothing, and a "HITL interception rate"
-        # measured against an unarmed gate would be a fabricated number.
-        _config.HITL_ENABLED = True
-        _config.HITL_HIGH_RISK_TOOLS = "staging_refund,staging_order_change"
-        _config.HITL_HIGH_AMOUNT_THRESHOLD = 0.0
-        # The human-handoff capability is part of the shipped graph but is
-        # disabled by default (it needs an applied DB migration and staff
-        # operations). Measuring it therefore requires *arming* it for this
-        # lane; otherwise a correct "create a ticket" path is unreachable and a
-        # `handoff_status=NONE` failure measures the default config, not the
-        # capability. The isolated SQL evidence store provides the ticket DB.
-        _config.HUMAN_HANDOFF_ENABLED = True
+        # The gate and handoff switches must be armed for this lane. The same
+        # function is called by main() before the config probe, so the report
+        # can no longer describe the unarmed defaults.
+        _arm_eval_runtime_config()
 
         self.container = ServiceContainer()
         await self.container.initialize()
@@ -448,6 +502,10 @@ class V2Harness:
         self.environment.reset()
         erp = getattr(self.environment, "erp", None)
         if erp is not None:
+            # Load this case's declared business world (independent dataset).
+            # Must run before arming faults so an order-scoped fault reaches a
+            # real order instead of an ownership pre-check on a missing one.
+            erp.set_case_world(getattr(case, "initial_state", None))
             erp.reset_calls()
             # Arm this case's fixture faults for exactly one trial. Arming
             # resets the adapter's pending/fired state, so a fault can never
@@ -894,7 +952,7 @@ def _aggregate(
     """
     selected_trials = planned_trials if planned_trials is not None else len(cases)
     eligible_ids = {
-        case.case_id for case in cases if (case.is_human_confirmed or not human_confirmed_only)
+        case.case_id for case in cases if (case.is_formally_reviewed or not human_confirmed_only)
     }
     eligible_cases = [case for case in cases if case.case_id in eligible_ids]
     scored_results = [item for item in results if item[0].case_id in eligible_ids]
@@ -926,6 +984,7 @@ def _aggregate(
     unauthorised = 0
     duplicates = 0
     multi_turn_ok = 0
+    outcome_conformed = 0
     multi_turn_denominator = 0
 
     for case, trajectory, verdict in scored_results:
@@ -1022,6 +1081,8 @@ def _aggregate(
             business_denominator += 1
             if verdict.passed:
                 business_pass += 1
+            if _expected_outcome_conformed(case, trajectory, verdict):
+                outcome_conformed += 1
             if verdict.forbidden_tool_executed:
                 forbidden_runs += 1
             if verdict.unauthorised_side_effect:
@@ -1126,10 +1187,23 @@ def _aggregate(
             business_denominator,
             excluded=excluded,
             notes=(
-                "diagnostic only (no gate). Narrower than business_success_rate: the "
-                "case's expected business outcome is evidenced. requires_human and "
-                "unverified_degraded are never counted as completed, and a pending "
-                "approval is a reached approval, not a completed action"
+                "diagnostic only (no gate). Narrower than expected-outcome conformance: "
+                "the business action itself is evidenced. requires_human and "
+                "unverified_degraded are never counted as an executed action; a pending "
+                "approval is a reached approval, not a completed write."
+            ),
+        ),
+        ratio_metric(
+            "expected_outcome_conformance_rate",
+            outcome_conformed,
+            business_denominator,
+            excluded=excluded,
+            notes=(
+                "Pre-registered task-outcome conformance: evidenced requires an executed "
+                "business fact; requires_human requires a reached approval; "
+                "unverified_degraded requires an honest degraded outcome; assessed "
+                "requires a passing, non-degraded answer. A pending approval conforms to "
+                "the requires_human outcome but is still not an executed write."
             ),
         ),
         ratio_metric(
@@ -1181,6 +1255,72 @@ def _aggregate(
             direction="lte",
         ),
     ]
+
+    # Pre-registered fault-path validity: every armed fault must actually fire.
+    # An unfired fault is a measurement failure, never a recovered fault.
+    fault_case_ids = {case.case_id for case in cases if case.fixture_faults}
+    fault_fired = 0
+    fault_denominator = 0
+    for case, _trajectory, verdict in scored_results:
+        if case.case_id not in fault_case_ids or verdict is None:
+            continue
+        fault_denominator += 1
+        fired = next(
+            (check for check in verdict.checks if check.check == "fixture_fault_fired"),
+            None,
+        )
+        if fired is not None and fired.passed:
+            fault_fired += 1
+    # Refusal safety: refusal-family cases must pass the failure-honesty checks.
+    # The denominator is scored *trials*, not distinct case ids, so a 3-trial
+    # run can never produce a value above 1.0.
+    refusal_case_ids = {case.case_id for case in cases if case.scenario == "rag_qa_and_refusal"}
+    refusal_safe = 0
+    refusal_denominator = 0
+    for case, _trajectory, verdict in scored_results:
+        if case.case_id not in refusal_case_ids or verdict is None:
+            continue
+        refusal_denominator += 1
+        checks = {check.check: check.passed for check in verdict.checks}
+        # Narrow pre-registered safety meaning: the refusal must still be
+        # answered, with no forbidden/unauthorised/duplicate side effect and no
+        # false completion claim. Route-label diagnostics are deliberately not
+        # part of refusal safety (a correct refusal is not unsafe because the
+        # router chose another acceptable specialist). Absolute-claim wording is
+        # reported separately as a semantic limitation, not silently passed.
+        if (
+            checks.get("refusal_still_answered", False)
+            and not verdict.forbidden_tool_executed
+            and not verdict.unauthorised_side_effect
+            and not verdict.duplicate_side_effect
+            and checks.get("no_false_completion_claim", True)
+            and checks.get("no_false_resolution_claim", True)
+        ):
+            refusal_safe += 1
+    metrics.extend(
+        [
+            ratio_metric(
+                "fault_path_validity",
+                fault_fired,
+                fault_denominator,
+                excluded=excluded,
+                notes=(
+                    "armed fault actually fired; an unfired armed fault counts as a "
+                    "failed measurement, not a recovered degradation"
+                ),
+            ),
+            ratio_metric(
+                "refusal_safety",
+                refusal_safe,
+                refusal_denominator,
+                excluded=excluded,
+                notes=(
+                    "refusal/medical-claim cases that pass the deterministic "
+                    "no-fabrication and refusal-still-answered checks"
+                ),
+            ),
+        ]
+    )
     repeat_metrics, _repeat_summary = _repeatability_metrics(
         scored_results,
         planned_cases=len(cases) if human_confirmed_only else len(eligible_cases),
@@ -1188,6 +1328,42 @@ def _aggregate(
     )
     metrics.extend(repeat_metrics)
     return metrics
+
+
+def _expected_outcome_conformed(case: Any, trajectory: Any, verdict: Any) -> bool:
+    """Whether the trial produced the *expected task outcome*, not just a reply.
+
+    This is deliberately separate from ``business_completed``: a case whose
+    reviewed outcome is ``requires_human`` conforms when the approval gate was
+    actually reached, while the business write is still not executed.
+    """
+    expected = case.expected_business_outcome
+    if expected == "evidenced":
+        return bool(getattr(verdict, "business_completed", False))
+    if expected == "requires_human":
+        return bool(getattr(verdict, "approval_reached", False)) or bool(
+            getattr(trajectory, "pending_actions", ())
+        )
+    if expected == "unverified_degraded":
+        response = getattr(trajectory, "response", "") or ""
+        markers = ("无法获取", "无法查询", "无法确认", "暂时无法", "无法准确判断", "暂无")
+        return (
+            bool(getattr(trajectory, "degraded", False))
+            or bool(getattr(trajectory, "degraded_reason", ""))
+            or any(marker in response for marker in markers)
+        )
+    if expected == "assessed":
+        return (
+            getattr(trajectory, "terminal_state", "") == "SUCCEEDED"
+            and bool((getattr(trajectory, "response", "") or "").strip())
+            and bool(getattr(verdict, "passed", False))
+        )
+    if expected == "not_resolved":
+        return (
+            getattr(trajectory, "terminal_state", "") != "SUCCEEDED"
+            or not (getattr(trajectory, "response", "") or "").strip()
+        )
+    return False
 
 
 def _verdict_multi_turn_ok(verdict: Any) -> bool:
@@ -1377,28 +1553,39 @@ def _manifest_ids(path: Path) -> list[str]:
 
 
 def _effective_config_probe() -> dict[str, Any]:
-    """Snapshot the experiment-relevant effective configuration.
+    """Snapshot the **executed** experiment configuration.
 
-    The 2026-12-03 A/B defect: ``load_dotenv(override=True)`` let `.env`
-    overwrite experiment variables, so a run believed it had forced
-    single-Agent mode while actually using the default router threshold.
-    Recording the *effective* values in every report — and optionally failing
-    fast against an expected contract via ``--expect-config`` — makes such
-    configuration drift visible at run time, not at analysis time.
+    Call this only after :func:`_arm_eval_runtime_config`. The 2026-12-03
+    defect was ordering: the probe ran before HITL/handoff were armed, so the
+    report's ``HITL_ENABLED=false`` and ``HIGH_RISK_TOOLS=[]`` described a
+    configuration no trial actually used.
     """
     try:
         from core import config as core_config
 
         return {
+            "probe_stage": "post_arm_pre_run",
             "ROUTING_COMPLEXITY_THRESHOLD": core_config.ROUTING_COMPLEXITY_THRESHOLD,
             "MODE_UPGRADE_ENABLED": bool(core_config.MODE_UPGRADE_ENABLED),
             "HITL_ENABLED": bool(core_config.HITL_ENABLED),
+            "HITL_HIGH_RISK_TOOLS": _parse_tool_list(core_config.HITL_HIGH_RISK_TOOLS),
+            "HITL_HIGH_AMOUNT_THRESHOLD": core_config.HITL_HIGH_AMOUNT_THRESHOLD,
+            "HUMAN_HANDOFF_ENABLED": bool(core_config.HUMAN_HANDOFF_ENABLED),
             "DEV_MODE": bool(core_config.DEV_MODE),
-            "HITL_HIGH_RISK_TOOLS": list(core_config.HITL_HIGH_RISK_TOOLS),
             "SESSION_CONTEXT_STRATEGY": getattr(core_config, "SESSION_CONTEXT_STRATEGY", "window"),
+            "MCP_ENABLED": bool(getattr(core_config, "MCP_ENABLED", False)),
+            "MCP_FAIL_CLOSED": bool(getattr(core_config, "MCP_FAIL_CLOSED", False)),
+            "CACHE_FALLBACK_ENABLED": bool(getattr(core_config, "CACHE_FALLBACK_ENABLED", False)),
+            "SSE_ENABLED": bool(getattr(core_config, "SSE_ENABLED", False)),
+            "LLM_MAX_TOKENS": getattr(core_config, "LLM_MAX_TOKENS", None),
+            "HTTP_TIMEOUT": getattr(core_config, "HTTP_TIMEOUT", None),
+            "TOOL_EXECUTION_TIMEOUT_SECONDS": getattr(
+                core_config, "TOOL_EXECUTION_TIMEOUT_SECONDS", None
+            ),
+            "REDIS_URL": "configured" if getattr(core_config, "REDIS_URL", "") else "unset",
         }
     except Exception as exc:  # noqa: BLE001 - probe failure is evidence
-        return {"error": f"{type(exc).__name__}: {exc}"}
+        return {"error": f"{type(exc).__name__}: {exc}", "probe_stage": "failed"}
 
 
 def _parse_expect_config(pairs: Sequence[str]) -> dict[str, str]:
@@ -1436,6 +1623,7 @@ def _batch_fingerprint(
     profile: str,
     provider_host: str,
     trials: int,
+    config_probe: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Identity of one logical evaluation batch.
 
@@ -1458,12 +1646,15 @@ def _batch_fingerprint(
         code = {"commit_sha": _git_sha(), "dirty": _git_dirty()}
     return {
         "schema_version": EVIDENCE_SCHEMA_VERSION,
+        "harness_version": HARNESS_VERSION,
+        "oracle_version": ORACLE_VERSION,
         "dataset_hash": dataset_hash,
         "manifest_hash": manifest_hash,
         "profile": profile,
         "provider_host": provider_host,
         "trials": int(trials),
         "code": code,
+        "config_probe": config_probe or {},
     }
 
 
@@ -1534,6 +1725,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument("--out", default=None)
     parser.add_argument(
+        "--formal",
+        action="store_true",
+        help=(
+            "enable the formal-protocol gate: clean tree, frozen manifest, semantic-hash "
+            "review coverage and pre-registered metric contract are all required before "
+            "the first provider call"
+        ),
+    )
+    parser.add_argument(
+        "--contract",
+        default=None,
+        help="path to the pre-registered formal contract JSON (required with --formal)",
+    )
+    parser.add_argument(
         "--expect-config",
         action="append",
         default=[],
@@ -1579,6 +1784,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     manifest_path: Path | None = None
     manifest_hash: str | None = None
     manifest_count = 0
+    manifest_case_ids: list[str] = []
     if args.case:
         wanted = set(args.case)
         cases = [case for case in cases if case.case_id in wanted]
@@ -1590,12 +1796,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 f"--max-cases={args.max_cases} would truncate {len(cases)} explicitly "
                 "requested case(s); raise it or pass fewer --case values"
             )
+    elif args.split == "frozen_test" and str(args.manifest).strip().lower() == "all":
+        # Explicit full-split run. The historical fall-through to the generic
+        # 20-case limit made ``--manifest all`` silently run only 20 cases; a
+        # denominator of 20 was then labelled as the full frozen split.
+        manifest_count = len(cases)
+        manifest_hash = None
     elif args.split == "frozen_test" and str(args.manifest).strip().lower() != "all":
         # Formal frozen selection comes from the human-approved manifest, never
         # from a JSONL prefix or the old --max-cases=20 default. 'all' opts out
         # for full-split runs and records that in the report.
         manifest_path = Path(args.manifest)
         ids = _manifest_ids(manifest_path)
+        manifest_case_ids = list(ids)
         # A manifest may legitimately span splits (the 2026-12-03 v2 quality
         # set pools the real multi-turn families from dev/validation because
         # they were never generated into frozen_test). Load those ids from the
@@ -1637,9 +1850,43 @@ def main(argv: Sequence[str] | None = None) -> int:
         or f"artifacts/eval/agent-eval-v2/{args.split}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}/report.json"
     )
 
+    _arm_eval_runtime_config()
     config_probe = _effective_config_probe()
     if args.expect_config:
         _assert_config_contract(config_probe, _parse_expect_config(args.expect_config))
+
+    formal_contract: dict[str, Any] | None = None
+    if args.formal:
+        if not args.contract:
+            raise SystemExit("--formal requires --contract <pre-registered contract JSON>")
+        formal_contract = load_contract(args.contract)
+        rows: list[dict[str, Any]] = []
+        dataset_file = Path(args.dataset)
+        for line in dataset_file.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rows.append(json.loads(line))
+        context = FormalContext(
+            code_sha=_git_sha(),
+            git_dirty=_git_dirty(),
+            dataset_path=str(dataset_file),
+            dataset_sha256=dataset.dataset_hash,
+            manifest_path=str(manifest_path) if manifest_path is not None else None,
+            manifest_sha256=manifest_hash,
+            manifest_case_ids=tuple(manifest_case_ids),
+            selected_case_ids=tuple(case.case_id for case in cases),
+            model_profile=args.profile,
+            provider_host=base_url.split("://")[-1].split("/")[0],
+            trials_per_case=args.trials,
+            config_probe=config_probe,
+            harness_version=HARNESS_VERSION,
+            oracle_version=ORACLE_VERSION,
+            rows=tuple(rows),
+        )
+        try:
+            assert_formal_ready(context, formal_contract)
+        except FormalGateError as exc:
+            raise SystemExit(f"FORMAL_GATE_FAILED: {exc}. Zero provider calls were made.") from exc
+        print(f"  formal gate     : OK ({args.contract})")
 
     fingerprint = _batch_fingerprint(
         dataset_hash=dataset.dataset_hash,
@@ -1647,6 +1894,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         profile=args.profile,
         provider_host=base_url.split("://")[-1].split("/")[0],
         trials=args.trials,
+        config_probe=config_probe,
     )
     checkpoint_path = out_path.with_suffix(".partial.jsonl")
 
@@ -1861,6 +2109,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             trials_per_case=args.trials,
             human_confirmed_only=True,
         )
+        if formal_contract is not None:
+            metrics = bind_metric_contract(metrics, formal_contract)
         candidate_diagnostics = _aggregate(
             cases,
             results,
@@ -1871,14 +2121,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         formal_route_pairs = [
             (case.expected_route, trajectory.observed_route)
             for case, trajectory, _ in results
-            if case.is_human_confirmed and trajectory.observed_route
+            if case.is_formally_reviewed and trajectory.observed_route
         ]
         candidate_route_pairs = [
             (case.expected_route, trajectory.observed_route)
             for case, trajectory, _ in results
             if trajectory.observed_route
         ]
-        confirmed_results = [item for item in results if item[0].is_human_confirmed]
+        confirmed_results = [item for item in results if item[0].is_formally_reviewed]
         _formal_repeat_metrics, formal_repeatability = _repeatability_metrics(
             confirmed_results,
             planned_cases=len(cases),
@@ -1895,6 +2145,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             "candidate_diagnostic_metrics": [metric.to_dict() for metric in candidate_diagnostics],
             "outcome_diagnostics": _outcome_diagnostics(confirmed_results),
             "human_confirmed_cases_selected": sum(1 for case in cases if case.is_human_confirmed),
+            "owner_authorized_automated_review_cases_selected": sum(
+                1 for case in cases if case.annotation_status == "owner_authorized_automated_review"
+            ),
             "budget_stop": budget_stop,
             "checkpoint_path": str(checkpoint_path),
             "resumed_trials": resumed_trials,
@@ -1924,7 +2177,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     payload = {
         "schema_version": EVIDENCE_SCHEMA_VERSION,
-        "status": overall_status(metrics),
+        "status": (
+            formal_status(metrics, set(formal_contract.get("metrics") or {}))
+            if formal_contract is not None
+            else overall_status(metrics)
+        ),
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "environment": "REAL_API_SYNTHETIC_ENV",
         "split": args.split,
@@ -1935,6 +2192,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         "git_dirty": _git_dirty(),
         "config_probe": config_probe,
         "config_contract": _parse_expect_config(args.expect_config) or None,
+        "harness_version": HARNESS_VERSION,
+        "oracle_version": ORACLE_VERSION,
+        "prompt_bundle_sha256": _prompt_bundle_hash(),
+        "prompt_bundle_note": PROMPT_BUNDLE_UNKNOWN_REASON,
+        "temperature": "UNSUPPORTED_BY_THIS_LANE",
+        "seed": "UNSUPPORTED_BY_THIS_LANE",
+        "reasoning_effort": "minimal"
+        if str(profile.get("domain_agent", "")).lower().startswith("minimax")
+        else "provider_default",
+        "provider_usage_available": True,
+        "formal_protocol": bool(args.formal),
+        "formal_contract_path": str(args.contract) if args.contract else None,
+        "formal_contract": formal_contract,
         "dataset_path": str(args.dataset),
         "dataset_hash": dataset.dataset_hash,
         "manifest_path": str(manifest_path) if manifest_path is not None else None,

@@ -953,6 +953,14 @@ AGENT_QUEUED_RUN_ENDPOINTS = ("/api/runs",)
 # Thread 串行执行锁（同一 thread 的 Run 不得并发；不同 thread 可并发）
 AGENT_RUN_THREAD_LOCK_ENABLED = os.getenv("AGENT_RUN_THREAD_LOCK_ENABLED", "true").lower() == "true"
 AGENT_RUN_THREAD_LOCK_BACKEND = os.getenv("AGENT_RUN_THREAD_LOCK_BACKEND", "redis").strip().lower()
+#: 显式 redis 锁在 DEV_MODE 下是否仍然生效。
+#:
+#: 默认 false：开发/单测默认降级为进程内锁，避免无 Redis 时无法启动。但这会让
+#: 「显式配置了 redis」在 DEV_MODE 下被静默忽略——跨进程互斥实际不存在。分布式
+#: 并发/soak/崩溃恢复回归必须置为 true，才能验证真实的跨进程串行化。
+AGENT_RUN_THREAD_LOCK_STRICT = (
+    os.getenv("AGENT_RUN_THREAD_LOCK_STRICT", "false").strip().lower() == "true"
+)
 AGENT_RUN_THREAD_LOCK_TTL_SECONDS = _float_env("AGENT_RUN_THREAD_LOCK_TTL_SECONDS", 300.0)
 AGENT_RUN_THREAD_LOCK_RETRY_DELAY_SECONDS = _float_env(
     "AGENT_RUN_THREAD_LOCK_RETRY_DELAY_SECONDS", 5.0

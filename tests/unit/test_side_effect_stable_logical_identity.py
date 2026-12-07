@@ -119,7 +119,7 @@ def _make_agent(llm, calls: list[dict]):
 
 def _state() -> dict[str, Any]:
     return {
-        "customer_query": "处理退款",
+        "customer_query": "处理订单ORD-A和ORD-B的退款",
         "session_id": "issue12a-session",
         "user_id": "issue12a-user",
         "query_type": "billing",

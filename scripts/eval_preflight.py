@@ -152,6 +152,7 @@ def _dataset_checks(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]
     missing = [case_id for case_id in ids if case_id not in by_id]
     selected = [by_id[case_id] for case_id in ids if case_id in by_id]
     not_confirmed = [case.case_id for case in selected if not case.is_human_confirmed]
+    allow_unreviewed = bool(getattr(args, "allow_unreviewed_diagnostic", False))
     families: dict[str, int] = {}
     for case in selected:
         families[case.scenario] = families.get(case.scenario, 0) + 1
@@ -171,8 +172,10 @@ def _dataset_checks(args: argparse.Namespace) -> tuple[dict[str, Any], list[str]
     problems: list[str] = []
     if missing:
         problems.append(f"manifest case(s) missing from dataset: {missing}")
-    if not_confirmed:
+    if not_confirmed and not allow_unreviewed:
         problems.append(f"selected case(s) are not human_confirmed: {not_confirmed}")
+    facts["diagnostic_unreviewed_allowed"] = allow_unreviewed
+    facts["human_confirmed_selected"] = len(selected) - len(not_confirmed)
     if len(selected) != len(ids):
         problems.append(f"selected {len(selected)} of {len(ids)} manifest case(s)")
     return facts, problems
@@ -349,10 +352,23 @@ async def _run(args: argparse.Namespace) -> dict[str, Any]:
 
     try:
         dataset_facts, dataset_problems = _dataset_checks(args)
+        dataset_status = PASS
+        if dataset_problems:
+            dataset_status = FAIL
+        elif dataset_facts.get("diagnostic_unreviewed_allowed") and dataset_facts.get(
+            "not_human_confirmed"
+        ):
+            dataset_status = WARN
         checks["dataset"] = {
-            "status": PASS if not dataset_problems else FAIL,
+            "status": dataset_status,
             "facts": dataset_facts,
             "problems": dataset_problems,
+            "mode": (
+                "diagnostic_unreviewed"
+                if dataset_facts.get("diagnostic_unreviewed_allowed")
+                and dataset_facts.get("not_human_confirmed")
+                else "formal_human_confirmed"
+            ),
         }
     except SystemExit as exc:
         checks["dataset"] = {"status": FAIL, "problems": [str(exc)]}
@@ -423,6 +439,14 @@ def main(argv: list[str] | None = None) -> int:
         help="skip the real provider call (report is NOT a formal preflight)",
     )
     parser.add_argument("--out", default=None)
+    parser.add_argument(
+        "--allow-unreviewed-diagnostic",
+        action="store_true",
+        help=(
+            "allow a diagnostic run on cases whose provenance is not human-confirmed; "
+            "the report is explicitly marked diagnostic-only and formal metrics stay NOT_MEASURED"
+        ),
+    )
     parser.add_argument("--i-authorize-external-calls", action="store_true")
     args = parser.parse_args(argv)
 
