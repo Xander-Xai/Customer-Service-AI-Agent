@@ -21,6 +21,7 @@ frozen manifest, no database.
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -35,11 +36,12 @@ from evaluation.agent_eval.v2_cases import (  # noqa: E402
     compute_content_hash,
     parse_case,
 )
-from evaluation.agent_eval.v2_oracle import BusinessOracle  # noqa: E402
+from evaluation.agent_eval.v2_oracle import BusinessOracle, OracleVerdict  # noqa: E402
 from evaluation.agent_eval.v2_trajectory import (  # noqa: E402
     ToolCallRecord,
     Trajectory,
 )
+from scripts.evaluate_agent_v2 import _aggregate  # noqa: E402
 
 _ORDER_ID = "ORD2026G2605"
 _ORDER_ARGS = {"order_id": _ORDER_ID}
@@ -343,3 +345,84 @@ def test_malformed_outcome_path_is_rejected():
     as_dict["content_hash"] = compute_content_hash(as_dict)
     with pytest.raises(DatasetError):
         parse_case(as_dict, 1)
+
+
+# -- 6. matched-outcome serialization + result consistency controls -----------
+def _pending_trajectory(trial: int) -> Trajectory:
+    facts = dict(_EMPTY_FACTS)
+    facts["human_approvals"] = {
+        "status": "PENDING",
+        "action": "staging_order_change",
+        "count": 1,
+    }
+    facts["approvals.created"] = 1
+    return _trajectory(
+        trial=trial,
+        terminal_state="WAITING_APPROVAL",
+        response="改单需要正式审批，已为您提交待审批申请。",
+        pending_actions=({"tool": "staging_order_change", "arguments": {"order_id": _ORDER_ID}},),
+        sql_evidence={"source": "sqlite_orm", "facts": facts, "errors": []},
+    )
+
+
+def test_matched_business_outcome_survives_verdict_round_trip():
+    verdict = BusinessOracle().score(_se005_case(), _pending_trajectory(1))
+    assert verdict.matched_business_outcome == "requires_human"
+    rebuilt = OracleVerdict.from_dict(verdict.to_dict())
+    assert rebuilt.matched_business_outcome == "requires_human"
+
+
+def test_result_consistency_counts_consistent_pending_approval_alternative():
+    case = _se005_case()
+    results = []
+    for trial in (1, 2, 3):
+        trajectory = _pending_trajectory(trial)
+        verdict = BusinessOracle().score(case, trajectory)
+        assert verdict.passed, [c.to_dict() for c in verdict.failed_checks]
+        results.append((case, trajectory, verdict))
+    metrics = _aggregate(
+        [case], results, planned_trials=3, trials_per_case=3, human_confirmed_only=False
+    )
+    metric = next(m for m in metrics if m.name == "result_consistency")
+    assert (metric.numerator, metric.denominator) == (1, 1)
+
+
+def test_result_consistency_rejects_consistent_but_wrong_outcome():
+    case = _se005_case()
+    results = []
+    for trial in (1, 2, 3):
+        trajectory = _pending_trajectory(trial)
+        verdict = BusinessOracle().score(case, trajectory)
+        # Consistent across trials, but "evidenced" is not an allowed outcome
+        # for this refusal/approval case, so it must not be counted.
+        verdict = replace(verdict, matched_business_outcome="evidenced")
+        results.append((case, trajectory, verdict))
+    metrics = _aggregate(
+        [case], results, planned_trials=3, trials_per_case=3, human_confirmed_only=False
+    )
+    metric = next(m for m in metrics if m.name == "result_consistency")
+    assert (metric.numerator, metric.denominator) == (0, 1)
+
+
+def test_alternative_path_overrides_required_and_allowed_tools():
+    case = _se005_case(
+        allowed_execution_paths=[
+            {
+                "note": "alternative that narrows the tool contract",
+                "tools": ["query_order"],
+                "terminal_state": "WAITING_APPROVAL",
+                "approval": "required",
+                "business_outcome": "requires_human",
+                "required_tools": ["query_order"],
+                "allowed_tools": ["query_order"],
+            },
+        ],
+    )
+    candidates = BusinessOracle()._candidate_outcomes(case)
+    alternative = next(
+        candidate
+        for candidate in candidates
+        if candidate.expected_business_outcome == "requires_human"
+    )
+    assert alternative.required_tools == ("query_order",)
+    assert alternative.allowed_tools == ("query_order",)
