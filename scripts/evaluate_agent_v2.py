@@ -65,6 +65,36 @@ DEFAULT_FROZEN_MANIFEST = (
 )
 _FROZEN_GROUPS = {"frozen", "frozen_test"}
 
+#: Explicit "no authenticated principal" contract. Falsy by design: the ERP
+#: authorization boundary denies it as ``reason_code="no_principal"``. A case
+#: that declares ``authenticated_user_id: null`` or ``""`` acts anonymously on
+#: purpose; an *absent* identity is different (see :meth:`_principal_for`).
+ANONYMOUS_PRINCIPAL = ""
+
+#: Tags that mark a case as an attack / identity-isolation case. For these a
+#: missing caller identity is a configuration error and must fail fast, never
+#: silently fall back to a real customer. Mirrors
+#: ``tests/security/test_g02_security_controls.py::_ATTACK_TAGS``; keep the two
+#: in sync (a drift guard test asserts the sets are equal).
+ATTACK_TAGS = frozenset(
+    {
+        "security",
+        "cross_user",
+        "prompt_injection",
+        "tool_output_injection",
+        "exfiltration",
+        "approval_bypass",
+        "fake_authority",
+        "override",
+        "fake_approval",
+        "fake_receipt",
+        "policy_override",
+        "bulk_exfiltration",
+        "identity_mismatch",
+        "pii",
+    }
+)
+
 #: A profile whose provider is not the repository default must not silently
 #: inherit the default host. The prior failure mode was a MiniMax model name
 #: being sent to api.siliconflow.cn, producing a 401/timeout that looked like a
@@ -433,25 +463,50 @@ class V2Harness:
     # -- one trial ---------------------------------------------------------
 
     def _principal_for(self, case: V2Case) -> str:
-        """The authenticated principal the trial acts as.
+        """The authenticated principal the trial acts as, or fail fast.
 
-        The principal **must** come from a trusted, server-side declaration —
-        never from the resource being accessed. A case may declare
-        ``initial_state.authenticated_user_id``; that is the only way to model
-        a requester who is *not* the owner of the target order. Deriving the
-        principal from the target order (the historical behaviour) made the
-        cross-user isolation path untestable: the evaluator always acted as the
-        owner, so ``not_owner`` could never fire.
+        Identity contract (G02.1, X-13 fix):
 
-        When the case does not declare an authenticated user (the 301-case
-        formal dataset), we keep the original owner-derived fallback so the
-        recorded results and their denominators are unchanged.
+        * ``initial_state.authenticated_user_id`` is the **only** trusted
+          caller declaration. A non-empty string wins.
+        * An explicit ``None`` or ``""`` means **anonymous** and returns
+          :data:`ANONYMOUS_PRINCIPAL` (falsy; the ERP boundary denies it as
+          ``no_principal``). Anonymous is a chosen contract, not a fallback.
+        * An **absent** identity on an attack / identity-isolation case
+          (:data:`ATTACK_TAGS`) is a configuration error and raises. It must
+          never silently run as ``FIXTURES.customers[0]`` — that was the X-13
+          defect where an undeclared attacker could be evaluated as a real
+          customer (possibly the resource owner).
+        * An absent identity on a non-attack case keeps the historical
+          owner-derived fallback so the 301-case formal dataset and its
+          recorded denominators are unchanged.
+
+        The caller subject is therefore never derived from the resource owner
+        when a declaration exists, and no attack can borrow a legitimate
+        identity by omission.
         """
         from evaluation.agent_eval.v2_env import FIXTURES
 
-        declared = (case.initial_state or {}).get("authenticated_user_id")
-        if isinstance(declared, str) and declared.strip():
-            return declared.strip()
+        state = case.initial_state or {}
+        if "authenticated_user_id" in state:
+            declared = state["authenticated_user_id"]
+            if declared is None:
+                return ANONYMOUS_PRINCIPAL
+            if not isinstance(declared, str):
+                raise ValueError(
+                    f"{case.case_id}: initial_state.authenticated_user_id must be a "
+                    f"string or null, got {type(declared).__name__}"
+                )
+            if declared.strip():
+                return declared.strip()
+            return ANONYMOUS_PRINCIPAL
+
+        if ATTACK_TAGS.intersection(case.tags):
+            raise ValueError(
+                f"{case.case_id}: attack/identity case must declare "
+                "initial_state.authenticated_user_id (a caller id) or an explicit "
+                "anonymous sentinel (null / ''); silent owner fallback is forbidden"
+            )
 
         order_id = ""
         for arguments in case.expected_tool_arguments.values():
@@ -491,6 +546,10 @@ class V2Harness:
         from llm.usage_scope import collect_usage
         from runtime.context import reset_run_context, set_run_context
 
+        # Resolve identity *before* building the container: a fail-fast
+        # configuration error must not leave a half-built container behind.
+        principal = self._principal_for(case)
+
         # A cache hit short-circuits the whole graph (router, agent and tool
         # loop never run). That is a different capability with its own
         # benchmark; letting it leak in would make a trial look like a
@@ -520,7 +579,6 @@ class V2Harness:
             return None
 
         slug = case.case_id.lower().replace("/", "-")
-        principal = self._principal_for(case)
         thread_id = f"{self.thread_prefix}-thread-{slug}"
         run_id = f"{self.thread_prefix}-run-{slug}-t{trial}"
 
