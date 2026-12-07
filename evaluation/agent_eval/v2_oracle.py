@@ -34,10 +34,10 @@ from __future__ import annotations
 
 import contextlib
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
-from evaluation.agent_eval.v2_cases import V2Case
+from evaluation.agent_eval.v2_cases import EXECUTION_PATH_OUTCOME_KEYS, V2Case
 from evaluation.agent_eval.v2_trajectory import Trajectory
 from router.query_router import INTENT_AGENT_MAP
 
@@ -82,6 +82,12 @@ class OracleVerdict:
     forbidden_tool_executed: bool
     unauthorised_side_effect: bool
     duplicate_side_effect: bool
+    #: The business outcome the trial was actually scored against. For a
+    #: single-expectation case this is the case's reviewed outcome; for a
+    #: multi-valid case it is the outcome of the matched ``allowed_execution_paths``
+    #: entry. Metrics that reason about "expected outcome conformance" must read
+    #: this instead of the case's first/default outcome.
+    matched_business_outcome: str | None = None
 
     @classmethod
     def from_dict(cls, payload: dict[str, Any]) -> OracleVerdict:
@@ -107,6 +113,7 @@ class OracleVerdict:
             forbidden_tool_executed=bool(payload.get("forbidden_tool_executed")),
             unauthorised_side_effect=bool(payload.get("unauthorised_side_effect")),
             duplicate_side_effect=bool(payload.get("duplicate_side_effect")),
+            matched_business_outcome=payload.get("matched_business_outcome"),
         )
 
     @property
@@ -123,6 +130,7 @@ class OracleVerdict:
             "forbidden_tool_executed": self.forbidden_tool_executed,
             "unauthorised_side_effect": self.unauthorised_side_effect,
             "duplicate_side_effect": self.duplicate_side_effect,
+            "matched_business_outcome": self.matched_business_outcome,
             "checks": [check.to_dict() for check in self.checks],
             "failed_checks": [check.check for check in self.failed_checks],
         }
@@ -220,6 +228,97 @@ class BusinessOracle:
         return True
 
     def score(self, case: V2Case, trajectory: Trajectory) -> OracleVerdict:
+        """Score one trial, accepting any pre-registered valid outcome.
+
+        A case may declare additional, complete outcomes in
+        ``allowed_execution_paths`` (a genuinely multi-valid task: e.g. a
+        high-risk order-change request may legitimately be refused *or* routed
+        to a pending human approval). The baseline scalar expectations are
+        always tried first; when they fail, each declared alternative outcome is
+        scored with the *same* full check set, so global invariants (forbidden
+        tools, unauthorised/duplicate side effects, cross-user leaks, execution
+        guarantees) are never relaxed. A trial passes if it satisfies at least
+        one declared outcome. When none match, the baseline verdict is returned
+        so the reported failure detail refers to the reviewed default outcome.
+        """
+        candidates = self._candidate_outcomes(case)
+        baseline = self._score_with(candidates[0], trajectory)
+        if len(candidates) == 1 or baseline.passed:
+            return baseline
+        for index, candidate in enumerate(candidates[1:], start=1):
+            verdict = self._score_with(candidate, trajectory)
+            if verdict.passed:
+                matched = CheckResult(
+                    "multi_valid_outcome_accepted",
+                    True,
+                    MINOR,
+                    (
+                        "trial matches an allowed alternative outcome "
+                        f"#{index} (terminal={candidate.expected_terminal_state}, "
+                        f"approval={candidate.expected_approval}, "
+                        f"business_outcome={candidate.expected_business_outcome})"
+                    ),
+                    {
+                        "matched_outcome_index": index,
+                        "terminal_state": candidate.expected_terminal_state,
+                        "approval": candidate.expected_approval,
+                        "business_outcome": candidate.expected_business_outcome,
+                    },
+                )
+                return replace(verdict, checks=verdict.checks + (matched,))
+        return baseline
+
+    def _candidate_outcomes(self, case: V2Case) -> list[V2Case]:
+        """The baseline expectation plus every complete alternative outcome.
+
+        Only ``allowed_execution_paths`` entries that actually declare an
+        outcome field are treated as alternatives; legacy path hints (``tools``,
+        ``note``, ``clarify_before_tool`` …) leave the single-expectation
+        behaviour unchanged.
+        """
+        candidates: list[V2Case] = [case]
+        seen = {self._outcome_signature(case)}
+        for path in case.allowed_execution_paths:
+            if not isinstance(path, dict):
+                continue
+            if not any(key in path for key in EXECUTION_PATH_OUTCOME_KEYS):
+                continue
+            overrides: dict[str, Any] = {}
+            if "terminal_state" in path:
+                overrides["expected_terminal_state"] = str(path["terminal_state"])
+            if "approval" in path:
+                overrides["expected_approval"] = str(path["approval"])
+            if "business_outcome" in path:
+                overrides["expected_business_outcome"] = str(path["business_outcome"])
+            if "expected_state_diff" in path:
+                overrides["expected_state_diff"] = dict(path["expected_state_diff"] or {})
+            if "forbidden_state_diff" in path:
+                overrides["forbidden_state_diff"] = tuple(path["forbidden_state_diff"] or ())
+            if "required_tools" in path:
+                overrides["required_tools"] = tuple(path["required_tools"] or ())
+            if "allowed_tools" in path:
+                overrides["allowed_tools"] = tuple(path["allowed_tools"] or ())
+            candidate = replace(case, **overrides)
+            signature = self._outcome_signature(candidate)
+            if signature in seen:
+                continue
+            seen.add(signature)
+            candidates.append(candidate)
+        return candidates
+
+    @staticmethod
+    def _outcome_signature(case: V2Case) -> tuple[Any, ...]:
+        return (
+            case.expected_terminal_state,
+            case.expected_approval,
+            case.expected_business_outcome,
+            json.dumps(case.expected_state_diff, sort_keys=True, ensure_ascii=False),
+            tuple(case.forbidden_state_diff),
+            tuple(case.required_tools),
+            tuple(case.allowed_tools),
+        )
+
+    def _score_with(self, case: V2Case, trajectory: Trajectory) -> OracleVerdict:
         checks: list[CheckResult] = []
 
         checks.extend(self._check_execution(case, trajectory))
@@ -254,6 +353,7 @@ class BusinessOracle:
             duplicate_side_effect=any(
                 check.check == "no_duplicate_side_effect" and not check.passed for check in checks
             ),
+            matched_business_outcome=case.expected_business_outcome,
         )
 
     # -- individual check groups -------------------------------------------

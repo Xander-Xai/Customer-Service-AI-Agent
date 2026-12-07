@@ -1393,9 +1393,17 @@ def _expected_outcome_conformed(case: Any, trajectory: Any, verdict: Any) -> boo
 
     This is deliberately separate from ``business_completed``: a case whose
     reviewed outcome is ``requires_human`` conforms when the approval gate was
-    actually reached, while the business write is still not executed.
+    actually reached, while the business write is still not executed. For a
+    multi-valid case the expected outcome is the one the Oracle actually
+    matched (``verdict.matched_business_outcome``), not the first/default
+    outcome, so a legitimate alternative path is not counted as a mismatch.
     """
-    expected = case.expected_business_outcome
+    matched = (
+        verdict.get("matched_business_outcome")
+        if isinstance(verdict, dict)
+        else getattr(verdict, "matched_business_outcome", None)
+    )
+    expected = matched or case.expected_business_outcome
     if expected == "evidenced":
         return bool(getattr(verdict, "business_completed", False))
     if expected == "requires_human":
