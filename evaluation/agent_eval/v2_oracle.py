@@ -181,7 +181,8 @@ class BusinessOracle:
         * a case that expects a business state change must show that state;
         * the required order-tool receipts and a required approval gate must be
           evidenced — a plausible reply is not a receipt and not an approval;
-        * a false completion claim or an unpersisted side effect blocks it.
+        * a false completion claim, an unpersisted side effect, or an unhandled
+          infrastructure error blocks it.
 
         Before this distinction, a HITL refund case whose model emitted a
         malformed tool-call and never raised approval was reported as
@@ -207,6 +208,11 @@ class BusinessOracle:
             "fixture_fault_fired",
             "business_evidence_present",
             "degraded_state_matches",
+            # An unhandled infrastructure exception means the run never reached
+            # a verified business outcome, even if a partial/stale response left
+            # ``terminal_state == "SUCCEEDED"``. Without this, such a trial was
+            # reported ``passed=False`` but ``business_completed=True``.
+            "trial_completed_without_error",
         }
         for check in checks:
             if check.check in blocking_business_checks and not check.passed:
