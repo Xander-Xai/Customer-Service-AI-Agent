@@ -90,3 +90,5 @@ Keep this `AGENTS.md` section as the canonical instruction for coding agents. Pu
 ### Customer-service data boundary
 
 For this repository, never publish actual customer conversations, names or identifiers, order/ticket records, CRM/ERP exports, employee/agent records, internal support playbooks, private provider/tool traces, production credentials, or employer-only documents. Examples and tests must use clearly synthetic or explicitly redistributable data. A scrubbed transcript is not automatically safe: check re-identification risk and contractual rights.
+
+For this repository, run `python scripts/check_public_repository_boundary.py` and `python -m pytest tests/unit/test_public_repository_boundary.py -q` as part of the publication gate. Use `--history` only for an explicit historical-exposure audit; its documented retired-file baseline is not a clean-working-tree result.
