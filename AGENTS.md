@@ -54,3 +54,41 @@ Contribution and risk-level test procedures are in [`CONTRIBUTING.md`](CONTRIBUT
   and `tests/unit/test_mcp_sdk_client.py`; do not hot-patch running containers.
 - If preflight reports 401/403, proxy failure, model/base-URL mismatch or an empty
   chat channel, stop and fix the environment before spending more eval calls.
+
+## Public repository and private-career boundary (mandatory)
+
+This section governs every publication surface owned by this repository: tracked and untracked files, staged diffs, generated documentation, commits, branches, tags, releases, pull-request titles/bodies/comments/reviews, Issues and attachments, CI logs/artifacts, packages, container images, screenshots, and documentation sites.
+
+### Content classification
+
+Classify every new or changed artifact before it is committed or published:
+
+- **PUBLIC_ENGINEERING** — source code, architecture and API contracts, reproducible engineering procedures, clearly synthetic fixtures, and factual test/evaluation evidence whose data, model, code SHA, environment, denominator, limitations, and redistribution rights are stated.
+- **PRIVATE_CAREER** — CV/resume, cover letters, job applications, target-role/JD analysis, salary or recruiter information, interview question banks and answers, oral scripts, personal project narratives, personal contribution/experience claims, job-search strategy, and private career-planning records. These do not belong in a public engineering repository.
+- **RESTRICTED_CONFIDENTIAL** — employer/customer internal documents, non-public conversations or records, personal data, credentials, secrets, proprietary source data, licensed material without redistribution rights, and any data whose publication permission is not established. These must not be committed.
+- **MIXED** — an artifact containing both public engineering facts and private-career or restricted material. Split it into separate artifacts; retain only independently supportable, redistributable engineering facts in public.
+
+### Mandatory publication rules
+
+1. The default publication scope is **PUBLIC_ENGINEERING only**. Never place PRIVATE_CAREER, RESTRICTED_CONFIDENTIAL, or unsplit MIXED content in this repository.
+2. Do not create, copy, regenerate, rename, or link private career artifacts here. Do not expose the name, URL, filesystem path, branch, or file listing of a private career workspace in public files, PRs, Issues, logs, or release notes.
+3. Do not infer personal authorship, employment, job title, employer deployment, ownership, or individual contribution from repository presence. Publish personal attribution only when the Owner explicitly approves the exact wording and supporting evidence; do not imply that current public maintenance proves historical employment-time delivery.
+4. Preserve negative results, denominators, provenance, code/data/model fingerprints, and limitations. Never rewrite or selectively omit engineering evidence to improve a resume, interview narrative, or public impression.
+5. Synthetic, licensed, public-source, and production data/results must remain clearly distinguished. A public URL does not by itself establish redistribution rights.
+6. Before commit, push, PR creation/update, release, or artifact publication, inspect the complete staged diff and all generated outputs and PR/release metadata. Run existing repository secret, license, redistribution, and public-boundary checks where available; also perform a human content-classification review because automated secret scanners do not detect private career narratives. If any changed artifact is PRIVATE_CAREER, RESTRICTED_CONFIDENTIAL, or unresolved MIXED, stop publication and split or relocate it first.
+7. Record the gate as **PASS**, **BLOCKED_PRIVATE_CAREER**, **BLOCKED_CONFIDENTIAL_OR_UNLICENSED**, **BLOCKED_MIXED_CONTENT**, or **UNKNOWN**. Do not report PASS when a required scan or manual review was skipped.
+8. If a task explicitly requires interview or career material, create it in an Owner-approved private workspace. If the private destination is unknown, ask before creating or copying the artifact. A public repository is not a fallback destination.
+
+### Historical exposure and remediation
+
+Deleting a file in a new commit does not remove it from prior commits, tags, releases, pull-request diffs, caches, mirrors, or other clones. Treat discovered pre-existing exposure as **HISTORICAL_EXPOSURE**: inventory the exact paths, refs, PRs, releases, and affected content; preserve the source and its hashes; and propose a separate remediation plan. Do not silently delete source material, rewrite public history, force-push, delete tags/PRs, or request cache purges. Each such action requires separate explicit Owner authorization, an impact analysis, and a rollback/recovery plan. Do not claim external copies have been erased when they cannot be verified.
+
+### Documentation ownership
+
+Keep this `AGENTS.md` section as the canonical instruction for coding agents. Put product-level publication scope in an existing authoritative `SPEC.md` when one exists; do not create a duplicate specification solely to repeat these rules. Keep README navigation concise and do not create parallel governance ledgers or scanners without an evidenced need.
+
+### Customer-service data boundary
+
+For this repository, never publish actual customer conversations, names or identifiers, order/ticket records, CRM/ERP exports, employee/agent records, internal support playbooks, private provider/tool traces, production credentials, or employer-only documents. Examples and tests must use clearly synthetic or explicitly redistributable data. A scrubbed transcript is not automatically safe: check re-identification risk and contractual rights.
+
+For this repository, run `python scripts/check_public_repository_boundary.py` and `python -m pytest tests/unit/test_public_repository_boundary.py -q` as part of the publication gate. Use `--history` only for an explicit historical-exposure audit; its documented retired-file baseline is not a clean-working-tree result.
