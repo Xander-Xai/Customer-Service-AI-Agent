@@ -85,7 +85,8 @@ Deleting a file in a new commit does not remove it from prior commits, tags, rel
 
 ### Documentation ownership
 
-Keep this `AGENTS.md` section as the canonical instruction for coding agents. Put product-level publication scope in an existing authoritative `SPEC.md) when one exists; do not create a duplicate specification solely to repeat these rules. Keep README navigation concise and do not create parallel governance ledgers or scanners without an evidenced need.
+Keep this `AGENTS.md` section as the canonical instruction for coding agents. Put product-level publication scope in an existing authoritative `SPEC.md` when one exists; do not create a duplicate specification solely to repeat these rules. Keep README navigation concise and do not create parallel governance ledgers or scanners without an evidenced need.
+
 ### Customer-service data boundary
 
 For this repository, never publish actual customer conversations, names or identifiers, order/ticket records, CRM/ERP exports, employee/agent records, internal support playbooks, private provider/tool traces, production credentials, or employer-only documents. Examples and tests must use clearly synthetic or explicitly redistributable data. A scrubbed transcript is not automatically safe: check re-identification risk and contractual rights.
