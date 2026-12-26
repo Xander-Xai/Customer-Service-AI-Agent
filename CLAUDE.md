@@ -2,7 +2,7 @@
 
 Use [`AGENTS.md`](AGENTS.md) as the canonical repository instruction file. It
 defines project scope, evidence rules, architecture and memory boundaries,
-security requirements, verification levels, and GitHub merge/closure rules.
+security requirements, verification levels, and GitHub merge/closure rules, and the mandatory public-repository/private-career publication gate.
 
 **RAG 当前 649-query 正式指标为 NOT_VERIFIED**；不得发布当前检索分数。See
 the canonical [RAG evaluation reference](docs/reference/rag-evaluation.md).
