@@ -146,7 +146,10 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("Explicit staging connection permission required")
     if args.out.exists() or args.out.is_symlink():
         parser.error("Output must be a new evidence file")
-    # Keep the published report free of application/SDK log content.
+    # Keep the published report free of application/SDK log content, then
+    # restore the previous global logging threshold so callers (including
+    # in-process test suites) do not lose log output for the rest of the run.
+    previous_disable = logging.root.manager.disable
     logging.disable(logging.CRITICAL)
     try:
         manifest = json.loads(
@@ -159,6 +162,8 @@ def main(argv: list[str] | None = None) -> int:
             "overall_status": "FAIL",
             "failure_reason": "invalid_or_unavailable",
         }
+    finally:
+        logging.disable(previous_disable)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("x", encoding="utf-8") as handle:
         handle.write(json.dumps(report, indent=2) + "\n")
