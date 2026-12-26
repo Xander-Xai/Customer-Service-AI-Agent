@@ -92,3 +92,23 @@ Keep this `AGENTS.md` section as the canonical instruction for coding agents. Pu
 For this repository, never publish actual customer conversations, names or identifiers, order/ticket records, CRM/ERP exports, employee/agent records, internal support playbooks, private provider/tool traces, production credentials, or employer-only documents. Examples and tests must use clearly synthetic or explicitly redistributable data. A scrubbed transcript is not automatically safe: check re-identification risk and contractual rights.
 
 For this repository, run `python scripts/check_public_repository_boundary.py` and `python -m pytest tests/unit/test_public_repository_boundary.py -q` as part of the publication gate. Use `--history` only for an explicit historical-exposure audit; its documented retired-file baseline is not a clean-working-tree result.
+
+## Agent skills
+
+Local markdown workflow configuration lives in [`docs/agents/`](docs/agents/):
+
+- [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md): spec and ticket locations, status conventions, and dependency rules.
+- [`docs/agents/domain.md`](docs/agents/domain.md): required domain reading order (`docs/reference/glossary.md`, ADRs, current state, memory positioning, and public-repository boundary).
+
+## 流程硬门禁与异常处理规则
+
+- 变更回流：实现中发现 spec/ADR/数据模型有误，禁止直接改代码跳过；先提出变更点（改什么、影响哪几张票、验收怎么变），经用户确认并回写 spec/ADR 及受影响票后，再改代码。
+- TDD 防作弊：先展示失败测试输出，红灯确认后先 `git add tests/` 暂存；绿灯写完 `git diff tests/` 必须为空。未经批准禁止修改或削弱测试断言、禁止硬编码绕过真实逻辑。
+- 3 次熔断：同一错误连续修复 3 轮未通过，停机汇报已试方案、根因判断、需拍板的选项。
+- Spike 隔离：假设验证脚本放 `.scratch/spikes/`（已写入 `.gitignore`），不走 TDD、不污染正式代码，只回写实测结论。
+- 独立评审：`code-review` 用全新无历史上下文，仅对照 `git diff` 与 spec 核验 Standards / Spec 两轴。
+- 逃生舱：改动少于 3 个文件且不改接口/数据模型的 bugfix，直接复现测试→修复→全量测试，不走完整流程。
+- 开发期安全：只用脱敏 Fixture 与受限测试 Key，禁止打印环境变量、接触生产数据。
+- 单票封顶：单票超约 45 分钟未收尾，停工拆票。
+- 教练规矩：每次开工先读 `docs/agents/`、spec 与票状态再汇报下一步，不凭聊天记忆猜进度；一次只推进一张票，扩 scope 前先确认；汇报完成必须附证据，没证据写 `NOT_RUN`。
+- 公开边界：遵循上方 `Public repository and private-career boundary (mandatory)` 权威规则及 `python3 scripts/check_public_repository_boundary.py` 门禁。

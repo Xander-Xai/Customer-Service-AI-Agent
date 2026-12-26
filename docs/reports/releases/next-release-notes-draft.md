@@ -1,5 +1,14 @@
 # Next release notes — DRAFT (not published)
 
+> **HISTORICAL AUDIT SNAPSHOT — pre-`v1.3.0` draft, superseded.** The PR
+> `#87` / `#88` / `#89` notes below were written before `v1.3.0` was released
+> and before PR `#110` (`3195454`) was merged to `main`. They are kept as a
+> dated draft record only and must not be read as the current release plan.
+> For the actual shipped release see
+> [v1.3.0 release notes](v1.3.0.md) and
+> [docs/reference/current-state.md](../../reference/current-state.md). No new
+> release version or tag is assigned or authorized by this document.
+
 **Status:** draft only; no version or publication date assigned. Do not create a tag, publish a GitHub Release, or push an image based on this document.
 
 ## Candidate changes on current `main`

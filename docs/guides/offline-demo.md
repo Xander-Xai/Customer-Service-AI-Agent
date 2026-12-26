@@ -98,7 +98,7 @@ The demo runs, by default:
   `make runtime-verify`) need real PostgreSQL + Redis and are **out of scope**.
 - Real ERP writes (`NOT_VERIFIED`), production cluster / multi-replica / QPS /
   P95 (`NOT_VERIFIED`) are not exercised.
-- Deferred evidence is tracked in [Issue #7](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/7).
+- Deferred evidence is tracked in [Issue #100](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/100).
 
 ## Related
 

@@ -174,7 +174,7 @@ The 120-task worker-scaling experiment was already valid and is **not re-run**.
 It is restored here and kept separate from the 900-task soak (which was
 confounded by a concurrent formal run).
 
-Source: `artifacts/v4/perf-1w.json`, `perf-2w.json`, `perf-4w.json`
+Source: `artifacts/v4/perf-1w.json`, `perf-2w.json`, `perf-4w.json` (gitignored, local-only)
 (code `5d8d79b`; real PG/Redis/Celery; deterministic provider; 120 tasks each;
 no worker kill on this series).
 
