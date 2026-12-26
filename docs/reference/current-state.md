@@ -110,7 +110,7 @@ last_verified: 2026-12-07
 - 统计一致性断言 + 离线重放 `scripts/replay_eval_statistics.py`；
 - `make test` 全局状态泄漏修复（import 期 chdir / alembic logger 禁用）。
 
-复测证据在 `artifacts/eval/final-20261203/13-retest-20261203/`（真实 MiniMax-3.1-Flash）。
+复测证据在 `artifacts/eval/final-20261203/13-retest-20261203/`（gitignored，仅本地保留；真实 MiniMax-3.1-Flash）。
 数字以该目录的 `report.json` 与 `docs/evaluation/final-20261203/RETEST-20261203.md` 为准。
 注意：`13-retest-20261203` 早于最终冻结阶段，数据集/代码指纹不同，不能替代最终结果。
 
@@ -120,10 +120,10 @@ last_verified: 2026-12-07
 工具选择 **22/22**、执行 **102/102**；但 artifact 总体状态仍为 `INCONCLUSIVE`
 （`route_exact_match` 为 `NOT_MEASURED`、Judge 未校准），**不是整体 PASS，也不是生产验证**。
 稳定性 30×3、frozen-180、validation-60、dev-61、Memory A/B、安全候选仍
-`PENDING — 见 artifacts/eval/final-20261203/17-final-frozen-20261203/driver.log`。
+`PENDING — 见 artifacts/eval/final-20261203/17-final-frozen-20261203/driver.log`（gitignored，仅本地保留）。
 详见 [`docs/evaluation/final-20261203/RETEST-20261203.md`](../evaluation/final-20261203/RETEST-20261203.md)。
 原始报告：`artifacts/eval/final-20261203/17-final-frozen-20261203/01-quality-60-v2/report.json`、
-`artifacts/eval/final-20261203/17-final-frozen-20261203/SUMMARY-quality.json`。
+`artifacts/eval/final-20261203/17-final-frozen-20261203/SUMMARY-quality.json`（gitignored，仅本地保留）。
 
 - 本地全集成配置与可复现启动：见 [本地全集成（2026-12-03）](../operations/local-integration-20261203.md)。
 
@@ -139,7 +139,7 @@ last_verified: 2026-12-07
   [可信度审计](../evaluation/final-20261203/CREDIBILITY-AUDIT.md) ·
   [结果](../evaluation/final-20261203/RESULTS.md) ·
   [AI 辅助质检包](../evaluation/final-20261203/QUALITY-REVIEW.md)；
-  原始报告在 `artifacts/eval/final-20261203/*/report.json`。
+  原始报告在 `artifacts/eval/final-20261203/*/report.json`（gitignored，仅本地保留）。
 - 本轮结论为 `EVIDENCE_COMPLETE_WITH_LIMITATIONS`：usage/成本、TTFT/QPS/并发、
   人工质检、Context/Memory 与缓存 A/B 仍未补齐；Issue #100 的外部验收未被本地证据替代。
 
@@ -466,7 +466,7 @@ last_verified: 2026-12-07
   1/1 PASS；正式 metric denominator=0、excluded=1，均 `NOT_MEASURED`；1/1 仅在
   `candidate_diagnostic_metrics` 中报告，不计为正式业务成绩。
 - 2026-11-29 双 case 含 Judge smoke（artifact
-  `artifacts/eval/agent-eval-v2/dev-20261128T212918Z/report.json`）：tool / multi-turn
+  `artifacts/eval/agent-eval-v2/dev-20261128T212918Z/report.json`，gitignored，仅本地保留）：tool / multi-turn
   指标 2/2；Business Oracle **1/2**，其中 `multi_user_changes_requirement_000` 的
   第二 turn 超过 15s Sequential SLA（FAILED）；Judge 两例均返回结构化结果（0.0 / 3.71），
   但未校准，仅作诊断。由于当前审批 hash 已 stale，这批结果是 candidate diagnostics，

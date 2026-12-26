@@ -5,6 +5,7 @@
   "artifacts": {
     "pre_provider_run": {
       "path": "artifacts/v4/formal-corrected-94x3-final.json",
+      "storage": "gitignored_local_only",
       "sha256": "2dadd8e1bb4291d350d6cbdde8c3368f4f92c7b102ed5cf6689794b982c08a22",
       "code_sha": "1008bc8a78d72e2280581ff116f64b5942fdcfa7",
       "status": "INCONCLUSIVE",
@@ -127,6 +128,7 @@
     },
     "precision_rescore": {
       "path": "artifacts/v4/formal-corrected-94x3-precision-rescored.json",
+      "storage": "gitignored_local_only",
       "sha256": "4fe75307bd900c437f1072b71ea9115af62ac1a6fa861006aeee34d563c994de",
       "code_sha": "1008bc8a78d72e2280581ff116f64b5942fdcfa7",
       "oracle_version": "business-oracle/2026-12-06-precision",
@@ -304,6 +306,7 @@
     },
     "soak_900": {
       "path": "artifacts/v4/soak-900.json",
+      "storage": "gitignored_local_only",
       "sha256": "ccb4f654d33e533381b4de1ff15ec9fbc4f55bf0aa0614aa29c291a8dad890aa",
       "code_sha": "69c9a171ce2d48e0d824cf70582c14b6dd289c6b",
       "results": {
@@ -334,6 +337,7 @@
     },
     "targeted_fault_fixture_004_postfix": {
       "path": "artifacts/v4/targeted-fault_fixture_004-postfix.json",
+      "storage": "gitignored_local_only",
       "sha256": "bd2de726420c581dd6c0760ebcc851f8ebf625667b7f9c1616ba510ea1fa9412",
       "status": "INCONCLUSIVE",
       "result": {

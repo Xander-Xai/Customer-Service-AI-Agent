@@ -14,11 +14,11 @@ human review).
 
 | Evidence | Code SHA | Model | Type |
 |---|---|---|---|
-| 94×3 provider run (`artifacts/v4/formal-corrected-94x3-final.json`) | `1008bc8…` (clean) | MiniMax-M3.1-Flash | real provider, 282 trials |
-| 94×3 precision re-score (`artifacts/v4/formal-corrected-94x3-precision-rescored.json`) | same 282 recorded trajectories | — | offline Oracle re-score, no model call |
-| 900-task soak (`artifacts/v4/soak-900.json`) | `69c9a17…` | deterministic soak tool | real PG/Redis/Celery, no LLM |
+| 94×3 provider run (`artifacts/v4/formal-corrected-94x3-final.json`; gitignored, local-only) | `1008bc8…` (clean) | MiniMax-M3.1-Flash | real provider, 282 trials |
+| 94×3 precision re-score (`artifacts/v4/formal-corrected-94x3-precision-rescored.json`; gitignored, local-only) | same 282 recorded trajectories | — | offline Oracle re-score, no model call |
+| 900-task soak (`artifacts/v4/soak-900.json`; gitignored, local-only) | `69c9a17…` | deterministic soak tool | real PG/Redis/Celery, no LLM |
 | Security-40 candidates (`artifacts/final-governance-20261205/recheck/security-40-combined.json`) | `5bab48e…` tree | MiniMax-M3.1-Flash | candidate diagnostic |
-| `fault_fixture_004` post-fix re-run (`artifacts/v4/targeted-fault_fixture_004-postfix.json`) | `6832598…` + working tree | MiniMax-M3.1-Flash | targeted 1-trial re-run (single trial passes; report `status=INCONCLUSIVE` because it is not a formal multi-trial batch) |
+| `fault_fixture_004` post-fix re-run (`artifacts/v4/targeted-fault_fixture_004-postfix.json`; gitignored, local-only) | `6832598…` + working tree | MiniMax-M3.1-Flash | targeted 1-trial re-run (single trial passes; report `status=INCONCLUSIVE` because it is not a formal multi-trial batch) |
 | TTFT / cache / context / memory (`recheck/…`) | `5bab48e…` tree | MiniMax-M3.1-Flash (TTFT) / none (cache, ablations) | local app + fixture ERP |
 
 Environment label everywhere: `REAL_API_SYNTHETIC_ENV` — local app, fixture ERP,
