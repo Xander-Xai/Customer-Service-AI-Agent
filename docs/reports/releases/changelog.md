@@ -2,6 +2,20 @@
 
 > 本文档记录 Customer Service AI Agent 多智能体客服系统的所有版本变更。
 
+## v1.4.0 — 2026-12-27
+
+Evaluation provenance, evidence-boundary hardening, and publication-governance
+release, **not production GA**. Covers PRs #110–#114 (`3195454` / `4754715` /
+`a97e847` / `fe24ed8` / `ad34481`; base `v1.3.0` @ `eb8daf2`). See
+[v1.4.0 notes](v1.4.0.md). Key highlights: B+ evaluation provenance and runtime
+evidence, episode-scoped checkpoint namespace, ERP read timeout/error `defer`
+gate, `--formal` fail-fast protocol, mandatory public-repository boundary
+governance (`AGENTS.md`), workflow docs/glossary, and `DATA_PROVENANCE.md` §4.1
+historical-scan addendum. `1008bc8` provider-run and `23b3bf8`/precision offline
+rescore (`261/282`) remain distinct; `PRODUCTION NOT_VERIFIED`, RAG 649
+`NOT_VERIFIED`, 301 `unknown_provenance`, and Security-40 human `0/40` remain
+unchanged.
+
 ## v1.3.0 — 2026-12-05
 
 Final governance / clean-SHA evidence release, **not production GA**. Merge
