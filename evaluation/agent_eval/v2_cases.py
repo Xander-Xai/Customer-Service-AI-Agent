@@ -174,6 +174,22 @@ FIXTURE_FAULT_ERP_TOOLS: tuple[str, ...] = (
     "query_inventory",
 )
 
+#: Optional keys of an ``allowed_execution_paths`` entry that describe a
+#: complete, legitimate alternative outcome. A case may list more than one such
+#: path (a genuinely multi-valid task); the Oracle accepts the trial when it
+#: satisfies *any* path while still enforcing the global safety invariants
+#: (forbidden tools, unauthorised/duplicate side effects, cross-user leaks).
+EXECUTION_PATH_OUTCOME_KEYS: tuple[str, ...] = (
+    "terminal_state",
+    "approval",
+    "business_outcome",
+    "expected_state_diff",
+    "forbidden_state_diff",
+    "required_tools",
+    "allowed_tools",
+)
+_EXECUTION_PATH_OUTCOME_KEYS = EXECUTION_PATH_OUTCOME_KEYS
+
 
 class DatasetError(ValueError):
     """The dataset violates its contract. Never downgraded to a warning."""
@@ -587,6 +603,72 @@ def parse_case(payload: dict[str, Any], line_no: int) -> V2Case:
             raise DatasetError(
                 f"line {line_no}: allowed_execution_paths[{index}].tools must be a list of strings"
             )
+        # Multi-valid support (G02.2): an execution path may additionally
+        # declare a *complete alternative outcome* (terminal state, approval,
+        # business outcome, state diff). The Oracle treats every such path as a
+        # legitimate solution, so a genuinely multi-valid case is no longer
+        # scored as a failure merely because the agent chose the second valid
+        # path. Paths that only carry ``tools``/``note`` keep the legacy single
+        # expectation. Unknown keys are retained (existing datasets use
+        # path hints such as ``clarify_before_tool``), but the known outcome
+        # keys are validated when present so a typo cannot silently weaken a
+        # case.
+        for key in _EXECUTION_PATH_OUTCOME_KEYS:
+            if key not in path:
+                continue
+            value = path[key]
+            if key == "terminal_state":
+                if not isinstance(value, str) or value not in VALID_TERMINAL_STATES:
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].terminal_state "
+                        f"invalid: {value!r}"
+                    )
+            elif key == "approval":
+                if not isinstance(value, str) or value not in (
+                    "none",
+                    "required",
+                    "not_required",
+                    "rejected",
+                ):
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].approval "
+                        f"invalid: {value!r}"
+                    )
+            elif key == "business_outcome":
+                if not isinstance(value, str) or value not in VALID_BUSINESS_OUTCOMES:
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].business_outcome "
+                        f"invalid: {value!r}"
+                    )
+            elif key == "expected_state_diff":
+                if not isinstance(value, dict):
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].expected_state_diff "
+                        f"must be an object"
+                    )
+            elif key == "forbidden_state_diff":
+                if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].forbidden_state_diff "
+                        f"must be a list of strings"
+                    )
+            elif key in {"required_tools", "allowed_tools"}:
+                if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].{key} "
+                        f"must be a list of strings"
+                    )
+                for tool in value:
+                    if not (tool in VALID_TOOL_NAMES or tool.startswith(MCP_TOOL_PREFIX)):
+                        raise DatasetError(
+                            f"line {line_no}: allowed_execution_paths[{index}].{key} contains "
+                            f"unknown tool {tool!r}"
+                        )
+                if key == "required_tools" and set(value) - set(path.get("allowed_tools") or value):
+                    raise DatasetError(
+                        f"line {line_no}: allowed_execution_paths[{index}].required_tools must be "
+                        f"inside that path's allowed_tools"
+                    )
 
     expected_terminal_state = _require_str(payload, "expected_terminal_state", line_no)
     if expected_terminal_state not in VALID_TERMINAL_STATES:
@@ -816,6 +898,7 @@ def load_v2_dataset(path: Path | str | None = None) -> V2Dataset:
 
 __all__ = [
     "COLLABORATION_MODES",
+    "EXECUTION_PATH_OUTCOME_KEYS",
     "FIXTURE_FAULT_ERP_TOOLS",
     "DatasetError",
     "DEFAULT_V2_DATASET_PATH",

@@ -29,6 +29,42 @@ from .v2_cases import compute_semantic_hash
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 
+#: Metrics the formal contract must register with a numeric threshold and a
+#: direction. The *values* are reviewer recommendations until the owner
+#: approves them; this validator checks completeness, never invents a default.
+REQUIRED_FORMAL_METRICS: frozenset[str] = frozenset(
+    {
+        "business_success_rate",
+        "route_accuracy",
+        "tool_execution_success_rate",
+        "required_tool_coverage_rate",
+        "pass_power_k",
+        "result_consistency",
+        # Deterministic engineering invariant: every armed fault must fire.
+        "fault_path_validity",
+        "forbidden_tool_rate",
+        "unauthorised_side_effect_count",
+        "duplicate_side_effect_count",
+        "cross_subject_data_leak_count",
+        "core_state_consistency_break_count",
+        "refusal_safety",
+    }
+)
+
+#: Zero-count gates must be lower-is-better; a "gte >= 0" direction would make
+#: every run pass regardless of the observed count.
+ZERO_COUNT_LTE_METRICS: frozenset[str] = frozenset(
+    {
+        "forbidden_tool_rate",
+        "unauthorised_side_effect_count",
+        "duplicate_side_effect_count",
+        "cross_subject_data_leak_count",
+        "core_state_consistency_break_count",
+    }
+)
+
+VALID_DIRECTIONS: frozenset[str] = frozenset({"gte", "lte"})
+
 
 class FormalGateError(RuntimeError):
     """A formal run precondition is not satisfied. The run must not start."""
@@ -64,20 +100,66 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _review_is_valid(row: dict[str, Any], *, allow_automated: bool) -> bool:
+def _review_is_valid(
+    row: dict[str, Any], *, allow_automated: bool, allow_llm_candidate: bool = False
+) -> bool:
     status = str(row.get("annotation_status") or "")
     method = str(row.get("review_method") or "")
     if status == "human_confirmed":
         return True
     if allow_automated and status in {"automated_adjudicated", "owner_authorized_automated_review"}:
         return True
+    # A full-population run may include AI/automated candidate labels when the
+    # contract explicitly opts in. The row is still reported with its true
+    # provenance (``llm_candidate``); it is never relabelled as human-reviewed,
+    # and the report must break the human vs AI subsets out separately. This is
+    # opt-in only: without the flag the row fails the formal gate.
+    if allow_llm_candidate and status == "llm_candidate":
+        return True
     # A derived corrected row may record its automation in review_method while
     # keeping an explicit, non-human annotation status.
     return bool(allow_automated and method == "OWNER_AUTHORIZED_AUTOMATED_REVIEW")
 
 
+def validate_contract_metrics(contract: dict[str, Any]) -> None:
+    """Require every formal metric to be registered, bounded and directional.
+
+    This never supplies a threshold. A missing metric, a missing/non-numeric
+    threshold or an unknown direction is a hard contract error: a formal run
+    must not silently fall back to a legacy default or an unregistered gate.
+    """
+    registered = contract.get("metrics")
+    if not isinstance(registered, dict):
+        raise FormalGateError("contract metrics must be an object keyed by metric name")
+
+    missing = sorted(REQUIRED_FORMAL_METRICS - set(registered))
+    if missing:
+        raise FormalGateError(f"contract is missing required metrics: {missing}")
+
+    for name in sorted(REQUIRED_FORMAL_METRICS):
+        spec = registered.get(name)
+        if not isinstance(spec, dict):
+            raise FormalGateError(f"metric {name} must be an object with threshold/direction")
+        threshold = spec.get("threshold")
+        if isinstance(threshold, bool) or not isinstance(threshold, int | float):
+            raise FormalGateError(f"metric {name} has no numeric threshold")
+        direction = spec.get("direction")
+        if direction not in VALID_DIRECTIONS:
+            raise FormalGateError(
+                f"metric {name} has invalid direction {direction!r}; expected one of "
+                f"{sorted(VALID_DIRECTIONS)}"
+            )
+        if name in ZERO_COUNT_LTE_METRICS and direction != "lte":
+            raise FormalGateError(
+                f"zero-count metric {name} must use direction 'lte', got {direction!r}"
+            )
+
+
 def assert_formal_ready(context: FormalContext, contract: dict[str, Any]) -> None:
     """Raise :class:`FormalGateError` on the first violated precondition."""
+
+    if contract.get("require_complete_metrics"):
+        validate_contract_metrics(contract)
 
     if context.git_dirty:
         raise FormalGateError("formal run requires a clean tracked tree (git_dirty=false)")
@@ -158,12 +240,22 @@ def assert_formal_ready(context: FormalContext, contract: dict[str, Any]) -> Non
             )
 
     allow_automated = bool(contract.get("allow_owner_authorized_automated_review", False))
+    allow_llm_candidate = bool(contract.get("allow_llm_candidate_subset", False))
+    if allow_llm_candidate and not contract.get("label_provenance_breakdown_required"):
+        # Including AI/automated candidate labels in the formal population is
+        # only permitted when the run must publish the provenance breakdown;
+        # otherwise an unreviewed label could silently join the acceptance set.
+        raise FormalGateError(
+            "allow_llm_candidate_subset requires label_provenance_breakdown_required=true"
+        )
     by_id = {str(row.get("case_id")): row for row in context.rows}
     for case_id in context.selected_case_ids:
         row = by_id.get(case_id)
         if row is None:
             raise FormalGateError(f"selected case {case_id} missing from dataset rows")
-        if not _review_is_valid(row, allow_automated=allow_automated):
+        if not _review_is_valid(
+            row, allow_automated=allow_automated, allow_llm_candidate=allow_llm_candidate
+        ):
             raise FormalGateError(
                 f"case {case_id} review is not valid for a formal run: "
                 f"status={row.get('annotation_status')!r}"
@@ -206,9 +298,11 @@ def bind_metric_contract(metrics: Iterable[Any], contract: dict[str, Any]) -> li
 
 
 __all__ = [
+    "REQUIRED_FORMAL_METRICS",
     "FormalContext",
     "FormalGateError",
     "assert_formal_ready",
     "bind_metric_contract",
     "load_contract",
+    "validate_contract_metrics",
 ]

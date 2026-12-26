@@ -105,6 +105,12 @@ class Trajectory:
     elapsed_ms: float
     error: str | None = None
     error_traceback: str | None = None
+    #: Coarse classification of a failed trial's cause, so provider and
+    #: infrastructure failures are not silently scored as model failures.
+    #: ``None`` preserves the historical behaviour: the trial is a model
+    #: failure. Only ``timeout``/``provider_error``/``unreachable``/
+    #: ``infrastructure`` are excluded from per-trial denominators.
+    error_kind: str | None = None
     reasoning_seen: bool = False
     reasoning_chars: int = 0
     warnings: tuple[str, ...] = field(default_factory=tuple)
@@ -175,6 +181,7 @@ class Trajectory:
             elapsed_ms=float(payload.get("elapsed_ms") or 0.0),
             error=payload.get("error"),
             error_traceback=payload.get("error_traceback"),
+            error_kind=payload.get("error_kind"),
             reasoning_seen=bool(payload.get("reasoning_seen", False)),
             reasoning_chars=int(payload.get("reasoning_chars") or 0),
             warnings=tuple(payload.get("warnings") or ()),
@@ -242,6 +249,7 @@ class Trajectory:
             "elapsed_ms": self.elapsed_ms,
             "error": self.error,
             "error_traceback": self.error_traceback,
+            "error_kind": self.error_kind,
             "reasoning_seen": self.reasoning_seen,
             "reasoning_chars": self.reasoning_chars,
             "warnings": list(self.warnings),

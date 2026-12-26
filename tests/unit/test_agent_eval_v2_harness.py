@@ -13,6 +13,7 @@ from evaluation.agent_eval.v2_trajectory import Trajectory  # noqa: E402
 from scripts.evaluate_agent_v2 import (  # noqa: E402
     EVIDENCE_SCHEMA_VERSION,
     _business_argument_observations,
+    _classify_error,
     _judge_counts,
     _terminal_state,
     _tool_invocations_from_events,
@@ -296,3 +297,52 @@ async def test_declared_requester_is_denied_a_non_owned_order():
         assert await service.query_order(order_id="ORD20260101002") == []
     with bound_erp_request("eval_user_002", "test"):
         assert len(await service.query_order(order_id="ORD20260101002")) == 1
+
+
+def test_error_kind_survives_trajectory_round_trip():
+    trajectory = _trajectory(error="LLMServiceError: 500", error_kind="provider_error")
+    payload = trajectory.to_dict()
+    assert payload["error_kind"] == "provider_error"
+    rebuilt = Trajectory.from_dict(payload)
+    assert rebuilt.error_kind == "provider_error"
+
+
+def test_error_kind_defaults_to_none_for_legacy_payloads():
+    payload = _trajectory().to_dict()
+    payload.pop("error_kind", None)
+    assert Trajectory.from_dict(payload).error_kind is None
+
+
+def test_classify_error_timeout_provider_infrastructure_and_unknown():
+    import httpx
+
+    assert _classify_error(TimeoutError("slow")) == "timeout"
+    assert _classify_error(httpx.ReadTimeout("slow")) == "timeout"
+    assert _classify_error(httpx.ConnectError("down")) == "unreachable"
+    assert _classify_error(httpx.ConnectTimeout("down")) == "unreachable"
+
+    request = httpx.Request("GET", "https://provider.example/v1")
+    assert (
+        _classify_error(
+            httpx.HTTPStatusError("boom", request=request, response=httpx.Response(503))
+        )
+        == "provider_error"
+    )
+    assert (
+        _classify_error(httpx.HTTPStatusError("no", request=request, response=httpx.Response(401)))
+        == "provider_error"
+    )
+
+    from llm.client import LLMServiceError
+
+    assert _classify_error(LLMServiceError("provider down")) == "provider_error"
+
+    class OperationalError(Exception):
+        pass
+
+    OperationalError.__module__ = "sqlalchemy.exc"
+    assert _classify_error(OperationalError("db down")) == "infrastructure"
+
+    # A plain model/agent failure must never be labelled environmental.
+    assert _classify_error(ValueError("bad answer")) is None
+    assert _classify_error(RuntimeError("agent bug")) is None

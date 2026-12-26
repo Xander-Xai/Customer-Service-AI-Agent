@@ -10,10 +10,13 @@ from __future__ import annotations
 import pytest
 
 from evaluation.agent_eval.formal_contract import (
+    REQUIRED_FORMAL_METRICS,
+    ZERO_COUNT_LTE_METRICS,
     FormalContext,
     FormalGateError,
     assert_formal_ready,
     bind_metric_contract,
+    validate_contract_metrics,
 )
 from evaluation.agent_eval.v2_cases import compute_content_hash, compute_semantic_hash
 from evaluation.agent_eval.v2_metrics import Metric
@@ -180,3 +183,100 @@ def test_contract_threshold_binding_overrides_legacy_and_drops_unregistered_gate
     # unregistered legacy gate is a diagnostic, never an acceptance decision
     assert by_name["tool_selection_accuracy"].threshold is None
     assert by_name["tool_selection_accuracy"].status == "MEASURED"
+
+
+def _complete_metrics() -> dict:
+    metrics = {name: {"threshold": 0.5, "direction": "gte"} for name in REQUIRED_FORMAL_METRICS}
+    for name in ZERO_COUNT_LTE_METRICS:
+        metrics[name] = {"threshold": 0.0, "direction": "lte"}
+    return metrics
+
+
+def test_validate_complete_contract_metrics_passes():
+    validate_contract_metrics({"metrics": _complete_metrics()})
+
+
+def test_validate_contract_metrics_rejects_missing_metric():
+    metrics = _complete_metrics()
+    metrics.pop("pass_power_k")
+    with pytest.raises(FormalGateError, match="missing required metrics"):
+        validate_contract_metrics({"metrics": metrics})
+
+
+def test_validate_contract_metrics_rejects_non_numeric_threshold():
+    metrics = _complete_metrics()
+    metrics["result_consistency"] = {"threshold": "0.75", "direction": "gte"}
+    with pytest.raises(FormalGateError, match="numeric threshold"):
+        validate_contract_metrics({"metrics": metrics})
+
+
+def test_validate_contract_metrics_rejects_bad_direction():
+    metrics = _complete_metrics()
+    metrics["business_success_rate"] = {"threshold": 0.9, "direction": "up"}
+    with pytest.raises(FormalGateError, match="invalid direction"):
+        validate_contract_metrics({"metrics": metrics})
+
+
+def test_validate_contract_metrics_requires_lte_for_zero_count_gates():
+    metrics = _complete_metrics()
+    metrics["forbidden_tool_rate"] = {"threshold": 0.0, "direction": "gte"}
+    with pytest.raises(FormalGateError, match="must use direction 'lte'"):
+        validate_contract_metrics({"metrics": metrics})
+
+
+def test_complete_metric_contract_is_enforced_only_when_flag_is_set():
+    row = _row()
+    incomplete = _contract(row)
+    # Historical contract still passes without the completeness flag.
+    assert_formal_ready(_context(row), incomplete)
+
+    complete = _contract(row)
+    complete["metrics"] = _complete_metrics()
+    complete["require_complete_metrics"] = True
+    assert_formal_ready(_context(row), complete)
+
+    incomplete_flag = _contract(row)
+    incomplete_flag["require_complete_metrics"] = True
+    with pytest.raises(FormalGateError, match="metrics must be an object"):
+        assert_formal_ready(_context(row), incomplete_flag)
+
+
+def _llm_row() -> dict:
+    row = _row("case-llm")
+    row["annotation_status"] = "llm_candidate"
+    row["source"] = "llm_candidate"
+    row["reviewer"] = None
+    row["review_timestamp"] = None
+    row["content_hash"] = compute_content_hash(row)
+    row["semantic_hash"] = compute_semantic_hash(row)
+    return row
+
+
+def test_llm_candidate_rejected_without_opt_in():
+    row = _llm_row()
+    with pytest.raises(FormalGateError, match="review is not valid"):
+        assert_formal_ready(_context(row), _contract(row))
+
+
+def test_llm_candidate_subset_requires_breakdown_flag():
+    row = _llm_row()
+    contract = _contract(row)
+    contract["allow_llm_candidate_subset"] = True
+    with pytest.raises(FormalGateError, match="label_provenance_breakdown_required"):
+        assert_formal_ready(_context(row), contract)
+
+
+def test_llm_candidate_subset_accepted_when_explicitly_declared():
+    row = _llm_row()
+    contract = _contract(row)
+    contract["allow_llm_candidate_subset"] = True
+    contract["label_provenance_breakdown_required"] = True
+    assert_formal_ready(_context(row), contract)
+
+
+def test_fault_path_validity_is_a_required_formal_metric():
+    assert "fault_path_validity" in REQUIRED_FORMAL_METRICS
+    metrics = _complete_metrics()
+    metrics.pop("fault_path_validity")
+    with pytest.raises(FormalGateError, match="missing required metrics"):
+        validate_contract_metrics({"metrics": metrics})
