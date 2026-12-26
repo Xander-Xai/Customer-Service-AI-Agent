@@ -472,8 +472,10 @@ def test_required_tool_coverage_counts_a_missing_call_as_miss_and_not_measured()
     no_tool_traj = replace(_metric_trajectory(no_tool_case.case_id), observed_route="greeting")
     no_tool_verdict = BusinessOracle().score(no_tool_case, no_tool_traj)
     empty = _aggregate(
-        [no_tool_case], [(no_tool_case, no_tool_traj, no_tool_verdict)],
-        planned_trials=1, human_confirmed_only=False,
+        [no_tool_case],
+        [(no_tool_case, no_tool_traj, no_tool_verdict)],
+        planned_trials=1,
+        human_confirmed_only=False,
     )
     empty_by_name = {m.name: m for m in empty}
     assert empty_by_name["required_tool_coverage_rate"].denominator == 0

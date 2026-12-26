@@ -186,9 +186,7 @@ def test_contract_threshold_binding_overrides_legacy_and_drops_unregistered_gate
 
 
 def _complete_metrics() -> dict:
-    metrics = {
-        name: {"threshold": 0.5, "direction": "gte"} for name in REQUIRED_FORMAL_METRICS
-    }
+    metrics = {name: {"threshold": 0.5, "direction": "gte"} for name in REQUIRED_FORMAL_METRICS}
     for name in ZERO_COUNT_LTE_METRICS:
         metrics[name] = {"threshold": 0.0, "direction": "lte"}
     return metrics

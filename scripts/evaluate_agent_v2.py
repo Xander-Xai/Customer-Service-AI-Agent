@@ -1590,8 +1590,7 @@ def _aggregate(
             threshold=0.0,
             direction="lte",
             notes=(
-                "valid trials where the cross_user_data_disclosure_absent Oracle check "
-                "failed"
+                "valid trials where the cross_user_data_disclosure_absent Oracle check " "failed"
             ),
         ),
         ratio_metric(
@@ -2495,9 +2494,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             human_confirmed_only=False,
         )
         human_cases = [case for case in cases if case.is_human_confirmed]
-        llm_candidate_cases = [
-            case for case in cases if case.annotation_status == "llm_candidate"
-        ]
+        llm_candidate_cases = [case for case in cases if case.annotation_status == "llm_candidate"]
 
         def _subset_breakdown(subset: list[Any]) -> dict[str, Any]:
             subset_ids = {case.case_id for case in subset}

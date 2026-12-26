@@ -322,8 +322,16 @@ def test_classify_error_timeout_provider_infrastructure_and_unknown():
     assert _classify_error(httpx.ConnectTimeout("down")) == "unreachable"
 
     request = httpx.Request("GET", "https://provider.example/v1")
-    assert _classify_error(httpx.HTTPStatusError("boom", request=request, response=httpx.Response(503))) == "provider_error"
-    assert _classify_error(httpx.HTTPStatusError("no", request=request, response=httpx.Response(401))) == "provider_error"
+    assert (
+        _classify_error(
+            httpx.HTTPStatusError("boom", request=request, response=httpx.Response(503))
+        )
+        == "provider_error"
+    )
+    assert (
+        _classify_error(httpx.HTTPStatusError("no", request=request, response=httpx.Response(401)))
+        == "provider_error"
+    )
 
     from llm.client import LLMServiceError
 
