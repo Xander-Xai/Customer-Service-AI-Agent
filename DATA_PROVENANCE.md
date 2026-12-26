@@ -223,6 +223,33 @@ ERP 凭据、租户标识或接口资料**；`ERP_MODE=real` 需要使用者自�
 如需彻底消除第 1、4 项，需要一次**经授权的**历史重写或 tag 迁移操作；
 该操作会影响所有已有 clone，属于破坏性变更，不在常规治理范围内自动执行。
 
+### 4.1 2026-12-26 复核：`main` (`a97e847`) 上 `Historical secret scan` 的红色状态
+
+2026-12-26 对 `main` (`a97e8470deea6c8ca9b9529d4c5cc05d63c7e657`) 的复核确认，
+[Historical secret scan](.github/workflows/secret-history-scan.yml) 定期
+workflow 在 `main` 上连续为红色（run `47830002354`、`49369674011`、
+`50781182160`）。可复现的结论如下（本地以一次仅含 `main` 引用集的完整
+clone 实测复现，与 CI checkout 等价）：
+
+1. **凭据扫描为 0 命中（绿色）。** 第一步
+   `check_secrets.py --history --new-only` 输出
+   `Secret guard passed: no high-confidence secret patterns found.`
+   ——公开引用集上**没有任何凭据泄漏**。
+2. **红色来自第二步（public boundary 增量门禁）的 3 处历史残留。**
+   `check_public_repository_boundary.py --history --new-only` 报告恰好
+   **3** 处命中，全部为规则 `A2-career-term-zh`，位于历史 blob
+   `78b88a8e093a:docs/audit/2026-10-19-runtime-identity-hitl-consistency-audit.md`
+   的第 14 / 45 / 211 行。该文件提交于 2026-10-19（`330c19dd`、`abc37b6f`），
+   晚于 2026-10-14 冻结的 `scripts/public_history_baseline.json` 基线，
+   因此被 `--new-only` 视为"新增可达"。
+3. **工作区是干净的。** 当前检出工作树的两项守卫
+   （`check_public_repository_boundary.py` 与 `check_secrets.py`）均为绿色；
+   命中只存在于历史 blob 中。
+
+处置状态：本复核**未**修改 `scripts/public_history_baseline.json`，
+**未**执行任何 git 历史重写。如何处置该历史 blob（刷新基线或经授权的
+历史重写）需要**单独的 Owner 授权**，不属于本文件的常规变更范围。
+
 ---
 
 ## 5. 机器守卫
