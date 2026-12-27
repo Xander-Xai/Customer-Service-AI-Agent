@@ -11,6 +11,7 @@ import asyncio
 import hashlib
 import json
 import time
+from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -97,12 +98,15 @@ def _valid_scope(scope: dict[str, str]) -> bool:
 
 
 class InMemoryToolResultCache:
-    def __init__(self, *, clock=time.time) -> None:
+    def __init__(self, *, clock=time.time, max_entries: int = 1024) -> None:
+        if max_entries < 0:
+            raise ValueError("max_entries must be non-negative")
         self._clock = clock
-        self._entries: dict[str, tuple[Any, float]] = {}
+        self._max_entries = max_entries
+        self._entries: OrderedDict[str, tuple[Any, float]] = OrderedDict()
 
     async def get(self, tool_name, arguments, *, scope):
-        if not _valid_scope(scope):
+        if self._max_entries == 0 or not _valid_scope(scope):
             return None
         key = canonical_tool_cache_key(tool_name, arguments, scope=scope)
         entry = self._entries.get(key)
@@ -112,13 +116,30 @@ class InMemoryToolResultCache:
         if self._clock() >= expires_at:
             self._entries.pop(key, None)
             return None
+        self._entries.move_to_end(key)
         return value
 
     async def set(self, tool_name, arguments, result, *, scope, ttl_seconds):
-        if not _valid_scope(scope) or ttl_seconds <= 0:
+        if not _valid_scope(scope) or ttl_seconds <= 0 or self._max_entries == 0:
             return
         key = canonical_tool_cache_key(tool_name, arguments, scope=scope)
-        self._entries[key] = (result, self._clock() + ttl_seconds)
+        expires_at = self._clock() + ttl_seconds
+        if key in self._entries:
+            self._entries[key] = (result, expires_at)
+            self._entries.move_to_end(key)
+            return
+        if len(self._entries) >= self._max_entries:
+            now = self._clock()
+            expired_keys = [
+                existing_key
+                for existing_key, (_, existing_expires_at) in self._entries.items()
+                if now >= existing_expires_at
+            ]
+            for expired_key in expired_keys:
+                self._entries.pop(expired_key, None)
+        while len(self._entries) >= self._max_entries:
+            self._entries.popitem(last=False)
+        self._entries[key] = (result, expires_at)
 
     async def invalidate(self, tool_name, arguments, *, scope):
         if _valid_scope(scope):
