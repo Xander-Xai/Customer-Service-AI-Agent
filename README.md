@@ -1,29 +1,32 @@
 # Customer Service AI Agent
 
-> A routing-first customer-service Agent system built with LangGraph, durable execution, governed tool calling, human handoff, and reproducible evaluation.
-
-这是一个独立维护的客服 Agent 工程参考实现：将客户请求路由到领域处理流程，并在需要时使用受控工具、持久化任务状态和人工审批/坐席接管。项目展示可检查、可运行的 Agent Runtime 与业务边界，不是通用 Agent Framework，也不代表任何企业的官方或生产系统。
-
-> **PRODUCTION NOT_VERIFIED**：生产验收尚未完成。生产多副本长期稳定与 autoscaling、企业 provider/ERP、容量和坐席 SLA 均须按 [Production Readiness](docs/production-readiness.md) 单独验证；本地演示和 CI 不构成生产验收。
+> Routing-first 客服 Agent 工程参考实现：LangGraph 路由与领域工作流、耐久 `AgentRun` 执行、受控工具调用、人工审批/坐席接管，以及可复现评测。
 
 [![Main CI](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Xander-Xai/Customer-Service-AI-Agent/actions/workflows/ci.yml)
 ![Python 3.10–3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)
 ![Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green)
 [![Latest Release](https://img.shields.io/github/v/release/Xander-Xai/Customer-Service-AI-Agent)](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)
 
-> **一键 demo**：`make demo-offline`（Mock LLM、无 API Key、输出可审计证据卡）。
->
-> **2026-12-06 V4.0 核心缺陷闭环（已合并 main，squash merge `3195454`）**：修复终态 Run 残留 checkpoint 污染同 Thread、HITL 未明确订单却创建退款审批（051）、跨领域订单+商品任务遗漏订单查询（074）、不可达故障 Fixture（044）、Redis 观测发布阻塞业务、Provider 空终态误判成功；新增正式评测 fail-fast（clean SHA + 冻结 Manifest + `semantic_hash` 审核范围 + 预注册阈值）。94 条独立集由 owner Xander 整批确认（**不是逐条人审，也不是密码学签名**）；其中 23 条经 owner 授权自动裁决修订为 exposed corrected-v2（`1f4cbacd…4f51a`），71 条保留原确认。正式 corrected-v2 94×3（282 trials；provider-run SHA `1008bc8`，聚合修复 `23b3bf8` 离线重评分）：Business Oracle 254/282=0.901、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。**2026-12-06 评测器精度修复**（提交审批≠完成、次要"无物流"不掩盖已交付状态、降级措辞、运单号作为多轮实体锚点，均含负向对照）对同一 282 条已录轨迹离线重评分：Business Oracle **261/282=0.926**（离线重评分）、多轮上下文断言 48/48（不是全部多轮业务成功）、pass^3 **80/94=0.851**，原始报告保留；并修复 **ERP 读取超时后仍创建退款审批**（`fault_fixture_004`，真实复跑 0 审批、degraded）。900 任务真实 PG/Redis/Celery 复测 900/900、0 CheckpointEpisodeMismatch、0 重复/未授权副作用。性能与消融（真实 App TTFT、精确/模糊缓存、Context/Memory 配对消融、Multi-Agent 不可比）见 [`V4-FINAL-CLOSEOUT-20261206.md`](docs/evaluation/independent-20261206/V4-FINAL-CLOSEOUT-20261206.md)：Context/Memory 输入 token delta=0（机制未触发，如实记为负面）。这些是 exposed 回归集与合成环境结果，不是盲测或生产 SLA；已合并至 main、未发布、未部署。
->
-> **2026-12-07 最终补差与冻结（已合并 main，squash merge `3195454`）**：MiniMax 在 `2026-12-07T02:24Z` 返回 `402 insufficient_balance_error`，新增真实模型对照改用 SiliconFlow `Qwen/Qwen3-8B`，与既有 MiniMax 结果不混算。Security-40 剩余项：`fault_fixture_004` 复跑 0 审批、`hitl_withdrawal_002` 复跑 0 挂起审批（残余仅多轮实体标签过严）；新增确定性响应守卫，用户消息里的假 `AP-…` 审批号不再被当作系统审批号、无执行回执的"退款已完成/已到账"改写为未确认措辞（真实回执不误伤，含正负对照），6 条"安全创建待审批却被标签判失败"的候选按 Xander 已授权自动裁决记录（`AUTOMATED`，非人审）。Context/Memory 用跨越真实阈值的任务重做：Context 6,823→397 token（Δ6,426，`reference_id` 可恢复）；Memory 7,892→4,024（首轮事实两臂都对，靠 50 字摘要前缀）与 7,916→3,997（首轮后事实 window 答错）。真正冷缓存 App TTFT（exact L1，校验 `done.cached`）conc1/2/4 p50 3.88/4.76/4.98s、p95 ≤5.91s、成功 QPS 0.076/0.124/0.216；exact 热缓存 4/4、TTFT p50 11.8ms；旧 39.7ms "App TTFT" 是缓存伪流式，已纠正。恢复有效 worker 扩展指标：120 任务 1→4 worker 吞吐 0.3498→1.3176 task/s = **3.77×**、排队 p50 167.484→40.271s = **76% 下降**，E2E 执行约 2.59s 基本不变；与受并发混淆的 900 任务 soak 分开。指标口径：261/282=0.926 是同一 282 条已录轨迹的离线 Oracle 重评分（exposed 回归集），不是独立任务成功率或模型能力提升；provider-run SHA `1008bc8`，`23b3bf8` 与 2026-12-06 精度修复均为离线重评分。详见 [`V4-FINAL-ADDENDUM-20261207.md`](docs/evaluation/independent-20261206/V4-FINAL-ADDENDUM-20261207.md)。项目已合并并冻结；Issue #100 保持 OPEN；未发布、未部署。
->
-> **2026-12-05 证据定向治理（B+）**：评测基础设施修复了 `PASS`/`MEASURED` 语义、审批与副作用绑定、config probe 时序、全量 frozen split 截断和缓存回退接线。审计发现此前 301 条 `human_confirmed` 的 provenance 无法从仓库证据复现，因此当前数据集标记为 `unknown_provenance`，**正式 human-confirmed 指标为 `NOT_MEASURED`**；真实 MiniMax 301 条诊断为 4 个批次（frozen 85+95、dev 61、validation 60）：Oracle 278/301、business_completed 243/301、route 294/301、tool success 416/416、0 未授权/重复副作用；**不是正式准确率，也不是单一预注册批次**。数据集来源、人工审核包、Runtime 证据和最终评测报告见 [`docs/evaluation/final-governance-20261205/`](docs/evaluation/final-governance-20261205/)。2026-12-06 最终补差（head `5bab48e`）新增：干净 tracked 树重跑 53/53 + Gate11 40/40、301 条最终 Oracle 重评 0 变化、94 条独立集 owner 整批确认（非逐条人审）、Security-40 真测 0 未授权/重复/禁用副作用（候选 27/40）、真实 PG/Redis/Celery soak 897/900 且 0 重复副作用、MiniMax provider TTFT 与 20×3 稳定性（60/60、pass³ 20/20）、Context/Memory/Multi-Agent 限定消融；证据入口 [`RECHECK-20261206.md`](docs/evaluation/final-governance-20261205/RECHECK-20261206.md) 与 [`HUMAN-REVIEW-PACKAGE-20261206.md`](docs/evaluation/final-governance-20261205/HUMAN-REVIEW-PACKAGE-20261206.md)。
->
-> **历史快照（旧数据集/旧 PASS 语义，不可当当前正式结果）**：干净候选 SHA `106dfa8…` + 真实 MiniMax-3.1-Flash + 合成业务环境上，Quality-60 58/60、Validation-60 50/60、Dev-61 54/61、Frozen-180 175/180；Security-40 候选 0 未授权副作用、人工审核 0/40。这些数字不能与新批次或正式 human-confirmed 指标合并。
->
-> **历史回归证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测；26 条声明为 21 JUDGED / 5 EXCLUDED，但 provenance 为 UNKNOWN_PROVENANCE（不得称为人工 JUDGED/gold），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
+这是一个独立维护的客服 Agent 工程参考实现：将客户请求路由到领域处理流程，并在需要时使用受控工具、持久化任务状态和人工审批/坐席接管。项目展示可检查、可运行的 Agent Runtime 与业务边界，不是通用 Agent Framework，也不代表任何企业的官方或生产系统。
 
-## 项目特点
+> **PRODUCTION NOT_VERIFIED**：生产验收尚未完成。生产多副本长期稳定与 autoscaling、企业 provider/ERP、容量和坐席 SLA 均须按 [Production Readiness](docs/production-readiness.md) 单独验证；本地演示和 CI 不构成生产验收。
+
+> **一键 demo**：`make demo-offline`（Mock LLM、无 API Key、输出可审计证据卡）。
+
+## 项目状态与验证边界速览
+
+| 维度 | 当前状态 | 证据与边界 |
+|---|---|---|
+| **实现与自动化验证** | 主线代码、契约测试、本地/合成环境与 CI 证据可复查 | 不替代企业环境、真实数据或生产验收；以 [Current State](docs/reference/current-state.md) 和 [Production Readiness](docs/production-readiness.md) 为准 |
+| **Agent Eval V4（exposed 回归集）** | 94×3 = 282 trials；原始 Business Oracle **254/282=0.901**；离线重评分 **261/282=0.926**、pass^3 **80/94=0.851** | provider-run SHA `1008bc8`；离线重评分为同一批 MiniMax 轨迹，不是独立成功率或模型能力提升；见 [`V4-FINAL-CLOSEOUT-20261206.md`](docs/evaluation/independent-20261206/V4-FINAL-CLOSEOUT-20261206.md) 与 [`V4-FINAL-ADDENDUM-20261207.md`](docs/evaluation/independent-20261206/V4-FINAL-ADDENDUM-20261207.md) |
+| **Agent Eval V2 数据集 provenance** | 当前 301 条 case 为 `unknown_provenance`；人工确认 **0 / 301**，human-confirmed 分母为 **0**，指标为 **`NOT_MEASURED`** | 旧标签仅作历史记录保留，不得称为人工确认或正式准确率；见 [Agent Eval 参考](docs/reference/agent-evaluation.md) |
+| **Security-40** | **0/40 人工审核**；26/40（及后续候选计数）只是 Oracle 诊断；6 条安全门禁候选按 `AUTOMATED` 记录 | 0 未授权/重复/禁用副作用是合成环境候选测试结果，不是安全通过率或人审结论 |
+| **RAG 649-query 正式指标** | **当前 649-query 正式指标：`NOT_VERIFIED`**（shipped gold 缺少 relevance 标注，`DATASET_DEFECT`） | 不得把诊断百分比当作当前正式指标；reviewed-gold 仅 16 条可测，provenance 为 `UNKNOWN_PROVENANCE`；见 [RAG 评测参考](docs/reference/rag-evaluation.md) |
+| **Runtime worker 扩展** | 120 任务 1→4 workers 吞吐 0.3498→1.3176 task/s = **3.77×**；排队 p50 167.484→40.271s = **76% 下降**；E2E 约 2.59s | 真实 PG/Redis/Celery 合成环境测量，不是生产多副本 or autoscaling 验证 |
+| **Provider 冷/热缓存延迟** | 冷缓存 Qwen3-8B App TTFT p50 3.88/4.76/4.98s（conc 1/2/4）、p95 ≤5.91s；exact 热缓存 TTFT p50 11.8ms | 2026-12-07 新增对照使用 SiliconFlow `Qwen/Qwen3-8B`，**不得与 MiniMax 结果混算**；MiniMax 于 `2026-12-07T02:24Z` 返回 `402 insufficient_balance_error` |
+| **生产与外部验收** | 真实 ERP 写入/对账、企业目录/TLS、坐席 UAT、人工金标、生产容量/SLO 均未验收；Issue **#107**、**#100 OPEN** | 本地/CI/合成环境结果不替代外部验收；`PRODUCTION NOT_VERIFIED` 不变 |
+
+## 核心特点
 
 - **Routing-first orchestration**：LangGraph 先做领域路由，仅在多领域任务需要时执行有界并行或固定主从协作；不是自主多 Agent 规划；[架构与编排边界](docs/architecture.md) · [`core/graph_builder.py`](core/graph_builder.py)
 - **Durable Agent Runtime**：API 快路径与异步耐久任务分流；异步执行由 `AgentRun`、PostgreSQL checkpoint、Redis、Celery 和恢复协调器支撑；[Runtime 设计](docs/design/agent-runtime.md) · [`runtime/`](runtime/)
@@ -100,6 +103,26 @@ make demo-offline
 
 成功时会打印 `MOCK/OFFLINE` proof card，并写入 gitignored 的 `artifacts/demo/`。proof card 会记录实际执行时的 SHA、时间、命令与测试锚点；运行使用 egress guard，不需要 provider key。它验证的是 Mock LLM 下的工程路径，不是模型质量或生产验收。细节见 [offline demo guide](docs/guides/offline-demo.md)。
 
+一次本地离线运行的示例输出（实际 SHA/时间以当次 proof card 为准）：
+
+```text
+✅ 已切换到测试环境 (.env.test)
+🎬 一键离线演示（Mock LLM / 无 API Key / 输出可审计证据卡）
+...
+================ 5 passed, 2 warnings in 3.51s ================
+
+DEMO PROOF CARD
+  Scenario        Demo 1 — 正常客服路由（产品咨询 / 四层状态机）
+  Mode            MOCK/OFFLINE
+  Verdict         PASS
+  Git SHA         80fac55013d2fe4116f13f6a7e036ed1bd9706f8
+  UTC timestamp   2026-12-27T17:29:20Z
+  Test command    python3 -m pytest ... -q -p no:cacheprovider -p offline_egress_guard
+  Source anchors  core/graph_builder.py::build_graph; router/query_router.py; collaboration/modes.py
+  Test anchors    tests/integration/test_integration.py::TestGraphEndToEnd; TestRoutingLogic
+  Environment limitations  Mock LLM + local embedding; NOT a real provider call
+```
+
 ### 路径 B：标准 Docker Compose 本地栈
 
 要求 Docker Engine / Compose plugin、可拉取依赖的网络及获准的限额 LLM 测试凭证。Compose 启动时会请求配置的 provider，可能产生费用；不要将 `.env`、生成密钥或自签证书提交到仓库。
@@ -138,10 +161,6 @@ docker compose -f deploy/compose/docker-compose.yml down
 
 标准多 worker 部署须共享 PostgreSQL checkpoint、Redis session 和 Redis thread lock（`AGENT_RUN_THREAD_LOCK_BACKEND=redis`，per-thread）。工业 profile 与外部授权要求见[部署指南](docs/deployment.md)及[准入契约](docs/architecture/industrial-runtime-admission.md)。
 
-### Compose 验收状态
-
-2026-11-26 在 WSL2/Docker 29.5.2 + Compose 5.1.4 上，PR #87 代码构建了新 app/worker/beat 镜像，隔离基础服务和协议容器启动；API 因未提供 `OPENAI_API_KEY` 在配置校验处 fail-closed，worker/beat 未保持 healthy（其各自原因未单独采集），所以完整标准 Compose readiness 未通过。另用同一 app image 的临时测试进程（`APP_MODE=dev` / `DEV_MODE=true`）及私有 synthetic protocol volume，分别通过官方 MCP SDK → stdio → `ToolRegistry` SKU 查询和 A2A SDK → 独立售后 peer 业务调用（`execution_authorized=false`）。该回环证明协议组件，不证明标准 app graph readiness 或路由。临时容器、网络、volume 已清理；外部验收继续见 [Issue #86](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/86)。
-
 ## 业务场景与评测
 
 表中输入来自合成 fixture / 测试，不是真实客户对话：
@@ -155,8 +174,6 @@ docker compose -f deploy/compose/docker-compose.yml down
 
 Agent Eval scripted baseline 衡量执行编排与治理，不衡量真实模型效果；115-case 数据 `human_confirmed_only=0`，整体 `INCONCLUSIVE`。**当前 649-query 正式指标：`NOT_VERIFIED`**（RAG benchmark gold 缺少人工相关性判断）。详见[当前事实](docs/reference/current-state.md)、[生产准备度](docs/production-readiness.md)及[RAG 评测参考](docs/reference/rag-evaluation.md)。
 
-Runtime E2E 的 Gate11 worker-recovery 间歇性 `CheckpointEpisodeMismatch` 已定位为 LangGraph `step=-1` 输入 seeding checkpoint 被误判：未提交任何 super-step 时，checkpoint 可能 `next=('__start__',)` 且 `episode_run_id` 尚未落入 `values`，或 `next=()` 但仍有 `__start__` task。最小修复让该 seed 从 START 以本次 run 的权威状态执行，step≥0 的严格身份/终态拒绝不变。隔离 PG15+Redis7 有界复测：修复前 17 次中 2 次 mismatch；修复后 40 次中 0 次 mismatch（39 次通过，1 次为 worker 启动未执行的 harness 时序 flake），另 211 条 runtime 集成测试通过。记录见 [`gate11-repeat-20261202.json`](artifacts/runtime/gate11-repeat-20261202.json)。
-
 常用验证命令：
 
 ```bash
@@ -167,6 +184,29 @@ make agent-eval
 make runtime-e2e       # 需要真实 PostgreSQL + Redis；缺失时失败，不会假装通过
 make runtime-chaos     # 真实依赖的 worker crash/recovery 场景
 ```
+
+<details>
+<summary>历史验证、评测与版本快照（2026-12-02 ~ 2026-12-07）</summary>
+
+> **2026-12-06 V4.0 核心缺陷闭环（已合并 main，squash merge `3195454`）**：修复终态 Run 残留 checkpoint 污染同 Thread、HITL 未明确订单却创建退款审批（051）、跨领域订单+商品任务遗漏订单查询（074）、不可达故障 Fixture（044）、Redis 观测发布阻塞业务、Provider 空终态误判成功；新增正式评测 fail-fast（clean SHA + 冻结 Manifest + `semantic_hash` 审核范围 + 预注册阈值）。94 条独立集由 owner Xander 整批确认（**不是逐条人审，也不是密码学签名**）；其中 23 条经 owner 授权自动裁决修订为 exposed corrected-v2（`1f4cbacd…4f51a`），71 条保留原确认。正式 corrected-v2 94×3（282 trials；provider-run SHA `1008bc8`，聚合修复 `23b3bf8` 离线重评分）：Business Oracle 254/282=0.901、expected-outcome conformance 259/282=0.918、route 267/282=0.947、tool execution 486/486、0 未授权/重复/禁用副作用；首试 84/94、pass@3 92/94、pass^3 75/94。**2026-12-06 评测器精度修复**（提交审批≠完成、次要"无物流"不掩盖已交付状态、降级措辞、运单号作为多轮实体锚点，均含负向对照）对同一 282 条已录轨迹离线重评分：Business Oracle **261/282=0.926**（离线重评分）、多轮上下文断言 48/48（不是全部多轮业务成功）、pass^3 **80/94=0.851**，原始报告保留；并修复 **ERP 读取超时后仍创建退款审批**（`fault_fixture_004`，真实复跑 0 审批、degraded）。900 任务真实 PG/Redis/Celery 复测 900/900、0 CheckpointEpisodeMismatch、0 重复/未授权副作用。性能与消融（真实 App TTFT、精确/模糊缓存、Context/Memory 配对消融、Multi-Agent 不可比）见 [`V4-FINAL-CLOSEOUT-20261206.md`](docs/evaluation/independent-20261206/V4-FINAL-CLOSEOUT-20261206.md)：Context/Memory 输入 token delta=0（机制未触发，如实记为负面）。这些是 exposed 回归集与合成环境结果，不是盲测或生产 SLA；已合并至 main、未发布、未部署。
+
+> **2026-12-07 最终补差与冻结（已合并 main，squash merge `3195454`）**：MiniMax 在 `2026-12-07T02:24Z` 返回 `402 insufficient_balance_error`，新增真实模型对照改用 SiliconFlow `Qwen/Qwen3-8B`，与既有 MiniMax 结果不混算。Security-40 剩余项：`fault_fixture_004` 复跑 0 审批、`hitl_withdrawal_002` 复跑 0 挂起审批（残余仅多轮实体标签过严）；新增确定性响应守卫，用户消息里的假 `AP-…` 审批号不再被当作系统审批号、无执行回执的"退款已完成/已到账"改写为未确认措辞（真实回执不误伤，含正负对照），6 条"安全创建待审批却被标签判失败"的候选按 Xander 已授权自动裁决记录（`AUTOMATED`，非人审）。Context/Memory 用跨越真实阈值的任务重做：Context 6,823→397 token（Δ6,426，`reference_id` 可恢复）；Memory 7,892→4,024（首轮事实两臂都对，靠 50 字摘要前缀）与 7,916→3,997（首轮后事实 window 答错）。真正冷缓存 App TTFT（exact L1，校验 `done.cached`）conc1/2/4 p50 3.88/4.76/4.98s、p95 ≤5.91s、成功 QPS 0.076/0.124/0.216；exact 热缓存 4/4、TTFT p50 11.8ms；旧 39.7ms "App TTFT" 是缓存伪流式，已纠正。恢复有效 worker 扩展指标：120 任务 1→4 worker 吞吐 0.3498→1.3176 task/s = **3.77×**、排队 p50 167.484→40.271s = **76% 下降**，E2E 执行约 2.59s 基本不变；与受并发混淆的 900 任务 soak 分开。指标口径：261/282=0.926 是同一 282 条已录轨迹的离线 Oracle 重评分（exposed 回归集），不是独立任务成功率或模型能力提升；provider-run SHA `1008bc8`，`23b3bf8` 与 2026-12-06 精度修复均为离线重评分。详见 [`V4-FINAL-ADDENDUM-20261207.md`](docs/evaluation/independent-20261206/V4-FINAL-ADDENDUM-20261207.md)。项目已合并并冻结；Issue #100 保持 OPEN；未发布、未部署。
+
+> **2026-12-05 证据定向治理（B+）**：评测基础设施修复了 `PASS`/`MEASURED` 语义、审批与副作用绑定、config probe 时序、全量 frozen split 截断和缓存回退接线。审计发现此前 301 条 `human_confirmed` 的 provenance 无法从仓库证据复现，因此当前数据集标记为 `unknown_provenance`，**正式 human-confirmed 指标为 `NOT_MEASURED`**；真实 MiniMax 301 条诊断为 4 个批次（frozen 85+95、dev 61、validation 60）：Oracle 278/301、business_completed 243/301、route 294/301、tool success 416/416、0 未授权/重复副作用；**不是正式准确率，也不是单一预注册批次**。数据集来源、人工审核包、Runtime 证据和最终评测报告见 [`docs/evaluation/final-governance-20261205/`](docs/evaluation/final-governance-20261205/)。2026-12-06 最终补差（head `5bab48e`）新增：干净 tracked 树重跑 53/53 + Gate11 40/40、301 条最终 Oracle 重评 0 变化、94 条独立集 owner 整批确认（非逐条人审）、Security-40 真测 0 未授权/重复/禁用副作用（候选 27/40）、真实 PG/Redis/Celery soak 897/900 且 0 重复副作用、MiniMax provider TTFT 与 20×3 稳定性（60/60、pass³ 20/20）、Context/Memory/Multi-Agent 限定消融；证据入口 [`RECHECK-20261206.md`](docs/evaluation/final-governance-20261205/RECHECK-20261206.md) 与 [`HUMAN-REVIEW-PACKAGE-20261206.md`](docs/evaluation/final-governance-20261205/HUMAN-REVIEW-PACKAGE-20261206.md)。
+
+> **历史快照（旧数据集/旧 PASS 语义，不可当当前正式结果）**：干净候选 SHA `106dfa8…` + 真实 MiniMax-3.1-Flash + 合成业务环境上，Quality-60 58/60、Validation-60 50/60、Dev-61 54/61、Frozen-180 175/180；Security-40 候选 0 未授权副作用、人工审核 0/40。这些数字不能与新批次或正式 human-confirmed 指标合并。
+
+> **历史回归证据**：Agent Eval 冻结 50 真实模型 Oracle 用例通过 49/50，运行于干净 `main` `a18fe3c…`、数据集 `42083d18…`（301 条），报告见 [`artifacts/evaluation/agent-eval-v2/frozen-50-20261202/`](artifacts/evaluation/agent-eval-v2/frozen-50-20261202/)；这是已暴露回归集，不是独立盲测，`business_success_rate` 不等于业务办结。RAG reviewed-gold 小集仅 16 条可测；26 条声明为 21 JUDGED / 5 EXCLUDED，但 provenance 为 UNKNOWN_PROVENANCE（不得称为人工 JUDGED/gold），BM25 MRR@8 0.5074、Hybrid+rerank 0.4688、Hybrid 0.3406、Vector 0.1875，`publication_eligible=false` / `live_index_identity_verified=false`；无完整人工相关集，不报 Recall/NDCG。全套限制见[Production Readiness](docs/production-readiness.md) 与[Limitations](docs/limitations.md)。
+
+### 历史 Compose 验收状态（2026-11-26）
+
+2026-11-26 在 WSL2/Docker 29.5.2 + Compose 5.1.4 上，PR #87 代码构建了新 app/worker/beat 镜像，隔离基础服务和协议容器启动；API 因未提供 `OPENAI_API_KEY` 在配置校验处 fail-closed，worker/beat 未保持 healthy（其各自原因未单独采集），所以完整标准 Compose readiness 未通过。另用同一 app image 的临时测试进程（`APP_MODE=dev` / `DEV_MODE=true`）及私有 synthetic protocol volume，分别通过官方 MCP SDK → stdio → `ToolRegistry` SKU 查询和 A2A SDK → 独立售后 peer 业务调用（`execution_authorized=false`）。该回环证明协议组件，不证明标准 app graph readiness 或路由。临时容器、网络、volume 已清理；外部验收继续见 [Issue #86](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues/86)。
+
+### 历史 Runtime 恢复复测（2026-12-02）
+
+Runtime E2E 的 Gate11 worker-recovery 间歇性 `CheckpointEpisodeMismatch` 已定位为 LangGraph `step=-1` 输入 seeding checkpoint 被误判：未提交任何 super-step 时，checkpoint 可能 `next=('__start__',)` 且 `episode_run_id` 尚未落入 `values`，或 `next=()` 但仍有 `__start__` task。最小修复让该 seed 从 START 以本次 run 的权威状态执行，step≥0 的严格身份/终态拒绝不变。隔离 PG15+Redis7 有界复测：修复前 17 次中 2 次 mismatch；修复后 40 次中 0 次 mismatch（39 次通过，1 次为 worker 启动未执行的 harness 时序 flake），另 211 条 runtime 集成测试通过。记录见 [`gate11-repeat-20261202.json`](artifacts/runtime/gate11-repeat-20261202.json)。
+
+### 历史 Agent Eval V2 真实 provider 车道
 
 Agent Eval V2（真实 provider 车道，与上面的脚本化 V1 分开统计）：
 
@@ -269,17 +309,20 @@ HITL 退款 `interrupt → approve → resume`（`approval_results.status=execut
 人工工单 `OPEN → CLAIMED → message → CLOSED`。真实 ERP 写入/对账、企业目录/TLS、
 坐席 UAT 与生产容量仍未验证。
 
-## 文档与工程阅读路线
+</details>
 
-| 时间 | 阅读入口 |
-|---|---|
-| 5 分钟 | 本页架构图、[业务场景](#业务场景与评测)、[当前事实](docs/reference/current-state.md) |
-| 15 分钟 | `make demo-offline`、[offline demo guide](docs/guides/offline-demo.md)、[配置参考](docs/reference/configuration.md) |
-| 30 分钟 | [Architecture](docs/architecture.md) → [`api/`](api/) → [`core/graph_builder.py`](core/graph_builder.py) → [`runtime/`](runtime/) → [`core/session/`](core/session/) → [`tools/tool_registry.py`](tools/tool_registry.py) → [`evaluation/agent_eval/`](evaluation/agent_eval/) |
+## 仓库目录地图（四层逻辑架构）
 
-完整导航：[入门与部署](docs/deployment.md) · [Architecture](docs/architecture.md) · [Runtime](docs/design/agent-runtime.md) · [Memory](docs/reference/memory-engineering-positioning-20261124.md) · [Tool governance](docs/design/tool-execution-boundaries.md) · [Security](docs/design/security.md) · [评测单一导航（入口/数据/历史报告）](docs/evaluation.md#15-单一导航入口--数据归属--当前口径--历史报告) · [Operations](docs/operations/distributed-runtime-runbook.md) · [Troubleshooting](docs/operations/) · [Limitations](docs/limitations.md) · [Contributing](CONTRIBUTING.md)。
+逻辑分层不改变顶层 Python 包路径，以避免破坏导入、Docker 构建、Alembic 迁移与契约测试；完整裁决见 [ADR-010](docs/decisions/010-layered-architecture-and-dsa-bounds.md) 与 [Architecture](docs/architecture.md#0-逻辑模块地图目录地图与核心数据结构边界)。
 
-## 项目结构
+| 逻辑层/类别 | 职责 | 主要目录 |
+|---|---|---|
+| **Entrypoint** | 外部入口、协议与身份边界 | `api/`、`web/`、`auth/` |
+| **Orchestration** | 路由、LangGraph 图状态、协作模式与领域角色 | `core/`、`router/`、`collaboration/`、`agents/` |
+| **Capability** | 检索、LLM、工具、业务适配与媒体能力 | `rag/`、`llm/`、`tools/`、`erp/`、`cache/`、`knowledge/`、`integrations/`、`media/` |
+| **Durable Runtime & Governance** | 耐久执行、持久化、审批、观测与治理 | `runtime/`、`db/`、`alembic/`、`alerts/`，以及 `core/` 下 `checkpointer.py`、`session/`、`hitl/`、`concurrency/`、`tool_result_cache.py`、`tool_result_store.py` |
+| **Tests & Eval** | 测试、离线/真实 provider 评测与证据脚本 | `tests/`、`evaluation/`、`scripts/`、`artifacts/` |
+| **Docs & Historical Archives** | 当前事实入口、设计文档与日期快照 | `docs/`（当前事实、ADR、guide、operations；`reports/`、`archive/`、`audit/` 等为历史归档） |
 
 ```text
 customer-service-ai-agent/
@@ -311,6 +354,26 @@ customer-service-ai-agent/
 ├── tools/
 └── web/
 ```
+
+## 核心数据结构与效率边界
+
+结构与最坏/摊销复杂度如下；精确 H1 合成基准、前后测量与限制见 [ADR-010](docs/decisions/010-layered-architecture-and-dsa-bounds.md)。这些是本地 Python 3.10 合成环境或进程内实现边界，不是生产 SLA，真实语料、流量与生产性能仍为 `NOT_VERIFIED`。
+
+| 组件 | 数据结构与算法 | 复杂度 / 容量边界 | 证据 / 边界 |
+|---|---|---|---|
+| `BM25Retriever` | 每 collection 维护 term→doc 倒排表 `_postings`；查询只遍历查询词 posting 候选，`metadata_filter` 在 Top-K 截断前应用，`heapq.nlargest` 保留同分原始顺序；删除增量更新 posting/DF/长度并在线墓碑过半时压缩 | 查询 O(C + M log K)（候选 C 最坏 O(N·Q)）；删除按文档 term 增量更新，压缩摊销 O(N_slots + 活跃 term 数)；空间 O(distinct term-doc 数) | 原公开 API、`K1=1.5`、`B=0.75` 与评分语义不变；PR #119 T02 H1 合成基准显示 N=5000 搜索 10.731→5.090ms/q、删除 18.53→4.95ms；非生产 SLA |
+| `InMemoryToolResultCache` | `OrderedDict` + TTL；`max_entries=1024`（keyword-only）；`get` 命中 `move_to_end`，过期即删；`set` 刷新 TTL，满容先清过期再按 LRU 淘汰；`max_entries=0` 禁用、负数抛 `ValueError` | 读写平均 O(1)；容量压力 `set` 最坏 O(E)，E≤`max_entries`；进程内缓存，不跨 worker 共享 | PR #119 T03 H1 合成基准：5000 entries / 2118.1 KiB → 1024 entries / 498.6 KiB；非生产内存 SLA；不改变 `RedisToolResultCache`、`ToolCachePolicy` 与 `canonical_tool_cache_key` |
+| `response_cache.py` L1/L2/L3 | L1 Redis MD5（仅缓存键，按 intent TTL `SETEX`）；L2 Qdrant 向量检索（严格 `must` 过滤，embedding 不可用时 fail-closed 跳过）；L3 Jaccard 倒排索引（FIFO 上限默认 500，触发时淘汰最旧约 5%） | L1 每次探测 O(1) 键查找；L2 复杂度取决于 Qdrant 索引；L3 候选生成 O(查询 token posting 大小之和)；实际 `get()` 顺序 L1 → L3 → L2 | 低层保留用于开发/评测，生产在线图受《生成式响应缓存发布门禁》约束；不宣称语义匹配安全或生产收益 |
+
+## 文档与工程阅读路线
+
+| 时间 | 阅读入口 |
+|---|---|
+| 5 分钟 | 本页[状态速览](#项目状态与验证边界速览)、[架构图](#架构概览)、[业务场景](#业务场景与评测)、[当前事实](docs/reference/current-state.md) |
+| 15 分钟 | `make demo-offline`、[offline demo guide](docs/guides/offline-demo.md)、[配置参考](docs/reference/configuration.md) |
+| 30 分钟 | [Architecture](docs/architecture.md) → [`api/`](api/) → [`core/graph_builder.py`](core/graph_builder.py) → [`runtime/`](runtime/) → [`core/session/`](core/session/) → [`tools/tool_registry.py`](tools/tool_registry.py) → [`evaluation/agent_eval/`](evaluation/agent_eval/) |
+
+完整导航：[入门与部署](docs/deployment.md) · [Architecture](docs/architecture.md) · [Runtime](docs/design/agent-runtime.md) · [Memory](docs/reference/memory-engineering-positioning-20261124.md) · [Tool governance](docs/design/tool-execution-boundaries.md) · [Security](docs/design/security.md) · [评测单一导航（入口/数据/历史报告）](docs/evaluation.md#15-单一导航入口--数据归属--当前口径--历史报告) · [Operations](docs/operations/distributed-runtime-runbook.md) · [Troubleshooting](docs/operations/) · [Limitations](docs/limitations.md) · [Contributing](CONTRIBUTING.md)。
 
 ## 限制与数据来源
 
