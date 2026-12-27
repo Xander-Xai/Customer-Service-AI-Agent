@@ -10,6 +10,7 @@ BM25 检索器（internal feature milestone: hybrid retrieval）
     results = retriever.search("烟酰胺 精华", top_k=3)
 """
 
+import heapq
 import math
 import re
 from collections import Counter
@@ -30,8 +31,14 @@ class BM25Retriever:
 
     def __init__(self):
         # 索引结构：按 collection 分桶
-        # _docs[collection] = [(doc_id, content, metadata), ...]
-        self._docs: dict[str, list[tuple[str, str, dict]]] = {}
+        # _docs[collection][doc_idx] = (doc_id, content, metadata) | None (tombstone)
+        self._docs: dict[str, list[tuple[str, str, dict] | None]] = {}
+
+        # _postings[collection][term] = {doc_idx: tf}
+        self._postings: dict[str, dict[str, dict[int, int]]] = {}
+
+        # _doc_id_to_idx[collection][doc_id] = 活跃 slot 索引列表
+        self._doc_id_to_idx: dict[str, dict[str, list[int]]] = {}
 
         # _term_doc_freq[collection][term] = 出现该 term 的文档数 (DF)
         self._term_doc_freq: dict[str, Counter] = {}
@@ -42,8 +49,14 @@ class BM25Retriever:
         # _doc_term_freq[collection][doc_idx][term] = 该文档中 term 出现次数 (TF)
         self._doc_term_freq: dict[str, list[Counter]] = {}
 
-        # 文档总数（用于 IDF 计算）
+        # 活跃文档总数（用于 IDF 计算）
         self._total_docs: dict[str, int] = {}
+
+        # 活跃文档的 term 总数（用于 O(1) 计算 avg_dl）
+        self._total_terms: dict[str, int] = {}
+
+        # 墓碑槽位数量
+        self._tombstones: dict[str, int] = {}
 
         # 平均文档长度（用于长度归一化）
         self._avg_dl: dict[str, float] = {}
@@ -74,9 +87,20 @@ class BM25Retriever:
 
         if collection not in self._docs:
             self._docs[collection] = []
+            self._postings[collection] = {}
+            self._doc_id_to_idx[collection] = {}
             self._term_doc_freq[collection] = Counter()
             self._doc_term_count[collection] = []
             self._doc_term_freq[collection] = []
+            self._total_docs[collection] = 0
+            self._total_terms[collection] = 0
+            self._tombstones[collection] = 0
+            self._avg_dl[collection] = 0.0
+
+        docs = self._docs[collection]
+        postings = self._postings[collection]
+        doc_id_to_idx = self._doc_id_to_idx[collection]
+        term_doc_freq = self._term_doc_freq[collection]
 
         # Preserve historical behavior: if a caller passes a shorter ids /
         # metadatas list, the extra documents are silently truncated (explicit
@@ -85,24 +109,24 @@ class BM25Retriever:
             tokens = self._tokenize(content)
             if not tokens:
                 continue
-            self._docs[collection].append((doc_id, content, meta))
+            doc_idx = len(docs)
+            docs.append((doc_id, content, meta))
 
-            # 当前文档的 term 频率
             tf_counter = Counter(tokens)
             self._doc_term_freq[collection].append(tf_counter)
-
-            # 文档长度
             self._doc_term_count[collection].append(len(tokens))
 
-            # DF：每个 term 首次在当前文档出现时才计数
-            unique_terms = set(tokens)
-            for t in unique_terms:
-                self._term_doc_freq[collection][t] += 1
+            for term, tf in tf_counter.items():
+                postings.setdefault(term, {})[doc_idx] = tf
+                term_doc_freq[term] += 1
 
-        # 更新总量统计
-        self._total_docs[collection] = len(self._docs[collection])
-        total_terms = sum(self._doc_term_count[collection])
-        self._avg_dl[collection] = total_terms / max(self._total_docs[collection], 1)
+            doc_id_to_idx.setdefault(doc_id, []).append(doc_idx)
+            self._total_docs[collection] += 1
+            self._total_terms[collection] += len(tokens)
+
+        self._avg_dl[collection] = self._total_terms[collection] / max(
+            self._total_docs[collection], 1
+        )
 
         logger.debug(
             f"BM25 索引更新: collection={collection} "
@@ -131,6 +155,8 @@ class BM25Retriever:
         Returns:
             结果列表，每项含 id/content/metadata/bm25_score
         """
+        if top_k <= 0:
+            return []
         query_tokens = self._tokenize(query)
         if not query_tokens:
             return []
@@ -169,23 +195,56 @@ class BM25Retriever:
     def remove_documents(self, collection: str, ids: list[str]) -> int:
         if not ids or collection not in self._docs:
             return 0
-        id_set = set(ids)
         docs = self._docs[collection]
-        keep_idx = [i for i, (did, _, _) in enumerate(docs) if did not in id_set]
-        removed = len(docs) - len(keep_idx)
-        if removed == 0:
+        doc_id_to_idx = self._doc_id_to_idx[collection]
+        postings = self._postings[collection]
+        term_doc_freq = self._term_doc_freq[collection]
+
+        target_indices: list[int] = []
+        for doc_id in set(ids):
+            target_indices.extend(doc_id_to_idx.get(doc_id, ()))
+        active_targets = [idx for idx in target_indices if docs[idx] is not None]
+        if not active_targets:
             return 0
-        self._docs[collection] = [docs[i] for i in keep_idx]
-        self._doc_term_count[collection] = [self._doc_term_count[collection][i] for i in keep_idx]
-        self._doc_term_freq[collection] = [self._doc_term_freq[collection][i] for i in keep_idx]
-        new_df: Counter = Counter()
-        for tfc in self._doc_term_freq[collection]:
-            for term in tfc:
-                new_df[term] += 1
-        self._term_doc_freq[collection] = new_df
-        self._total_docs[collection] = len(self._docs[collection])
-        total_terms = sum(self._doc_term_count[collection])
-        self._avg_dl[collection] = total_terms / max(self._total_docs[collection], 1)
+
+        for doc_idx in active_targets:
+            doc_id, _, _ = docs[doc_idx]
+            ids_for_doc = doc_id_to_idx.get(doc_id)
+            if ids_for_doc is not None:
+                if doc_idx in ids_for_doc:
+                    ids_for_doc.remove(doc_idx)
+                if not ids_for_doc:
+                    doc_id_to_idx.pop(doc_id, None)
+            docs[doc_idx] = None
+
+            term_count = self._doc_term_count[collection][doc_idx]
+            self._total_terms[collection] -= term_count
+            self._doc_term_count[collection][doc_idx] = 0
+            tf_counter = self._doc_term_freq[collection][doc_idx]
+            self._doc_term_freq[collection][doc_idx] = Counter()
+
+            for term in tf_counter:
+                term_postings = postings.get(term)
+                if term_postings is not None:
+                    term_postings.pop(doc_idx, None)
+                    if not term_postings:
+                        postings.pop(term, None)
+                new_df = term_doc_freq.get(term, 0) - 1
+                if new_df <= 0:
+                    term_doc_freq.pop(term, None)
+                else:
+                    term_doc_freq[term] = new_df
+
+        removed = len(active_targets)
+        self._tombstones[collection] += removed
+        self._total_docs[collection] -= removed
+        self._avg_dl[collection] = self._total_terms[collection] / max(
+            self._total_docs[collection], 1
+        )
+
+        if self._total_docs[collection] == 0 or (self._tombstones[collection] > len(docs) // 2):
+            self._compact_collection(collection)
+
         return removed
 
     def upsert_documents(self, documents, collection="default", ids=None, metadatas=None) -> None:
@@ -197,6 +256,45 @@ class BM25Retriever:
         self.add_documents(documents, collection=collection, ids=ids, metadatas=metadatas)
 
     # ---- BM25 计算 ----
+
+    def _compact_collection(self, collection: str) -> None:
+        docs = self._docs[collection]
+        old_term_counts = self._doc_term_count[collection]
+        old_term_freqs = self._doc_term_freq[collection]
+
+        new_docs: list[tuple[str, str, dict]] = []
+        new_term_counts: list[int] = []
+        new_term_freqs: list[Counter] = []
+        new_postings: dict[str, dict[int, int]] = {}
+        new_df: Counter = Counter()
+        new_id_to_idx: dict[str, list[int]] = {}
+        new_total_terms = 0
+
+        for old_idx, slot in enumerate(docs):
+            if slot is None:
+                continue
+            new_idx = len(new_docs)
+            new_docs.append(slot)
+            term_count = old_term_counts[old_idx]
+            tf_counter = old_term_freqs[old_idx]
+            new_term_counts.append(term_count)
+            new_term_freqs.append(tf_counter)
+            new_total_terms += term_count
+            new_id_to_idx.setdefault(slot[0], []).append(new_idx)
+            for term, tf in tf_counter.items():
+                new_postings.setdefault(term, {})[new_idx] = tf
+                new_df[term] += 1
+
+        self._docs[collection] = new_docs
+        self._doc_term_count[collection] = new_term_counts
+        self._doc_term_freq[collection] = new_term_freqs
+        self._postings[collection] = new_postings
+        self._term_doc_freq[collection] = new_df
+        self._doc_id_to_idx[collection] = new_id_to_idx
+        self._total_terms[collection] = new_total_terms
+        self._total_docs[collection] = len(new_docs)
+        self._tombstones[collection] = 0
+        self._avg_dl[collection] = new_total_terms / max(len(new_docs), 1)
 
     def _search_collection(
         self,
@@ -212,53 +310,67 @@ class BM25Retriever:
         lower-ranked document.
         """
         n_docs = self._total_docs.get(collection, 0)
-        if n_docs == 0:
+        if n_docs == 0 or top_k <= 0:
             return []
         avg_dl = self._avg_dl.get(collection, 1.0)
         df = self._term_doc_freq.get(collection, Counter())
+        postings = self._postings.get(collection, {})
+        docs = self._docs.get(collection, [])
+        doc_term_counts = self._doc_term_count.get(collection, [])
+
+        query_term_counts = Counter(query_tokens)
 
         # 预计算 query 中每个 term 的 IDF
         idf_cache = {}
-        for term in set(query_tokens):
+        for term in query_term_counts:
             doc_freq = df.get(term, 0)
             # BM25 IDF 公式（平滑版）
             idf_cache[term] = math.log((n_docs - doc_freq + 0.5) / (doc_freq + 0.5) + 1)
 
-        scored: list[tuple[float, int]] = []  # (score, doc_idx)
-
-        for doc_idx in range(n_docs):
-            dl = self._doc_term_count[collection][doc_idx]
-            tf_counter = self._doc_term_freq[collection][doc_idx]
-
-            score = 0.0
-            for term in query_tokens:
-                tf = tf_counter.get(term, 0)
-                if tf == 0:
+        avg_dl_denom = max(avg_dl, 1)
+        scores: dict[int, float] = {}
+        for term, query_tf in query_term_counts.items():
+            term_postings = postings.get(term)
+            if not term_postings:
+                continue
+            idf = idf_cache[term]
+            for doc_idx, tf in term_postings.items():
+                if docs[doc_idx] is None:
                     continue
+                dl = doc_term_counts[doc_idx]
                 # BM25 TF 归一化
                 tf_norm = (tf * (self.K1 + 1)) / (
-                    tf + self.K1 * (1 - self.B + self.B * dl / max(avg_dl, 1))
+                    tf + self.K1 * (1 - self.B + self.B * dl / avg_dl_denom)
                 )
-                score += idf_cache.get(term, 0) * tf_norm
+                scores[doc_idx] = scores.get(doc_idx, 0.0) + query_tf * idf * tf_norm
 
-            if score > 0:
-                scored.append((score, doc_idx))
+        candidates: list[tuple[float, int]] = [
+            (score, doc_idx) for doc_idx, score in scores.items() if score > 0
+        ]
 
-        # 按 BM25 得分降序排列
-        scored.sort(key=lambda x: x[0], reverse=True)
         # Filter-before-truncation: a filtered-out high scorer must not consume
         # a top_k slot that belongs to a valid lower-ranked candidate.
         if metadata_filter is not None:
-            scored = [
-                (score, idx)
-                for score, idx in scored
-                if metadata_filter(self._docs[collection][idx][2] or {})
-            ]
-        scored = scored[:top_k]
+            filtered: list[tuple[float, int]] = []
+            for score, doc_idx in candidates:
+                slot = docs[doc_idx]
+                meta = slot[2] if slot is not None else None
+                if metadata_filter(meta or {}):
+                    filtered.append((score, doc_idx))
+            candidates = filtered
+
+        selected = heapq.nlargest(
+            top_k,
+            candidates,
+            key=lambda item: (item[0], -item[1]),
+        )
 
         results = []
-        for score, idx in scored:
-            doc_id, content, meta = self._docs[collection][idx]
+        for score, idx in selected:
+            slot = docs[idx]
+            if slot is None:
+                continue
+            doc_id, content, meta = slot
             results.append(
                 {
                     "id": doc_id,
