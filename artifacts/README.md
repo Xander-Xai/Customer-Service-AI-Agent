@@ -12,7 +12,7 @@
 | `runtime-diagnostics/` · `runtime-diagnostics-selftest/` | 崩溃诊断自检 | 是（tracked） | 见对应脚本 |
 | `evaluation/rag-649/` | RAG 649 preflight / import 证据 | 是（tracked） | `make rag-eval-649-preflight` 等 |
 | `evaluation/rag-gold-provenance/` | gold-label provenance 审计 | 是（tracked） | `scripts/rag_gold_label_provenance.py` |
-| `flake-investigation/` | 历史 flake 调查（killgate cycle 序列） | 是（tracked，历史） | 见对应脚本 |
+| `flake-investigation/` | 历史 flake 调查转储（killgate cycle 序列） | 否（历史转储，tracked 保留） | `scripts/probe_crash_kill_gate.py` / `scripts/repeat_crash_recovery_test.py` |
 | `observability/otel-collector-*` | OTel collector flush 证据 | 是（tracked） | 见 tracing 脚本 |
 | `observability/metrics-exposure-*` | Prometheus 抓取 / 告警 FIRING 端到端 | 正式（提交后重新生成） | `make metrics-exposure-verify` |
 | `agent-eval/<ts>/report.json` | Agent Eval V1 行为评测 | 正式（提交后重新生成） | `make agent-eval` |
@@ -20,6 +20,18 @@
 | `evaluation/rag-ablation/<ts>/report.json` | BM25 消融 | 正式（提交后重新生成） | `make rag-ablation` |
 | `distributed-runtime-summary/<ts>.json` | 上述运行时的汇总视图 | 派生（本地） | `make runtime-report` |
 | `demo/` · `mcp/` · `evidence/` | 本地演示 / 契约临时产物（gitignore） | 否 | — |
+
+## 当前证据 vs 历史调查转储
+
+- **当前证据**：表中标为「是」或「正式」的 `distributed-runtime/`、`runtime/`、
+  `runtime-diagnostics/`、`evaluation/`、`observability/`、`agent-eval/` 等目录，
+  按各自生成命令产出，用于支撑当前可复现证据；其中任何单次时间戳目录仍只是
+  一次运行，不代表「最新真相」。
+- **历史调查转储**：`flake-investigation/` 是 2026-10-02 的 flake/killgate 调查
+  归档（killgate cycle 与 repeat 序列）。它们**不是当前正式证据，也不是当前事实
+  来源**，仅作为历史调查记录原样保留、不重写；引用时必须标注历史日期与来源。
+  其 provenance 覆盖边界见
+  [DATA_PROVENANCE.md](../DATA_PROVENANCE.md) §2.4。
 
 > **时间戳目录 = 单次运行，不是"最新真相"。** 不要在文档里引用某个
 > `2026…Z` 目录当作当前事实；当前事实入口是

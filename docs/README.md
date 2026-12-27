@@ -64,8 +64,19 @@
 
 ## 历史报告与归档
 
-- [Audit reports](reports/audit/)、[dated plans](reports/plans/) 是各自标注日期的历史快照；不能覆盖 Current State。
-- [Release reports](reports/releases/) 保存发布时点记录；release/tag 的实际状态以 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases) 为准。
-- [Archive](archive/)、[historical design work](superpowers/) 保留审计脉络，不作为当前操作指南。
+以下目录均为**历史快照/归档，非当前事实源**：它们保留当时日期、分母与结论，不能覆盖 [Current State](reference/current-state.md)、[Evaluation](evaluation.md) 或 [Production Readiness](production-readiness.md)。
+
+- [Audit reports](reports/audit/)：按日期归档的审计与整改报告快照。
+- [Audit archive](audit/)：更早期的审计、整改规格与完成报告（含已被取代的 `CODEX_PROJECT_REMEDIATION_SPEC.md`）。
+- [Finalization records](finalization/)：阶段性收口材料与历史验收矩阵，不代表当前运行事实。
+- [Dated plans](reports/plans/)：历史计划快照，不是当前路线图。
+- [Historical design work](superpowers/)：历史计划/设计与审计脉络，不作为当前操作指南。
+- [Archive](archive/)：已过时的设计与临时产物摘要。
+- [Release reports](reports/releases/)：保存发布时点记录；release/tag 的实际状态以 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases) 为准。
+- Dated evaluation archives（历史评测时点记录，非当前正式指标）：
+  - [final-20261203](evaluation/final-20261203/)
+  - [final-20261205](evaluation/final-20261205/)
+  - [final-governance-20261205](evaluation/final-governance-20261205/)
+  - [independent-20261206](evaluation/independent-20261206/)
 
 文档修改后执行 `make audit-docs`；涉及配置、API 或用户接口时同步更新对应规范参考与生成契约。
