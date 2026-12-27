@@ -63,6 +63,42 @@
 
 `tests/unit/test_collaboration_modes.py::test_paired_routing_architecture_contract` 在相同查询、相同角色事实、独立初始化的模拟专家上比较直接 Routing 与实际编排选择；使用真实执行器与固定路由参数，非重写模拟执行器。冻结三个预期：单域投诉 1 次角色调用且覆盖投诉；产品/退款并行 2 次且覆盖产品和账务；过敏投诉固定主从 3 次（投诉、技术、协调者），覆盖两种领域回执。基线始终 1 次主专家调用。以上是测试断言，不是已测结果；覆盖指合成 fixture 的结构化回执，不代表真实答案质量、模型调用次数、时延或业务收益。真实配对评估仍需独立人工标注、相同授权数据、模型与预算、实测 token/工具调用、P50/P95 延迟、业务正确性和失败传播。不能以模拟测试替代。
 
+## 0. 逻辑模块地图、目录地图与核心数据结构边界
+
+> 本节是**逻辑视图**，不是物理目录迁移：顶层 Python 包路径保持稳定，以避免破坏导入、Docker 构建、Alembic 迁移和契约测试守卫。精确约束见 [ADR-010](decisions/010-layered-architecture-and-dsa-bounds.md)；2026-11-25 架构冻结仍完整有效，本节不新增框架、自主角色或远程边界。
+
+### 0.1 四层逻辑模块地图
+
+| 逻辑层 | 职责 | 现有顶层包/目录 | 边界说明 |
+|---|---|---|---|
+| **Entrypoint** | 外部入口、协议与身份边界 | `api/`、`web/`、`auth/` | HTTP/SSE/WebSocket 路由、前端静态资源与登录/RBAC 入口；不承载图状态真相源或工具副作用账本 |
+| **Orchestration** | 请求路由、LangGraph 图状态、协作模式与领域角色 | `core/`（图构建/状态/容器/协议/消息总线）、`router/`、`collaboration/`、`agents/` | 领域 Agent 是进程内角色而非独立服务；`ResponseAgent` 为确定性后处理；图只传声明的 `AgentState` 字段；`core/` 同时提供若干共享运行时/治理原语（见下行） |
+| **Capability** | 检索、LLM、工具、业务适配与媒体能力 | `rag/`、`llm/`、`tools/`、`erp/`、`cache/`、`knowledge/`、`integrations/`、`media/` | 领域能力经统一工具/检索/LLM 边界调用；工具授权与副作用治理在工具层执行，不靠 prompt；MCP/A2A 是受限边界 |
+| **Durable Runtime & Governance** | 耐久执行、持久化、审批、观测与治理 | `runtime/`、`db/`、`alembic/`、`alerts/`、`core/` 下的 `checkpointer.py`、`session/`、`hitl/`、`concurrency/`、`tool_result_cache.py`、`tool_result_store.py` | `AgentRun`/PostgreSQL 是业务与恢复真相源；checkpoint、session、cache、tool result store 职责分离；审批与幂等账本记录业务事实，不能被摘要或缓存覆盖 |
+
+### 0.2 仓库顶层目录地图
+
+| 类别 | 顶层目录 / 文件 | 说明 / 边界 |
+|---|---|---|
+| **Runtime 代码** | `api/`、`auth/`、`web/`、`core/`、`agents/`、`collaboration/`、`router/`、`rag/`、`llm/`、`tools/`、`erp/`、`cache/`、`knowledge/`、`integrations/`、`media/`、`alerts/`、`runtime/`、`db/`、`alembic/` | 生产/本地运行代码与迁移；顶层包名是稳定 import 契约 |
+| **基础设施 / 部署 / 运维** | `deploy/`、`monitoring/`、`.github/`、`scripts/`，以及根目录 `Dockerfile`、`Makefile`、`pyproject.toml`、`requirements*.txt`、`alembic.ini`、`gunicorn.conf.py`、`langgraph.json`、`package.json`、`vite.config.js` | Compose/Nginx/OTel/Loki、Prometheus/Alertmanager/Grafana、CI 与脚本；不改变业务状态真相源 |
+| **测试与评测** | `tests/`、`evaluation/` | `tests/` 承载单元/集成/安全/端到端/压力测试；`evaluation/` 是独立评测 harness，不进入生产请求路径 |
+| **当前文档（当前事实入口）** | 根目录 `README.md`、`AGENTS.md`、`CLAUDE.md`、`CONTRIBUTING.md`、`DATA_PROVENANCE.md`、`SECURITY.md`；`docs/` 下的 `README.md`、`architecture.md`、`agents/`、`architecture/`、`decisions/`、`design/`、`reference/`、`operations/`、`security/`、`standards/`、`guides/`、`checklists/`、`requirements/` | 当前事实与设计入口；数值与 HEAD 以命令和 [docs/reference/current-state.md](reference/current-state.md) 为准 |
+| **历史归档（非当前事实源）** | `docs/archive/`、`docs/audit/`、`docs/finalization/`、`docs/superpowers/`、`docs/reports/`（`audit/`、`plans/`、`milestone/`、`releases/`）、`docs/evaluation/` 下的日期归档目录（`final-20261203/`、`final-20261205/`、`final-governance-20261205/`、`independent-20261206/`） | 保存当时日期、分母与结论的快照，不覆盖当前事实；见 [docs/README.md](README.md) |
+| **受跟踪证据与转储** | `artifacts/`（含历史 `artifacts/flake-investigation/` 转储、`artifacts/evaluation/`、`artifacts/distributed-runtime/`、`artifacts/runtime/`、`artifacts/observability/` 等）、`reports/.gitkeep`；`data/seed/` 为合成种子数据 | [artifacts/README.md](../artifacts/README.md) 区分当前证据与历史转储；`data/csai.db*` 与 `logs/` 是本地运行产物，非源码事实源 |
+
+### 0.3 核心数据结构与复杂度边界
+
+以下为当前实现的结构与最坏/摊销边界。精确 H1 前后测量及限制见 [ADR-010](decisions/010-layered-architecture-and-dsa-bounds.md)，不以单个合成微基准替代生产 SLA。
+
+| 组件（代码位置） | 数据结构与算法 | 复杂度 / 容量边界 | 证据 / 边界说明 |
+|---|---|---|---|
+| `rag/bm25_retriever.py::BM25Retriever` | 每 collection 维护真正 term→doc 倒排表 `_postings[collection][term] = {doc_idx: tf}`，并维护 DF、文档 TF/长度、`_doc_id_to_idx`（重复 doc_id 多 slot）、`_total_terms`、`_tombstones` 与 `_avg_dl`。查询只遍历 query term 的 posting 候选，重复 query term 以 `Counter` 计入；`metadata_filter` 在截断前应用；`heapq.nlargest(top_k, key=(score, -doc_idx))` 保留同分原始顺序。删除逐文档增量更新 posting/DF/total_terms/avg_dl；活跃数为 0 或 `tombstones > len(docs) // 2` 时 `_compact_collection` 重建。 | 搜索：候选命中 C 为查询词 posting 大小之和（最坏 O(N·Q)，命中词少时显著低于全量扫描）；每 collection 过滤后 O(C + M log K)，K=`top_k`、M 为过滤后候选数；多 collection 结果合并再排序截断 O(R log R)。删除：O(被删文档的 term 数) 增量更新；压缩 O(N_slots + 活跃 term 数) 摊销，避免每次删除全量重建 DF。空间 O(distinct term-doc 数 + 文档 TF/长度)。 | 保持原公开 API、`K1=1.5`、`B=0.75` 与平滑 IDF；精确分数与 brute-force 参考的对齐由单测约束。H1 合成基准（PR #119 T02，本地 Python 3.10）见 ADR-010；非生产 SLA。 |
+| `core/tool_result_cache.py::InMemoryToolResultCache` | `OrderedDict[str, tuple[Any, float]]` 保存 `result, expires_at`，键为 canonical SHA-256（`tool_name + arguments + scope`）；`max_entries=1024`（keyword-only）。`get` 平均 O(1) 查找，过期即删，否则 `move_to_end`；`set` 更新已有键时刷新 TTL 与 recency；达到容量先扫描清除全部过期条目，再 `popitem(last=False)` 淘汰 LRU 尾部；`invalidate` O(1) pop。 | 读写/更新平均 O(1)；容量满时 `set` 的过期清理/淘汰最坏 O(E)（E≤`max_entries`）；内存被条目数硬上限约束。TTL 在 `get` 懒检查、在容量压力 `set` 时主动清理；`max_entries=0` 禁用，负数抛 `ValueError`；per-process 内存缓存，不跨 worker 共享。 | H1 合成基准（PR #119 T03，本地 Python 3.10）：`5000 entries / 2118.1 KiB` → `1024 entries / 498.6 KiB`；非生产内存 SLA。`RedisToolResultCache`、`ToolCachePolicy` 与 `canonical_tool_cache_key` 不变。 |
+| `cache/response_cache.py` — L1 (Redis MD5) | 归一化查询（去空白/全角转半角/小写）+ `version` + `scope_key` 组成前缀，MD5 仅作缓存键：`cache:resp:{version}:{scope_key}:{md5(normalized)}`；按 intent TTL 使用 `SETEX` 过期；读取按可探测作用域键逐一探测。 | 每次探测 O(1) 键查找（另加 Redis 网络往返）；版本/作用域变更天然隔离旧键；空间由 Redis TTL 管理。 | MD5 明确定位为缓存键而非安全用途；逐作用域探测，不跨用户共享猜测。 |
+| `cache/response_cache.py` — L2 (Qdrant) | Qdrant 向量检索（1024 维 Cosine），`query_points(limit=1, score_threshold=l2_threshold)`，严格 `must` 过滤 `expires_at >= now`、`version`、`scope_key`；按作用域逐一探测；embedding 不可用或校验失败时 fail-closed 跳过 L2。 | 检索复杂度由 Qdrant 集合/ANN 索引决定，不在本进程内扫描；每作用域最多返回 1 个候选；payload 条件过滤。 | 不创建伪向量；阈值与命中收益需独立评测，不在此宣称。 |
+| `cache/response_cache.py` — L3 (Jaccard 倒排索引) | 内存 `_l3_cache` 保存 token 集/响应/时间戳/scope/version/ttl；`_l3_inverted_index: dict[str, set]` 为 token→条目 key 倒排表；查询取 query token 对应 postings 的并集为候选集，再按 scope/version/TTL 过滤并计算 Jaccard `\|A∩B\|/\|A∪B\|`，取达到 `fallback_threshold` 的最高分。`_l3_order` 为 FIFO 队列；容量上限 `_l3_max_size`（默认 500）触发时淘汰最旧约 5%（`max(1, len//20)`）并同步清理倒排表；TTL 在搜索时懒清理。 | 候选生成 O(查询 token posting 大小之和)，只对候选集做集合相似度（最坏 O(\|Q\|+候选缓存 token)）；空间 O(distinct token-entry 关联)。 | 实际 `get()` 探测顺序为 **L1 → L3 → L2**（L3 先于 L2 返回）；三层低层保留用于开发/评测，生产在线图受《生成式响应缓存发布门禁》约束。 |
+
 ## 1. 一句话架构
 
 > 一个**同步快路径 + 异步耐久路径**并存的企业客服 Agent 服务：
