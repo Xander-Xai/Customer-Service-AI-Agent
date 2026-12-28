@@ -2,6 +2,14 @@
 
 > 本文档记录 Customer Service AI Agent 多智能体客服系统的所有版本变更。
 
+## Unreleased
+
+Post-`v1.4.1` changes on `main` (not yet tagged or released; `PRODUCTION NOT_VERIFIED`, Issue `#107` and Issue `#100` remain `OPEN`):
+
+- **PR #128** (`3b41015`) — add `scripts/verify_human_review.py` and `scripts/build_review_sheet.py` for `#107` per-case human-review verification and blank sheet generation (zero fabricated labels).
+- **PR #129** (`21ecb75`) — add `scripts/calibrate_judge.py` Judge calibration scaffold with exact agreement rate and Cohen's κ (no default thresholds; `oracle_override_allowed` is always `False`).
+- **PR #130** (`1cb6fce`) — add `--hash-source <jsonl>` to `scripts/build_review_sheet.py` for binding dispute sheets to canonical `content_hash` values and sync `#107` tooling documentation.
+
 ## v1.4.1 — 2026-12-28
 
 L3 engineering hardening, DSA bounds, and release-governance release, **not production GA**. Covers PRs `#116`–`#126` (`005ad7c..f1fde7d`; base `v1.4.0` @ `005ad7c`). See [v1.4.1 notes](v1.4.1.md). Runtime version remains `6.3`; `PRODUCTION NOT_VERIFIED`, Issue `#107`, Issue `#100`, and RAG 649 `NOT_VERIFIED` remain unchanged.
