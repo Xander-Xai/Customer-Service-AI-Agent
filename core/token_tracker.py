@@ -7,11 +7,26 @@ Token 用量追踪器（v5.1）
 
 import threading
 from collections import defaultdict
+from contextvars import ContextVar, Token
 from typing import Any
 
 from core.logger import get_logger
 
 logger = get_logger("core.token_tracker")
+
+_current_agent: ContextVar[str] = ContextVar("token_usage_agent", default="")
+
+
+def set_current_agent(agent: str) -> Token:
+    return _current_agent.set(agent or "")
+
+
+def reset_current_agent(token: Token) -> None:
+    _current_agent.reset(token)
+
+
+def get_current_agent() -> str:
+    return _current_agent.get()
 
 
 class TokenUsage:
