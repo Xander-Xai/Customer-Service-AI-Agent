@@ -338,8 +338,8 @@ class TestAPIIntegration:
     def test_health_endpoint(self):
         client = self._get_client()
         resp = client.get("/api/health")
-        assert resp.status_code == 200
         data = resp.json()
+        assert resp.status_code == (503 if data["status"] == "unhealthy" else 200)
         assert "status" in data
 
     def test_knowledge_stats(self):

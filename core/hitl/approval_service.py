@@ -746,11 +746,14 @@ class ApprovalService:
                 # 分支要求 ``resumed_at IS NULL``，而本行刚刚被自己置为非空，
                 # rowcount 必然为 0，结果是过期审批永远无法被消费，图会一直挂在
                 # interrupt 上（正是本分支要避免的死等）。直接构造 payload 返回。
-                payload = dict(pending_row.decision or {})
-                payload["approval_id"] = pending_row.approval_id
-                payload["reviewer_id"] = pending_row.reviewer_id
-                payload["action"] = pending_row.action
-                payload["risk_level"] = pending_row.risk_level
+                payload = {
+                    "decision": "expired",
+                    "reason": "approval TTL elapsed",
+                    "approval_id": pending_row.approval_id,
+                    "reviewer_id": pending_row.reviewer_id,
+                    "action": pending_row.action,
+                    "risk_level": pending_row.risk_level,
+                }
                 return payload
 
             claimed = session.execute(

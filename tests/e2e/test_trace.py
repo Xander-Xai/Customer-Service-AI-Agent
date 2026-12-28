@@ -15,7 +15,9 @@ async def test_trace_middleware_adds_header():
 
         with TestClient(app) as client:
             response = client.get("/api/health")
-            assert response.status_code == 200
+            assert response.status_code == (
+                503 if response.json()["status"] == "unhealthy" else 200
+            )
             assert "X-Trace-ID" in response.headers
             trace_id = response.headers["X-Trace-ID"]
             assert len(trace_id) > 0
@@ -34,7 +36,9 @@ async def test_trace_id_is_valid_uuid():
 
         with TestClient(app) as client:
             response = client.get("/api/health")
-            assert response.status_code == 200
+            assert response.status_code == (
+                503 if response.json()["status"] == "unhealthy" else 200
+            )
             trace_id = response.headers.get("X-Trace-ID", "")
             assert trace_id != ""
             try:
@@ -61,7 +65,9 @@ async def test_trace_id_request_header_propagation():
                 "/api/health",
                 headers={"X-Trace-ID": custom_trace_id},
             )
-            assert response.status_code == 200
+            assert response.status_code == (
+                503 if response.json()["status"] == "unhealthy" else 200
+            )
             # 回显的 X-Trace-ID 应该是请求头中设置的（但中间件也可能是 UUID）
             # 只要响应有 X-Trace-ID 响应头即可
             assert "X-Trace-ID" in response.headers

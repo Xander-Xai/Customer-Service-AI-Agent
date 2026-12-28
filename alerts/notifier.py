@@ -195,7 +195,7 @@ class AlertNotifier:
             # emergency 持续1小时 → 再次通知
             elif (
                 severity == "emergency"
-                and elapsed > self.UPGRADE_TIMEOUT_EMERGACY
+                and elapsed > self.UPGRADE_TIMEOUT_EMERGENCY
                 and not alert_info["escalated"]
             ):
                 logger.critical(f"告警持续: {alert_key} 已超过1小时")

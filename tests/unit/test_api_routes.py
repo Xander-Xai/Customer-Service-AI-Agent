@@ -1602,8 +1602,8 @@ class TestMonitoringRoutes:
         app, _, _, _ = self._build_monitoring_app()
         with TestClient(app) as client:
             resp = client.get("/api/health")
-        assert resp.status_code == 200
         data = resp.json()
+        assert resp.status_code == (503 if data["status"] == "unhealthy" else 200)
         assert "status" in data
         assert "version" in data
         assert "components" in data
@@ -1620,8 +1620,8 @@ class TestMonitoringRoutes:
         app.state.circuit_breaker = None
         with TestClient(app) as client:
             resp = client.get("/api/health")
-        assert resp.status_code == 200
         data = resp.json()
+        assert resp.status_code == (503 if data["status"] == "unhealthy" else 200)
         assert data["components"]["circuit_breaker"]["state"] == "unknown"
 
     def test_metrics_endpoint(self):

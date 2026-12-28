@@ -924,7 +924,7 @@ class RunService:
         task_id: str | None = None,
         lease_seconds: float | None = None,
         now: datetime | None = None,
-    ) -> dict[str, Any]:
+    ) -> dict[str, Any] | None:
         """WAITING_APPROVAL -> RUNNING（人工审批已决策，恢复执行）。**不递增 attempt。**
 
         为什么必须与 ``mark_running`` 分开
@@ -935,12 +935,13 @@ class RunService:
         消耗掉，审批落地前 run 就已 DEAD_LETTER。等待人不是失败。
 
         并发：条件更新 ``WHERE status='WAITING_APPROVAL'``，多个 worker 同时
-        恢复只有一个成功；其余收到 ``InvalidRunTransition`` 并读到 RUNNING。
+        恢复只有一个成功；其余返回 ``None``（fail closed），不得把已由其他
+        worker 持有的 RUNNING 记录当成自己恢复成功。
         """
         run = self.require_run(run_id)
         cur = parse_status(run["status"])
         if cur == RunStatus.RUNNING:
-            return run
+            return None
         ensure_transition(cur, RunStatus.RUNNING, run_id)
         now = now or _utcnow()
         fields: dict[str, Any] = {

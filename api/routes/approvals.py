@@ -97,14 +97,18 @@ def _reviewer_id(request: Request, reviewer) -> str:
     """
     identity = None
     if reviewer is not None:
-        for attr in ("username", "id", "user_id", "email"):
+        for attr in ("id", "user_id", "username", "email"):
             value = getattr(reviewer, attr, None)
             if value:
                 identity = str(value)
                 break
-    if not identity:
-        # admin token 路径没有 user 对象：要求显式带审批人身份头。
-        identity = request.headers.get("X-Reviewer-Id")
+    if not identity and reviewer is None:
+        # 仅 admin token 路径没有 user 对象：写入者身份必须来自有效 admin token
+        # 上下文并显式带审批人身份头，不能仅凭任意请求头冒充 reviewer。
+        from api.utils import check_admin_token
+
+        if check_admin_token(request):
+            identity = request.headers.get("X-Reviewer-Id")
     if not identity or not str(identity).strip():
         raise HTTPException(
             status_code=401,
