@@ -51,6 +51,7 @@
 - [Security design](design/security.md) · [Public secret policy](security/public-repository-secret-policy.md)
 - [Data provenance](../DATA_PROVENANCE.md) · [Limitations](limitations.md)
 - [Agent Evaluation](reference/agent-evaluation.md) · [RAG evaluation](reference/rag-evaluation.md)
+- `#107` 人审门禁与校准工具：[`build_review_sheet.py`](../scripts/build_review_sheet.py) · [`verify_human_review.py`](../scripts/verify_human_review.py) · [`calibrate_judge.py`](../scripts/calibrate_judge.py)
 - [Distributed Runtime evidence](evaluation/distributed-runtime-evidence.md)
 - [Production evidence semantics](evaluation/production-evidence.md)
 
