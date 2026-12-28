@@ -3,6 +3,7 @@
 从 api/app.py create_app() 提取，通过 request.app.state 访问依赖。
 """
 
+import asyncio
 import re
 import sys
 import time
@@ -40,7 +41,7 @@ _PROM_LABEL_RE = re.compile(r"[^a-zA-Z0-9_]")
 
 
 @router.get("/api/health")
-async def health(request: Request):
+async def health(request: Request, response: Response = None):
     """增强健康检查（各子系统状态、版本、运行信息）
     注意：此端点无需认证，供负载均衡器和监控系统使用。
     详细监控指标请使用 /api/metrics（需要 supervisor+ 权限）。
@@ -52,6 +53,8 @@ async def health(request: Request):
     if cached_health and (now - cached_time) < 5.0:
         res = dict(cached_health)
         res["timestamp"] = now
+        if response is not None and res.get("status") == "unhealthy":
+            response.status_code = 503
         return res
 
     cb = getattr(state, "circuit_breaker", None)
@@ -64,7 +67,7 @@ async def health(request: Request):
     if r:
         try:
             t0 = time.time()
-            r.ping()
+            await asyncio.to_thread(r.ping)
             redis_latency_ms = round((time.time() - t0) * 1000, 2)
             redis_ok = True
         except Exception as e:
@@ -110,8 +113,6 @@ async def health(request: Request):
     # v6.0: Qdrant 健康检查
     qdrant_ok = False
     try:
-        import asyncio
-
         if container and getattr(container, "knowledge_base", None):
             kb = container.knowledge_base
             qdrant_ok = kb.available
@@ -218,6 +219,8 @@ async def health(request: Request):
             "langgraph_checkpoint": checkpoint_info,
         },
     }
+    if response is not None and overall == "unhealthy":
+        response.status_code = 503
     state._cached_health_status = res
     state._cached_health_time = now
     return res

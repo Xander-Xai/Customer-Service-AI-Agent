@@ -486,9 +486,8 @@ async def execute_run(
                 resume_command = _build_resume_command(run_id)
 
             # mark_running 语义是「领取」，可能返回 None（他人持有有效 lease）；
-            # mark_resumed_running 恒返回记录。显式标注联合类型，否则首个赋值分支
-            # 会把 running 收窄成 dict，后续 `if running is None` 分支就变成
-            # 不可达（mypy 会因此在 else 分支报 assignment 错误）。
+            # mark_resumed_running 在重复恢复时也 fail closed 返回 None。显式标注
+            # 联合类型，后续 `if running is None` 分支才能正确处理两种来源。
             running: dict[str, Any] | None
             try:
                 if resuming_approval and resume_command is not None:
@@ -1237,6 +1236,9 @@ async def _supervise_execution(run_task: asyncio.Task[Any], guard: _FenceGuard) 
             await watcher
 
 
+_THREAD_LOCK_LOSS_THRESHOLD = 2
+
+
 async def _heartbeat_loop(
     svc: RunService,
     run_id: str,
@@ -1274,6 +1276,7 @@ async def _heartbeat_loop(
     ``renewed is False``（lease 已被接管），那才 return。
     """
     consecutive_errors = 0
+    thread_lock_failures = 0
     try:
         while True:
             await asyncio.sleep(max(1.0, interval))
@@ -1289,13 +1292,41 @@ async def _heartbeat_loop(
                         thread_id,
                         type(e).__name__,
                     )
-                metrics.record_thread_lock_renewed(bool(ok))
-                if not ok:
+                except Exception as e:  # noqa: BLE001 - 后端异常按续租失败计入
+                    ok = False
                     logger.warning(
-                        "thread lock 续租失败（可能已被接管/过期）run_id=%s thread=%s",
+                        "thread lock 续租异常 run_id=%s thread=%s: %s",
                         run_id,
                         thread_id,
+                        type(e).__name__,
                     )
+                metrics.record_thread_lock_renewed(bool(ok))
+                if ok:
+                    if thread_lock_failures:
+                        logger.info(
+                            "thread lock 续租已恢复 run_id=%s after=%s",
+                            run_id,
+                            thread_lock_failures,
+                        )
+                    thread_lock_failures = 0
+                else:
+                    thread_lock_failures += 1
+                    logger.warning(
+                        "thread lock 续租失败（可能已被接管/过期）run_id=%s thread=%s consecutive=%s",
+                        run_id,
+                        thread_id,
+                        thread_lock_failures,
+                    )
+                    if thread_lock_failures >= _THREAD_LOCK_LOSS_THRESHOLD:
+                        reason = "thread lock 续租连续失败：可能已被接管或后端不可用"
+                        if guard is not None:
+                            guard.signal_ownership_lost(reason)
+                        logger.error(
+                            "thread lock 已确认丢失，停止续租并终止执行 run_id=%s thread=%s",
+                            run_id,
+                            thread_id,
+                        )
+                        return
 
             try:
                 renewed = svc.heartbeat(run_id, worker_id=worker_id, lease_seconds=lease_seconds)

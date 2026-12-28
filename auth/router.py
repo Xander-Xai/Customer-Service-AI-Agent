@@ -7,6 +7,7 @@
 - v5.0: 密码复杂度校验（至少两类字符）
 """
 
+import asyncio
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -103,7 +104,7 @@ def require_admin(request: Request) -> User:
 @router.post("/register")
 async def api_register(data: RegisterRequest, request: Request, db=Depends(get_db)):
     """用户注册"""
-    result = register_user(data.username, data.password, data.display_name)
+    result = await asyncio.to_thread(register_user, data.username, data.password, data.display_name)
 
     # 审计日志
     ip = request.client.host if request.client else "unknown"
@@ -144,7 +145,7 @@ async def api_login(data: LoginRequest, request: Request, db=Depends(get_db)):
 @router.post("/refresh")
 async def api_refresh(data: RefreshRequest):
     """P2-3: 用 refresh_token 换取新的 access_token"""
-    result = refresh_access_token(data.refresh_token)
+    result = await asyncio.to_thread(refresh_access_token, data.refresh_token)
     if not result:
         raise HTTPException(status_code=401, detail="refresh_token 无效或已过期")
     return result
@@ -153,7 +154,7 @@ async def api_refresh(data: RefreshRequest):
 @router.post("/logout")
 async def api_logout(request: Request):
     """用户登出（v4.0: 吊销当前 JWT token）"""
-    require_auth(request)  # side-effect: raises 401 if not authenticated
+    await asyncio.to_thread(require_auth, request)  # raises 401 if not authenticated
     token = _get_token_from_request(request)
     if token:
         await revoke_token(token)
@@ -163,7 +164,7 @@ async def api_logout(request: Request):
 @router.get("/me")
 async def api_me(request: Request):
     """获取当前用户信息"""
-    user = require_auth(request)
+    user = await asyncio.to_thread(require_auth, request)
     return {
         "user_id": user.id,
         "username": user.username,
@@ -177,7 +178,7 @@ async def api_me(request: Request):
 @router.get("/users")
 async def api_list_users(request: Request, db=Depends(get_db)):
     """用户列表（admin only）"""
-    _ = require_admin(request)
+    _ = await asyncio.to_thread(require_admin, request)
     users = db.query(User).order_by(User.created_at.desc()).all()
     return {
         "users": [
@@ -198,7 +199,7 @@ async def api_list_users(request: Request, db=Depends(get_db)):
 @router.get("/audit")
 async def api_audit_log(request: Request, limit: int = 50, db=Depends(get_db)):
     """审计日志（admin only）"""
-    _ = require_admin(request)
+    _ = await asyncio.to_thread(require_admin, request)
     logs = db.query(AuditLog).order_by(AuditLog.timestamp.desc()).limit(min(limit, 200)).all()
     return {
         "logs": [
