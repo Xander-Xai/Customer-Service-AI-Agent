@@ -953,7 +953,7 @@ class ResponseCache:
         if not tokens:
             return
 
-        if len(self._l3_cache) >= self._l3_max_size:
+        while len(self._l3_cache) >= self._l3_max_size and self._l3_order:
             self._l3_evict()
 
         self._l3_counter += 1
@@ -1000,9 +1000,8 @@ class ResponseCache:
         if not self._l3_order:
             return
         n = max(1, len(self._l3_order) // 20)
-        for _ in range(n):
-            if not self._l3_order:
-                break
+        removed = 0
+        while self._l3_order and (removed < n or len(self._l3_cache) >= self._l3_max_size):
             old_key = self._l3_order.popleft()
             if old_key in self._l3_cache:
                 tokens = self._l3_cache[old_key][0]
@@ -1011,6 +1010,7 @@ class ResponseCache:
                     if not self._l3_inverted_index[t]:
                         del self._l3_inverted_index[t]
                 del self._l3_cache[old_key]
+                removed += 1
 
     def _l3_evict_key(self, key: str):
         """
@@ -1027,6 +1027,8 @@ class ResponseCache:
             if not self._l3_inverted_index[t]:
                 del self._l3_inverted_index[t]
         del self._l3_cache[key]
+        with contextlib.suppress(ValueError):
+            self._l3_order.remove(key)
 
     def _l3_evict_query(self, query: str, scope_keys: set | None = None):
         """
@@ -1121,7 +1123,7 @@ class ResponseCache:
             with contextlib.suppress(Exception):
                 self._jaccard_set(normalized, response, now, policy)
 
-        self._update_metrics(force=True)
+        self._schedule_metrics_flush()
 
     def _schedule_metrics_flush(self, force: bool = False):
         """

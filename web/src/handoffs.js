@@ -123,7 +123,7 @@ function renderSelection(ticket) {
   renderMessages([]);
 }
 
-async function selectTicket(id) {
+async function selectTicket(id, { silent = false } = {}) {
   if (!id) return;
   try {
     const ticket = await handoffRequest('GET', `/api/handoffs/${encodeURIComponent(id)}`);
@@ -154,8 +154,10 @@ async function selectTicket(id) {
       }
     }
   } catch (error) {
-    renderSelection(null);
-    tell(error.message, true);
+    if (error.status === 404 && state.selected?.ticket_id === id) {
+      renderSelection(null);
+    }
+    if (!silent) tell(error.message, true);
   }
 }
 
@@ -203,13 +205,13 @@ async function loadTickets(silent = false) {
       if (!state.tickets.some((ticket) => ticket.ticket_id === state.selected.ticket_id)) {
         renderSelection(null);
       } else {
-        await selectTicket(state.selected.ticket_id);
+        await selectTicket(state.selected.ticket_id, { silent });
       }
     } else if (state.tickets.length === 1) {
-      await selectTicket(state.tickets[0].ticket_id);
+      await selectTicket(state.tickets[0].ticket_id, { silent });
     }
   } catch (error) {
-    tell(error.message, true);
+    if (!silent) tell(error.message, true);
   } finally {
     state.busy = false;
   }

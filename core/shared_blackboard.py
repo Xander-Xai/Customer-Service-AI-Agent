@@ -28,12 +28,27 @@ def get_blackboard_session_id() -> Optional[str]:
 class SharedBlackboard:
     """共享黑板：存放查询分类结果、中间推理、跨 Agent 协作上下文，按 session 进行隔离"""
 
-    def __init__(self):
+    def __init__(self, max_sessions: int = 1024):
         # 结构：{session_id: {key: value}}
         self._session_data: dict[str, dict[str, Any]] = {}
         # 结构：{session_id: {key: timestamp}}
         self._session_timestamps: dict[str, dict[str, float]] = {}
+        self.max_sessions = max(1, int(max_sessions))
         self._lock = asyncio.Lock()  # P1-2: 直接初始化，消除懒初始化竞态
+
+    def _prune_locked(self, now: float):
+        stale_sessions = []
+        for sid, data in self._session_data.items():
+            timestamps = self._session_timestamps.get(sid, {})
+            expired = [key for key in data if timestamps.get(key, 0) <= now]
+            for key in expired:
+                data.pop(key, None)
+                timestamps.pop(key, None)
+            if not data:
+                stale_sessions.append(sid)
+        for sid in stale_sessions:
+            self._session_data.pop(sid, None)
+            self._session_timestamps.pop(sid, None)
 
     def _ensure_lock(self):
         """P1-2: Lock 已在 __init__ 中初始化，直接返回"""
@@ -49,12 +64,18 @@ class SharedBlackboard:
         self, key: str, value: Any, ttl: float | None = None, session_id: str | None = None
     ):
         async with self._ensure_lock():
+            now = time.time()
+            self._prune_locked(now)
             sid = self._get_session_id(session_id)
             if sid not in self._session_data:
+                while len(self._session_data) >= self.max_sessions:
+                    oldest = next(iter(self._session_data))
+                    self._session_data.pop(oldest, None)
+                    self._session_timestamps.pop(oldest, None)
                 self._session_data[sid] = {}
                 self._session_timestamps[sid] = {}
             self._session_data[sid][key] = value
-            self._session_timestamps[sid][key] = time.time() + (ttl if ttl else float("inf"))
+            self._session_timestamps[sid][key] = now + (ttl if ttl else float("inf"))
             logger.debug(f"写入: session_id={sid}, key={key}")
 
     async def read(self, key: str, default: Any = None, session_id: str | None = None) -> Any:
@@ -66,6 +87,9 @@ class SharedBlackboard:
             if ts < time.time():
                 data.pop(key, None)
                 timestamps.pop(key, None)
+                if not data:
+                    self._session_data.pop(sid, None)
+                    self._session_timestamps.pop(sid, None)
                 return default
             return data.get(key, default)
 
