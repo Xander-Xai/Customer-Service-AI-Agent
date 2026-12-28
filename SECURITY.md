@@ -11,7 +11,9 @@ should concern the code and its documented boundaries in this repository.
 
 Please **do not** open a public issue for a suspected vulnerability. Use GitHub's
 private vulnerability reporting for this repository
-(`Security` → `Report a vulnerability`). Include:
+([`Security` → `Report a vulnerability`](https://github.com/Xander-Xai/Customer-Service-AI-Agent/security/advisories/new)).
+This is the single canonical disclosure channel; there is no dedicated security
+email address or third-party portal. Include:
 
 - affected commit/tag and file(s),
 - reproduction steps and expected vs. actual behavior,
@@ -20,6 +22,11 @@ private vulnerability reporting for this repository
 
 Do not include real customer data, production credentials, private keys or
 internal business documents in a report.
+
+Response is **best-effort** (single-maintainer engineering reference project
+without a paid on-call rotation or contractual SLA). Public Issues are welcome
+for ordinary bug reports, documentation fixes and feature discussion that do not
+contain vulnerability details.
 
 ## Supported versions
 

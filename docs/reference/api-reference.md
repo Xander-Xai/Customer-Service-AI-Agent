@@ -86,7 +86,7 @@ ws.onmessage = (event) => {
 | `agent_switch` | Agent 切换 | `{ type, to }` |
 | `chunk` | 流式文本片段 | `{ type, content }` |
 | `content_complete` | 内容段完成 | `{ type, content }` |
-| `done` | 全部完成（含最终元数据） | `{ type, content, agent, mode, elapsed, cached, agents_used, resolution_status, session_id, session_token }` |
+| `done` | 全部完成（含最终元数据） | `{ type, content, agent, mode, elapsed, cached, agents_used, resolution_status, handoff_ticket_id, handoff_status, session_id, session_token }` |
 
 **WebSocket 安全特性：**
 - 每 IP 连接限制：`WS_MAX_CONNECTIONS_PER_IP=5`，超限返回 4029。

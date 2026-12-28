@@ -284,7 +284,7 @@ collaboration_mode/cached/agents_used/resolution_status/trace_id/多模态/HITL 
 > LangGraph 仅持久传递 schema 声明的 channel；`total=False` 仅意味着字段可缺省，不意味着任意键自动传递。`_needs_upgrade` / `_retried` 已声明。路由阶段原先写入的 `_rag_prefetch` 未声明，且不应为每个请求无条件检索，故已取消该预取；领域 Agent 的统一检索入口仍可按需工作。其他临时键必须逐一核查其生产者、消费者和生命周期，不能直接声称跨节点传播。
 
 ### 5.2 编译
-`core/graph_builder.py:453-457`：
+`core/graph_builder.py:723-726`：
 
 ```python
 compile_kwargs = {}
@@ -299,11 +299,11 @@ app = workflow.compile(**compile_kwargs)
   （见 [design/runtime-state-ownership.md](design/runtime-state-ownership.md)）。
 - `interrupt_before` / `interrupt_after` → 静态断点无法表达"**只有 HIGH 风险工具**
   才需要人工"这种数据相关条件。本项目用节点内 `interrupt()`，
-  见 `core/hitl/gate.py:205`。
+  见 `core/hitl/gate.py:277`。
 - `cache` / `name` → 未使用。
 
 ### 5.3 条件边的路由映射必须穷举
-`classify_query` 的条件边（`core/graph_builder.py:430-440`）的路由表**只列了
+`classify_query` 的条件边（`core/graph_builder.py:690-700`）的路由表**只列了
 5 个协作模式，没有 fallback 分支**。这是有意的：如果 `select_mode_name` 返回
 表外字符串，LangGraph 会在运行时**报错**而不是静默走一条不存在的路。
 **枚举穷举 = 失败可见**，优于"兜底到某个默认节点"。
@@ -329,7 +329,7 @@ app = workflow.compile(**compile_kwargs)
 注意不能只用 `run_id:tool_call_id`：`tool_call_id` 由 LLM 生成，节点重放时会变，
 同一笔逻辑写操作换键后会被执行两次。身份按**内容**而非**位置**派生，因此重放时调用
 序列重排也不会让同一笔写换键（Issue #12 Part A）。
-DLQ 重放**复用原 run_id**（`runtime/run_service.py:512-553`）——
+DLQ 重放**复用原 run_id**（`runtime/run_service.py:800`）——
 两个设计旨在抑制重试导致的重复副作用；外部成功但本地未确认的窗口仍需对账。
 
 ---
@@ -346,7 +346,7 @@ DLQ 重放**复用原 run_id**（`runtime/run_service.py:512-553`）——
 | **Response Cache** | L1/L2/L3 三层 | Redis + Qdrant | 与 checkpoint 无关的生命周期，可独立过期 |
 | **Tool Result Store** | 卸载的大结果 | Redis，带 `scope` | 与 scope 强绑定，防止跨用户恢复他人结果 |
 
-**Checkpoint 生产 fail-closed 是硬要求**：`core/container.py:341-351` 在
+**Checkpoint 生产 fail-closed 是硬要求**：`core/container.py:347-356` 在
 postgres 初始化失败时**直接抛错拒绝回退 MemorySaver**。理由——内存 checkpoint
 在多副本下会给出"看起来正常但状态已经丢了"的行为，
 这比启动失败**危险得多**。开发/测试环境才允许降级，且降级会**显式标记**

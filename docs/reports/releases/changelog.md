@@ -2,6 +2,22 @@
 
 > 本文档记录 Customer Service AI Agent 多智能体客服系统的所有版本变更。
 
+## Unreleased
+
+Post-`v1.4.0` (`005ad7c`) engineering hardening, architecture/DSA documentation, and L3 delivery closeout on `main` (runtime version remains `6.3`; `PRODUCTION NOT_VERIFIED`):
+
+- **PR #116** (`d2fa189`) — salvage G02 eval-infra safety gates and regression tests.
+- **PR #117** (`5cc3367`) — drain handler tasks in `test_a2a_sdk_interop` fixture teardown.
+- **PR #118** (`f6924eb`) — redundancy audit (`0` safe deletions); clarify historical archive buckets in `artifacts/README.md` and `docs/README.md`.
+- **PR #119** (`7948ee5`) — `rag/bm25_retriever.py` true posting list + `heapq.nlargest` Top-K (filter before truncation) + incremental DF/tombstone compaction; `core/tool_result_cache.py` bounded `OrderedDict` LRU (`max_entries=1024`) with expired-before-LRU eviction.
+- **PR #120** (`851aaab`) — `docs/decisions/010-layered-architecture-and-dsa-bounds.md` (ADR-010), 4-layer logical map / directory map / DSA bounds in `docs/architecture.md` (2026-11-25 freeze preserved), and `README.md` refresh.
+- **PR #121** (`306201a`, L3-01) — fix Redis string `user_id` quota crash + atomic Lua check/consume, agent `ContextVar` in `core/token_tracker.py`, streaming/raw usage metering, no-post-yield stream retry, and `asyncio.to_thread` quota check.
+- **PR #122** (`b0f62a6`, L3-02) — harden `.dockerignore` (exclude `secrets/`, TLS keys, `.scratch/`, compose env files), add top-level `permissions: contents: read` and gate `build-and-push`/`deploy` to `workflow_dispatch` or `refs/tags/v*.*.*`, switch Redis to `noeviction`, add prod container startup `REDIS_PASSWORD` guard, and reject empty/`changeme*` Redis password when `DEV_MODE=false`.
+- **PR #123** (`1af5f47`, L3-03) — prefer immutable `id`/`user_id` over `username` in HITL approval self-approval guard, preserve `"expired"` verdict, reject `mark_resumed_running` race, stop execution on thread-lock loss, offload sync auth to `asyncio.to_thread`, return HTTP `503` on unhealthy `/api/health`, and fix `UPGRADE_TIMEOUT_EMERGENCY` typo in `alerts/notifier.py`.
+- **PR #124** (`ef3baaa`, L3-04) — fix L3 response cache FIFO cleanup & drop per-write `scan_iter`, eliminate `O(N²)` re-serialization in `core/tool_result_optimizer.py`, bound `SharedBlackboard` sessions (`max_sessions=1024`), harden SSE single-shot `onError` / multimodal fallback, and preserve handoff selection/draft on silent polling errors.
+- **PR #125** (`8b6d73e`, L3-05) — wire `TEST_FRESH_DB_ADMIN_URL` & `TEST_POSTGRES_CHECKPOINT_URL` in CI `runtime-e2e`, remove `pytest.xfail` from SLA violation alert E2E, and make Alembic `003`/`006` compatible with SQLite fresh upgrades.
+- **L3-06** — unify `SECURITY.md` / `.github/SECURITY.md`, sync `README.md`, `v1.4.0.md`, `changelog.md`, `project-structure.md` exact counts, and stale code/doc anchors in `docs/architecture.md`, `docs/limitations.md`, and `docs/reference/api-reference.md`.
+
 ## v1.4.0 — 2026-12-27
 
 Evaluation provenance, evidence-boundary hardening, and publication-governance
@@ -25,7 +41,7 @@ delivery head `1868294`; formal eval SHA `106dfa8`. See
 superseded by the 2026-12-05 provenance audit; formal human-confirmed metrics
 are `NOT_MEASURED` on the governance branch.
 
-## Unreleased
+## Historical unreleased entries (prior to v1.3.0)
 
 - 2026-12-02 `v1.2.1` Runtime recovery patch（见 [release notes](v1.2.1.md)）：Gate11 seed checkpoint 修复、冻结 50 重跑证据入库、RAG reviewed-gold 诊断与文档统一。
 - 2026-12-02 治理刷新：定位并最小修复 Gate11 `CheckpointEpisodeMismatch`

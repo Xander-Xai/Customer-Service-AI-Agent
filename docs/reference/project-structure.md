@@ -12,7 +12,7 @@ customer-service-ai-agent/
 ├── core/              # 核心基础设施（配置/DI容器/图构建/消息总线/监控/会话/漂移检测/Prompt管理/A/B测试/Token追踪/Token配额/黑板）
 │   └── session/       # 会话管理器 + 漂移检测器 + Token 计数器
 ├── api/               # FastAPI 服务层（工厂/中间件/路由/SSE/WebSocket/依赖注入）
-│   └── routes/        # 路由模块（chat/sessions/monitoring/ws/chat_multimodal/prompts/runs）
+│   └── routes/        # 10 个路由模块（approvals/chat/chat_multimodal/feedback/handoffs/monitoring/prompts/runs/sessions/ws）
 ├── auth/              # JWT 认证（Argon2id + Redis 黑名单 + Refresh Token + RBAC）
 ├── router/            # 双层查询路由（LLM + 规则并行 + 熔断器降级）
 ├── collaboration/     # 5 种协作模式 + 模式选择器 + 升级重试
@@ -26,10 +26,10 @@ customer-service-ai-agent/
 ├── media/             # 多模态处理（图片/音频/视频/文档/TTS 5 个处理器）
 ├── alerts/            # 告警通知（Webhook 钉钉/企微/飞书 + SMTP）
 ├── knowledge/         # 知识库管理路由
-├── web/               # 前端（原生 JS + Vite 8 构建 + 34 模块 + 14 CSS + 5 页面）
-│   ├── src/           # 34 JS 模块（聊天/API/Auth/工具/管理后台/测试）
-│   ├── styles/        # 14 CSS 文件（变量/布局/组件/5 种主题/无障碍/管理/响应式/动画/登录）
-│   └── *.html         # 5 页面（聊天/登录/管理/Widget/主题预览）
+├── web/               # 前端（原生 JS + Vite 8 构建 + 44 JS 文件 + 15 CSS + 6 HTML 页面）
+│   ├── src/           # 44 JS 文件（34 应用模块 + 9 __tests__/ 单元测试 + 1 __e2e__/ 端到端用例）
+│   ├── styles/        # 15 CSS 文件（变量/布局/组件/5 种主题/无障碍/管理/工单/响应式/动画/登录）
+│   └── *.html         # 6 页面（index/login/admin/handoffs/widget/theme-comparison）
 ├── deploy/            # 部署资产根目录（Compose 变体 + 反代 + 日志/链路配置）
 │   ├── compose/       # Docker Compose 变体（base / prod / override / canary / scale / monitoring / otel）
 │   ├── nginx/         # Nginx 反向代理（Dockerfile + nginx.conf：TLS + WebSocket + canary 流量分割）
@@ -38,7 +38,7 @@ customer-service-ai-agent/
 ├── monitoring/        # Prometheus + Grafana + Alertmanager 配置
 ├── tests/             # 测试套件（pytest unit/integration/e2e/stress + eval 资产；数量以 pytest --collect-only -q 为准）
 ├── docs/              # 文档（active/archive/decisions + ADR）
-├── alembic/           # 数据库迁移脚本（7 个版本）
+├── alembic/           # 数据库迁移脚本（8 个版本）
 └── scripts/           # 运维脚本（部署/备份/RAG 评估/密钥生成）
 ```
 
