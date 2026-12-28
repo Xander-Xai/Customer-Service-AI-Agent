@@ -23,6 +23,27 @@ depends_on: Union[str, Sequence[str], None] = None
 
 def upgrade() -> None:
     """将 Float 时间戳转换为 DateTime（timezone=True）"""
+    bind = op.get_bind()
+    if bind.dialect.name == "sqlite":
+        columns_by_table = [
+            ("users", [("created_at", False, False), ("last_login_at", True, True)]),
+            ("chat_histories", [("created_at", False, False), ("updated_at", False, False)]),
+            ("audit_logs", [("timestamp", False, False)]),
+            ("feedbacks", [("created_at", False, False)]),
+            ("prompt_versions", [("created_at", False, False)]),
+        ]
+        for table, cols in columns_by_table:
+            with op.batch_alter_table(table) as batch_op:
+                for column, nullable, drop_default in cols:
+                    batch_op.alter_column(
+                        column,
+                        existing_type=sa.Float(),
+                        type_=sa.DateTime(timezone=True),
+                        existing_nullable=nullable,
+                        nullable=nullable,
+                        server_default=None if drop_default else None,
+                    )
+        return
 
     # ── users 表 ──
     # last_login_at 在 001 中带 Float server_default='0.0'；Postgres 无法把该

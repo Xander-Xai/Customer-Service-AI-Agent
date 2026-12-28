@@ -396,6 +396,8 @@ jobs:
           --health-retries 10
     env:
       TEST_DISTRIBUTED_DB_URL: postgresql://postgres:postgres@localhost:5432/csai_runtime_test
+      TEST_FRESH_DB_ADMIN_URL: postgresql://postgres:postgres@localhost:5432/postgres
+      TEST_POSTGRES_CHECKPOINT_URL: postgresql://postgres:postgres@localhost:5432/csai_runtime_test
       TEST_REDIS_URL: redis://localhost:6379
     steps:
       - uses: actions/checkout@v6
@@ -424,6 +426,13 @@ jobs:
         # queue-worker 解耦 / worker kill 后从 checkpoint 续跑 / retry / DLQ +
         # 重放 / 副作用工具在本 Agent 侧去重（at-least-once + 幂等，非端到端 exactly-once） / run 事件流
         run: python -m pytest tests/integration/runtime -q -p no:cacheprovider
+
+      - name: Fresh-DB migration & Postgres checkpointer acceptance
+        run: >-
+          python -m pytest
+          tests/integration/test_fresh_db_migration.py
+          tests/integration/test_checkpoint_postgres.py
+          -q -p no:cacheprovider
 
       - name: Runtime chaos acceptance (worker kill -9)
         # 混沌脚本输出结构化证据：崩溃前存在 checkpoint、接管 worker 不同、
