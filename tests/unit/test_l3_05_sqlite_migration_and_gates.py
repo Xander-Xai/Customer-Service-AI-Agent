@@ -28,8 +28,11 @@ def test_sla_violation_alert_e2e_does_not_xfail() -> None:
 def test_sqlite_alembic_upgrade_from_base_to_head(tmp_path: Path, monkeypatch) -> None:
     db_file = tmp_path / "l3_05_migrate.db"
     db_url = f"sqlite:///{db_file}"
+    monkeypatch.setenv("ALEMBIC_DATABASE_URL", db_url)
     monkeypatch.setenv("DATABASE_URL", db_url)
+    monkeypatch.chdir(REPO_ROOT)
     cfg = Config(str(REPO_ROOT / "alembic.ini"))
+    cfg.set_main_option("script_location", str(REPO_ROOT / "alembic"))
     cfg.set_main_option("sqlalchemy.url", db_url)
     command.upgrade(cfg, "head")
 
