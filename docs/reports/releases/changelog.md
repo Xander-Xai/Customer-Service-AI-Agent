@@ -2,9 +2,9 @@
 
 > 本文档记录 Customer Service AI Agent 多智能体客服系统的所有版本变更。
 
-## Unreleased
+## v1.4.1 — 2026-12-28
 
-Post-`v1.4.0` (`005ad7c`) engineering hardening, architecture/DSA documentation, and L3 delivery closeout on `main` (runtime version remains `6.3`; `PRODUCTION NOT_VERIFIED`):
+L3 engineering hardening, DSA bounds, and release-governance release, **not production GA**. Covers PRs `#116`–`#126` (`005ad7c..f1fde7d`; base `v1.4.0` @ `005ad7c`). See [v1.4.1 notes](v1.4.1.md). Runtime version remains `6.3`; `PRODUCTION NOT_VERIFIED`, Issue `#107`, Issue `#100`, and RAG 649 `NOT_VERIFIED` remain unchanged.
 
 - **PR #116** (`d2fa189`) — salvage G02 eval-infra safety gates and regression tests.
 - **PR #117** (`5cc3367`) — drain handler tasks in `test_a2a_sdk_interop` fixture teardown.
@@ -16,7 +16,7 @@ Post-`v1.4.0` (`005ad7c`) engineering hardening, architecture/DSA documentation,
 - **PR #123** (`1af5f47`, L3-03) — prefer immutable `id`/`user_id` over `username` in HITL approval self-approval guard, preserve `"expired"` verdict, reject `mark_resumed_running` race, stop execution on thread-lock loss, offload sync auth to `asyncio.to_thread`, return HTTP `503` on unhealthy `/api/health`, and fix `UPGRADE_TIMEOUT_EMERGENCY` typo in `alerts/notifier.py`.
 - **PR #124** (`ef3baaa`, L3-04) — fix L3 response cache FIFO cleanup & drop per-write `scan_iter`, eliminate `O(N²)` re-serialization in `core/tool_result_optimizer.py`, bound `SharedBlackboard` sessions (`max_sessions=1024`), harden SSE single-shot `onError` / multimodal fallback, and preserve handoff selection/draft on silent polling errors.
 - **PR #125** (`8b6d73e`, L3-05) — wire `TEST_FRESH_DB_ADMIN_URL` & `TEST_POSTGRES_CHECKPOINT_URL` in CI `runtime-e2e`, remove `pytest.xfail` from SLA violation alert E2E, and make Alembic `003`/`006` compatible with SQLite fresh upgrades.
-- **L3-06** — unify `SECURITY.md` / `.github/SECURITY.md`, sync `README.md`, `v1.4.0.md`, `changelog.md`, `project-structure.md` exact counts, and stale code/doc anchors in `docs/architecture.md`, `docs/limitations.md`, and `docs/reference/api-reference.md`.
+- **PR #126** (`f1fde7d`, L3-06) — unify `SECURITY.md` / `.github/SECURITY.md`, sync `README.md`, `v1.4.0.md`, `changelog.md`, `project-structure.md` exact counts, and stale code/doc anchors in `docs/architecture.md`, `docs/limitations.md`, and `docs/reference/api-reference.md`.
 
 ## v1.4.0 — 2026-12-27
 
