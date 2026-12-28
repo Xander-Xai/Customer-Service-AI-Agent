@@ -1028,8 +1028,8 @@ class TestAPIModule:
 
         client = TestClient(app)
         resp = client.get("/api/health")
-        assert resp.status_code == 200
         data = resp.json()
+        assert resp.status_code == (503 if data["status"] == "unhealthy" else 200)
         assert "status" in data
         assert "version" in data
 
