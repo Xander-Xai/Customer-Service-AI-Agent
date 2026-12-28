@@ -463,3 +463,37 @@ def test_cli_uncalibrated_fail_flag_returns_one_with_jsonl_human_and_csv_judge(
     assert rc == 1
     assert report["status"] == "DIAGNOSTIC_ONLY"
     assert report["can_promote_from_diagnostic"] is False
+
+
+def test_calibrate_judge_excludes_duplicate_judge_rows_and_blocks_calibration():
+    dataset, human, judge = _paired_inputs([("approve", "approve"), ("reject", "reject")] * 2)
+    judge.append({"case_id": "case-2", "verdict": "approve"})
+
+    result = calibrate_judge(dataset, human, judge, min_agreement=0.5, min_kappa=0.5)
+
+    assert result["duplicate_judge_count"] == 1
+    assert result["paired_count"] == 3
+    assert result["status"] == "DIAGNOSTIC_ONLY"
+    assert result["can_promote_from_diagnostic"] is False
+
+
+def test_calibrate_judge_normalizes_label_whitespace_and_case():
+    dataset, human, judge = _paired_inputs([(" Approve ", "approve"), ("REJECT", " reject ")] * 2)
+
+    result = calibrate_judge(dataset, human, judge, min_agreement=0.8, min_kappa=0.8)
+
+    assert result["paired_count"] == 4
+    assert result["agreement_rate"] == 1.0
+    assert result["cohens_kappa"] == 1.0
+    assert result["status"] == "CALIBRATED"
+
+
+def test_calibrate_judge_rejects_nan_and_bool_thresholds():
+    dataset, human, judge = _paired_inputs([("approve", "approve"), ("reject", "reject")])
+
+    with pytest.raises(ValueError):
+        calibrate_judge(dataset, human, judge, min_agreement=float("nan"))
+    with pytest.raises(ValueError):
+        calibrate_judge(dataset, human, judge, min_kappa=float("inf"))
+    with pytest.raises(ValueError):
+        calibrate_judge(dataset, human, judge, min_agreement=True)

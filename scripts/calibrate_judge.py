@@ -31,6 +31,17 @@ def _is_blank(value: Any) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
 
+def _normalize_label(value: Any) -> str:
+    return str(value).strip().lower()
+
+
+def _validate_threshold(name: str, value: float | None, low: float, high: float) -> None:
+    if value is None:
+        return
+    if isinstance(value, bool) or not (low <= value <= high):
+        raise ValueError(f"{name} must be between {low} and {high}")
+
+
 def compute_cohens_kappa(pairs: Iterable[tuple[str, str]]) -> dict[str, Any]:
     """Compute raw agreement and Cohen's kappa over paired labels."""
     pair_list = list(pairs)
@@ -89,10 +100,8 @@ def calibrate_judge(
     judge_label_field: str = "verdict",
 ) -> dict[str, Any]:
     """Measure judge agreement against verified human review rows."""
-    if min_agreement is not None and not (0.0 <= min_agreement <= 1.0):
-        raise ValueError("min_agreement must be between 0.0 and 1.0")
-    if min_kappa is not None and not (-1.0 <= min_kappa <= 1.0):
-        raise ValueError("min_kappa must be between -1.0 and 1.0")
+    _validate_threshold("min_agreement", min_agreement, 0.0, 1.0)
+    _validate_threshold("min_kappa", min_kappa, -1.0, 1.0)
 
     dataset_list = [dict(row) for row in dataset_rows]
     human_list = [dict(row) for row in human_review_rows]
@@ -117,24 +126,32 @@ def calibrate_judge(
         label = row.get(human_label_field)
         if _is_blank(label):
             continue
-        human_labels[key] = str(label)
+        human_labels[key] = _normalize_label(label)
 
-    judge_labels: dict[str, str] = {}
+    judge_rows_by_case: dict[str, list[Mapping[str, Any]]] = {}
     for row in judge_list:
         case_id = row.get("case_id")
         if _is_blank(case_id):
             continue
-        key = str(case_id)
-        if key in judge_labels:
+        judge_rows_by_case.setdefault(str(case_id), []).append(row)
+
+    judge_labels: dict[str, str] = {}
+    duplicate_judge_case_ids: set[str] = set()
+    for key, rows in judge_rows_by_case.items():
+        if len(rows) > 1:
+            duplicate_judge_case_ids.add(key)
             continue
-        label = row.get(judge_label_field)
+        label = rows[0].get(judge_label_field)
         if _is_blank(label):
             continue
-        judge_labels[key] = str(label)
+        judge_labels[key] = _normalize_label(label)
 
     pairs: list[tuple[str, str]] = []
     missing_judge_count = 0
+    duplicate_judge_count = len(duplicate_judge_case_ids)
     for case_id, human_label in human_labels.items():
+        if case_id in duplicate_judge_case_ids:
+            continue
         judge_label = judge_labels.get(case_id)
         if judge_label is None:
             missing_judge_count += 1
@@ -151,7 +168,12 @@ def calibrate_judge(
         status = "NOT_MEASURED"
     elif min_agreement is None or min_kappa is None or cohens_kappa is None:
         status = "DIAGNOSTIC_ONLY"
-    elif agreement_rate >= min_agreement and cohens_kappa >= min_kappa and excluded_human_rows == 0:
+    elif (
+        agreement_rate >= min_agreement
+        and cohens_kappa >= min_kappa
+        and excluded_human_rows == 0
+        and duplicate_judge_count == 0
+    ):
         status = "CALIBRATED"
     else:
         status = "DIAGNOSTIC_ONLY"
@@ -163,6 +185,7 @@ def calibrate_judge(
         **metrics,
         "excluded_human_rows": excluded_human_rows,
         "missing_judge_count": missing_judge_count,
+        "duplicate_judge_count": duplicate_judge_count,
         "min_agreement": min_agreement,
         "min_kappa": min_kappa,
         "human_review_status": human_review_report["metric_status"],
@@ -227,15 +250,18 @@ def main(argv: list[str] | None = None) -> int:
     dataset_rows = load_dataset_rows(args.dataset)
     human_rows = load_review_rows(args.human_review)
     judge_rows = load_review_rows(args.judge_scores)
-    report = calibrate_judge(
-        dataset_rows,
-        human_rows,
-        judge_rows,
-        min_agreement=args.min_agreement,
-        min_kappa=args.min_kappa,
-        human_label_field=args.human_label_field,
-        judge_label_field=args.judge_label_field,
-    )
+    try:
+        report = calibrate_judge(
+            dataset_rows,
+            human_rows,
+            judge_rows,
+            min_agreement=args.min_agreement,
+            min_kappa=args.min_kappa,
+            human_label_field=args.human_label_field,
+            judge_label_field=args.judge_label_field,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     encoded = json.dumps(report, indent=2, ensure_ascii=False)
 
     if args.out:
