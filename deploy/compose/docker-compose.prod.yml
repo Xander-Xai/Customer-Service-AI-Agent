@@ -122,6 +122,23 @@ services:
         limits:
           cpus: '1'
           memory: 512M
+  # ===== L3-02: 生产 Redis 密码 fail-fast（容器启动时校验非空）=====
+  redis:
+    environment:
+      - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        exec redis-server --appendonly yes --maxmemory 256mb
+        --maxmemory-policy noeviction
+        --requirepass "$${REDIS_PASSWORD:?REDIS_PASSWORD is required}"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          redis-cli -a "$${REDIS_PASSWORD:?REDIS_PASSWORD is required}" ping
+
   promtail:
     image: grafana/promtail:2.9.0
     container_name: customer-service-promtail

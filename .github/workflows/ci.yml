@@ -7,8 +7,13 @@ concurrency:
 on:
   push:
     branches: [main, develop]
+    tags: ["v*.*.*"]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   # Human support UI: real Vite build + targeted browser-layer contracts.
@@ -704,7 +709,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [lint, test, coverage, dev-compat, runtime-e2e, metrics-alerting, agent-eval, handoff-frontend, security]
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
     permissions:
       contents: read
       packages: write
@@ -728,7 +733,8 @@ jobs:
           images: ghcr.io/${{ github.repository }}
           tags: |
             type=sha,prefix=
-            type=raw,value=latest
+            type=ref,event=tag
+            type=raw,value=latest,enable=${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
 
       - name: Build and push
         uses: docker/build-push-action@v5
@@ -748,7 +754,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: build-and-push
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && (vars.DEPLOY_HOST || '') != ''  # yamllint disable-line rule:truthy
+    if: (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))) && (vars.DEPLOY_HOST || '') != ''  # yamllint disable-line rule:truthy
     environment:
       name: production
       url: https://${{ vars.DEPLOY_HOST || 'localhost' }}  # yamllint disable-line rule:line-length

@@ -9,6 +9,7 @@ import math
 import os
 import sys
 from dataclasses import dataclass
+from urllib.parse import unquote, urlsplit
 
 from dotenv import load_dotenv
 from sqlalchemy.engine import make_url
@@ -1734,6 +1735,26 @@ def validate_session_encryption_previous_keys(
     return errors
 
 
+def validate_redis_url_password(*, dev_mode: bool, redis_url: str) -> list[str]:
+    """生产环境 Redis URL 拒绝空密码或 changeme 占位密码。"""
+    if dev_mode or not redis_url:
+        return []
+    try:
+        parsed = urlsplit(redis_url.strip().strip("\"'"))
+    except ValueError:
+        return []
+    if parsed.scheme.lower() not in {"redis", "rediss"}:
+        return []
+    password = unquote(parsed.password or "").strip()
+    normalized = password.lower()
+    if not password or normalized.startswith(("changeme", "change-me", "change_me")):
+        return [
+            "Redis production password is empty or uses the insecure changeme placeholder; "
+            "set REDIS_PASSWORD / REDIS_URL to a strong secret"
+        ]
+    return []
+
+
 # ===== P0-3: 生产环境关键配置启动校验 =====
 def validate_required_config():
     """生产环境启动时校验关键配置项非空非占位符"""
@@ -1892,6 +1913,7 @@ def validate_required_config():
             )
 
     if not _DEV_MODE:
+        errors.extend(validate_redis_url_password(dev_mode=_DEV_MODE, redis_url=REDIS_URL))
         errors.extend(validate_app_database_dsn(dev_mode=_DEV_MODE, database_url=DATABASE_URL))
         # 生产是否强制会话加密。默认 false = 保持既有部署行为（缺密钥只告警）；
         # 置 true 后缺密钥/占位符密钥一律拒绝启动。收紧**不破坏既有真实数据**：
