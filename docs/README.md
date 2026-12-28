@@ -12,7 +12,7 @@
 | 系统如何组织 | [Architecture](architecture.md) | 当前架构、职责边界和设计裁决 |
 | 生产还未验收什么 | [Production Readiness](production-readiness.md) | 当前生产/企业环境验收状态，区分代码与证据 |
 | 版本发生了什么变化 | [Changelog](reports/releases/changelog.md) | Unreleased 与已发布版本历史 |
-| 最近发布 | [v1.4.0 release notes](reports/releases/v1.4.0.md) | 覆盖 PR #110–#114（`eb8daf2..ad34481`）的边界、SHA 与回滚方式 |
+| 最近发布 | [v1.4.1 release notes](reports/releases/v1.4.1.md) | 覆盖 PR #116–#126（`005ad7c..f1fde7d`）的 L3 工程加固、DSA 边界与回滚方式 |
 | 下一版本发布准备 | [Next release notes — HISTORICAL DRAFT](reports/releases/next-release-notes-draft.md) | pre-`v1.3.0` 历史草案，已被 v1.3.0 与 PR #110 取代；非当前发布计划 |
 | 还需要什么工作 | [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) | 可跟踪任务与外部验收阻塞 |
 | 为什么采用某项设计 | [ADRs](decisions/README.md) | 已采纳架构决策及被取代状态 |

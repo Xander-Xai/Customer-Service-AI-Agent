@@ -382,7 +382,7 @@ customer-service-ai-agent/
 - 实际 ERP 写操作、生产多副本与容量、真实 provider 质量、独立人工金标、坐席通知/SLA 和历史会话 provenance 尚未全部验收；分项状态见 [Production Readiness](docs/production-readiness.md)。
 - Run delivery 是 at-least-once；本地 CAS/ledger 不代表外部系统 exactly-once。MCP/A2A 不是安全边界；工业集成须使用批准目录、TLS 信任与凭证。
 
-持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.4.0`（`005ad7c`，非生产验收；见 [v1.4.0 release](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases/tag/v1.4.0)）；
+持续任务以 [GitHub Issues](https://github.com/Xander-Xai/Customer-Service-AI-Agent/issues) 为准；稳定版历史见 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases)、tag 与[版本变更历史](docs/reports/releases/changelog.md)。当前最新公开 release 为 `v1.4.1`（见 [v1.4.1 release notes](docs/reports/releases/v1.4.1.md) 与 [GitHub Releases](https://github.com/Xander-Xai/Customer-Service-AI-Agent/releases/tag/v1.4.1)，非生产验收）；
 Runtime version 与 Release/API version 独立管理。
 
 ## License
