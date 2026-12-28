@@ -81,7 +81,7 @@ def _normalized(value: Any) -> str:
 
 
 def _review_method(row: Mapping[str, Any]) -> Any:
-    if "review_method" not in row or row["review_method"] is None:
+    if "review_method" not in row or _is_blank(row["review_method"]):
         return DEFAULT_REVIEW_METHOD
     return row["review_method"]
 
@@ -321,6 +321,11 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Fail if any dataset content_hash mismatches recomputation",
     )
+    parser.add_argument(
+        "--fail-on-reject",
+        action="store_true",
+        help="Return exit code 1 unless metric_status is READY",
+    )
     return parser
 
 
@@ -347,6 +352,8 @@ def main(argv: list[str] | None = None) -> int:
         Path(args.out).write_text(encoded + "\n", encoding="utf-8")
 
     print(encoded)
+    if args.fail_on_reject and report["metric_status"] != "READY":
+        return 1
     return 0
 
 

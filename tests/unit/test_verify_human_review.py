@@ -293,3 +293,69 @@ def test_cli_empty_review_csv_reports_not_measured(tmp_path, capsys):
     assert report["human_confirmed"] == 0
     assert report["metric_status"] == "NOT_MEASURED"
     assert report["metric_status"] != "PASS"
+
+
+def test_blank_review_method_from_csv_sheet_defaults_to_human_per_case():
+    dataset = _dataset(1)
+    review = _review_row(review_method="")
+
+    report = verify_review(dataset, [review], cohort="formal")
+
+    assert report["human_confirmed"] == 1
+    assert report["rejected_count"] == 0
+    assert report["metric_status"] == "READY"
+
+
+def test_cli_fail_on_reject_returns_nonzero_when_not_ready(tmp_path, capsys):
+    dataset_path = tmp_path / "dataset.jsonl"
+    review_path = tmp_path / "review.csv"
+    dataset_path.write_text(
+        json.dumps(_dataset(1)[0]) + "\n", encoding="utf-8"
+    )
+    review_path.write_text(
+        "case_id,content_hash,reviewer,verdict,reviewed_at,review_method\n",
+        encoding="utf-8",
+    )
+
+    rc = main(
+        [
+            "--dataset",
+            str(dataset_path),
+            "--review",
+            str(review_path),
+            "--cohort",
+            "formal",
+            "--fail-on-reject",
+        ]
+    )
+
+    report = json.loads(capsys.readouterr().out)
+    assert rc == 1
+    assert report["metric_status"] == "NOT_MEASURED"
+
+
+def test_cli_verify_dataset_hashes_rejects_stale_hash(tmp_path, capsys):
+    dataset_path = tmp_path / "dataset.jsonl"
+    review_path = tmp_path / "review.csv"
+    dataset_path.write_text(
+        json.dumps({"case_id": "case-1", "content_hash": "stale-hash", "user_goal": "g"})
+        + "\n",
+        encoding="utf-8",
+    )
+    review_path.write_text(
+        "case_id,content_hash,reviewer,verdict,reviewed_at,review_method\n",
+        encoding="utf-8",
+    )
+
+    rc = main(
+        [
+            "--dataset",
+            str(dataset_path),
+            "--review",
+            str(review_path),
+            "--verify-dataset-hashes",
+        ]
+    )
+
+    assert rc == 1
+    assert "content_hash mismatch" in capsys.readouterr().err
