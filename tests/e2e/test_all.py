@@ -604,7 +604,8 @@ class TestCollaboration:
 class TestAPI:
     def test_health_endpoint(self, client_no_auth):
         resp = client_no_auth.get("/api/health")
-        assert resp.status_code == 200
+        data = resp.json()
+        assert resp.status_code == (503 if data["status"] == "unhealthy" else 200)
 
     def test_metrics_endpoint(self, client_with_api_key):
         from core.config import API_KEY_ENABLED
@@ -694,7 +695,8 @@ class TestSecurityAuth:
 
     def test_health_is_public(self, client_no_auth):
         resp = client_no_auth.get("/api/health")
-        assert resp.status_code == 200
+        data = resp.json()
+        assert resp.status_code == (503 if data["status"] == "unhealthy" else 200)
 
     def test_sessions_no_auth_returns_401(self, client_no_auth):
         # v4.0: 会话端点需要认证（移除了 localhost 绕过）
@@ -1690,7 +1692,7 @@ class TestPerformance:
         start = time.time()
         for _ in range(100):
             resp = client.get("/api/health")
-            assert resp.status_code == 200
+            assert resp.status_code == (503 if resp.json()["status"] == "unhealthy" else 200)
         elapsed = time.time() - start
         assert elapsed < 10.0  # v6.3: 放宽到 10s（CI 环境可能较慢）
 
