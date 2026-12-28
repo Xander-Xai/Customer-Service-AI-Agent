@@ -1047,12 +1047,12 @@ class TestSLAAlertManager:
         for i in range(50):
             await metrics.record_request(elapsed=RESPONSE_TIME_TARGET_MAX * 2, session_id=f"s{i}")
         window_rate = await metrics.get_sla_window_violation_rate()
-        if window_rate > SLA_ALERT_THRESHOLD:
-            alert = await alert_mgr.check_and_alert(metrics)
-            assert alert is not None
-            assert alert["type"] == "sla_violation_high"
-        else:
-            pytest.xfail(f"SLA window rate {window_rate}% below threshold {SLA_ALERT_THRESHOLD}%")
+        assert (
+            window_rate > SLA_ALERT_THRESHOLD
+        ), f"Expected SLA window rate > {SLA_ALERT_THRESHOLD}%, got {window_rate}%"
+        alert = await alert_mgr.check_and_alert(metrics)
+        assert alert is not None
+        assert alert["type"] == "sla_violation_high"
 
     @pytest.mark.asyncio
     async def test_cooldown_prevents_alert_storm(self):

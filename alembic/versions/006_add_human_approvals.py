@@ -73,15 +73,16 @@ def upgrade() -> None:
         ["status", "requested_at"],
     )
     op.create_index("ix_human_approvals_run_status", "human_approvals", ["run_id", "status"])
-    op.create_unique_constraint(
-        "uq_human_approvals_proposal",
-        "human_approvals",
-        ["run_id", "action", "proposal_fingerprint"],
-    )
+    with op.batch_alter_table("human_approvals") as batch_op:
+        batch_op.create_unique_constraint(
+            "uq_human_approvals_proposal",
+            ["run_id", "action", "proposal_fingerprint"],
+        )
 
 
 def downgrade() -> None:
-    op.drop_constraint("uq_human_approvals_proposal", "human_approvals", type_="unique")
+    with op.batch_alter_table("human_approvals") as batch_op:
+        batch_op.drop_constraint("uq_human_approvals_proposal", type_="unique")
     op.drop_index("ix_human_approvals_run_status", table_name="human_approvals")
     op.drop_index("ix_human_approvals_status_requested", table_name="human_approvals")
     op.drop_index("ix_human_approvals_expires_at", table_name="human_approvals")
