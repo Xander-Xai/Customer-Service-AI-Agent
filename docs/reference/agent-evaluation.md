@@ -394,6 +394,14 @@ python3 scripts/generate_agent_eval_v2_cases.py \
 case 相同的记录会被标记为 `human_confirmed`，也只有它们能进入正式指标的分母。
 重建数据集时会自动重放 ledger；hash 不匹配的审批不会把 case 标记为已确认。
 
+**#107 人审门禁与 Judge 校准工具（已合入 main：PR #128 `3b41015`、PR #129 `21ecb75`）**：
+
+- [`scripts/verify_human_review.py`](../../scripts/verify_human_review.py)：按 `content_hash` 校验逐条人审。CLI：`--dataset`、`--review`、`--cohort {formal,security_diagnostic}`、`--out`、`--verify-dataset-hashes`、`--fail-on-reject`。
+- [`scripts/build_review_sheet.py`](../../scripts/build_review_sheet.py)：生成空白审阅表，不预填 verdict。CLI：`--dataset`、`--out`、`--show-candidates | --hide-candidates`。
+- [`scripts/calibrate_judge.py`](../../scripts/calibrate_judge.py)：对比已校验人审与 Judge 分数计算 raw agreement 与 Cohen's kappa。CLI：`--dataset`、`--human-review`、`--judge-scores`，可选 `--min-agreement`、`--min-kappa`、`--human-label-field`、`--judge-label-field`、`--out`、`--fail-uncalibrated`。无默认阈值，需 owner 预注册；`oracle_override_allowed` 恒为 `False`。
+
+以上工具不改变 `unknown_provenance`、正式 301 条 `human_confirmed=0` / `NOT_MEASURED`、Security-40 `0/40` 的现状；Issue #107 仍为 OPEN，剩余人审与阈值预注册为人工/owner 前置。
+
 ## 8.3.1 真实图 smoke（开发集小样本，不是正式验收）
 
 Phase 3 的 real-provider harness 已连接实际编译图、SiliconFlow、fixture-backed
