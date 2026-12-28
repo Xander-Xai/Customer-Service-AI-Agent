@@ -67,3 +67,27 @@ tables above are the human interface.
 - The RAG-26 rows are human JUDGED.
 - Security-40 27/40 is a security pass rate.
 - Any production quality/SLO/ERP-write claim.
+
+## 6. Reproducible tooling (merged on main)
+
+PR #128 (`3b41015`, CI `52342595200`: success) and PR #129 (`21ecb75`, CI `52347017134`: success) merged the review/calibration tooling
+into `main`:
+
+- [`scripts/build_review_sheet.py`](../../../scripts/build_review_sheet.py) — generates
+  blank per-case review sheets (`--dataset`, `--out`, `--show-candidates | --hide-candidates`,
+  plus optional `--hash-source <jsonl>` added in follow-up to bind/validate `content_hash`
+  by `case_id`, failing fast on missing, blank, or conflicting hashes).
+  Blank sheets do not fabricate labels, reviewer names, verdicts, or timestamps.
+- [`scripts/verify_human_review.py`](../../../scripts/verify_human_review.py) — verifies
+  per-case human review bound to `content_hash`
+  (`--dataset`, `--review`, `--cohort {formal,security_diagnostic}`, `--out`,
+  `--verify-dataset-hashes`, `--fail-on-reject`).
+- [`scripts/calibrate_judge.py`](../../../scripts/calibrate_judge.py) — calibrates Judge
+  scores against verified human review (`--dataset`, `--human-review`, `--judge-scores`,
+  optional `--min-agreement`, `--min-kappa`, `--human-label-field`, `--judge-label-field`,
+  `--out`, `--fail-uncalibrated`). It has no default thresholds; running it requires
+  owner-preregistered thresholds, and `oracle_override_allowed` is always `False`.
+
+These tools do not change the review state in sections 1–5: formal 301 and Security-40
+(0/40) human review, dispute adjudication, and owner-preregistered thresholds remain
+open under Issue #107.

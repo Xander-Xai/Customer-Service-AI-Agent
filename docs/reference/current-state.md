@@ -1,6 +1,22 @@
 # 当前事实入口 (Current State)
 
-last_verified: 2026-12-07
+last_verified: 2026-12-28
+
+## 2026-12-28 Issue #107 评测人审门禁与 Judge 校准工具合入（main @ 21ecb75）
+
+> 本节记录已合入 `main` 的评测人审门禁与 Judge 校准工具；不改变任何历史快照、指标或 provenance 状态（`unknown_provenance`、Security-40 `0/40`、`NOT_MEASURED`、`PRODUCTION NOT_VERIFIED` 均保持不变）。
+
+- **合入证据**：PR #128（squash merge `3b41015`，合并后 CI run `52342595200`：success）合入 [`scripts/verify_human_review.py`](../../scripts/verify_human_review.py) 与 [`scripts/build_review_sheet.py`](../../scripts/build_review_sheet.py)；PR #129（squash merge `21ecb75`，合并后 CI run `52347017134`：success，11 个 active job 全部通过，`build-and-push` 与 `deploy` 按设计 skipped）合入 [`scripts/calibrate_judge.py`](../../scripts/calibrate_judge.py)。
+- **工具 CLI**：
+  - `scripts/verify_human_review.py`：`--dataset`、`--review`、`--cohort {formal,security_diagnostic}`、`--out`、`--verify-dataset-hashes`、`--fail-on-reject`；按 `content_hash` 核对逐条人审。
+  - `scripts/build_review_sheet.py`：`--dataset`、`--out`、`--show-candidates | --hide-candidates`；另于后续跟进新增可选 `--hash-source <jsonl>`（按 `case_id` 补齐/校验 `content_hash`，缺失/空白/冲突即 fail-fast）；生成空白审阅表，不预填 verdict。
+  - `scripts/calibrate_judge.py`：`--dataset`、`--human-review`、`--judge-scores`，可选 `--min-agreement`、`--min-kappa`、`--human-label-field`、`--judge-label-field`、`--out`、`--fail-uncalibrated`；无默认阈值，`oracle_override_allowed` 恒为 `False`。
+- **Issue #107 仍为 OPEN**，剩余均为人工/owner 专属前置：
+  1. 正式 301 条（`tests/eval/agent_cases_v2.jsonl`）按 `content_hash` 绑定的逐条人审；
+  2. Security-40 候选（`tests/eval/agent_cases_v3_candidates.jsonl`，当前 `0/40`）的逐条人审；
+  3. 7 条 route-label dispute 与 7 条 staging-path dispute 的裁决；
+  4. 运行 `scripts/calibrate_judge.py` 前由 owner 预注册校准阈值（`--min-agreement`、`--min-kappa`）。
+- **生产边界**：Issue #100 保持 OPEN（`acceptance:external`）；`PRODUCTION NOT_VERIFIED` 不变。
 
 ## 2026-12-07 最终补差（已合并 main，squash merge `3195454`；已冻结）
 

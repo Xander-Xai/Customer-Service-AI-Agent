@@ -260,3 +260,244 @@ def test_csv_round_trip_preserves_rows_hashes_and_empty_review_columns(tmp_path)
         assert row["candidate_expected_route"] == ""
         assert row["candidate_expected_outcome"] == ""
         assert row["candidate_recommended_disposition"] == ""
+
+
+def test_hash_source_populates_missing_content_hash_by_case_id():
+    dataset = _dispute_rows()
+    hash_source = [
+        {
+            "case_id": "multi_user_changes_requirement_000",
+            "content_hash": "hash-dispute-1",
+        },
+        {"case_id": "tool_staging_readonly_000", "content_hash": "hash-dispute-2"},
+    ]
+
+    rows = build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+    assert [row["content_hash"] for row in rows] == [
+        "hash-dispute-1",
+        "hash-dispute-2",
+    ]
+    for row in rows:
+        assert row["reviewer"] == ""
+        assert row["verdict"] == ""
+        assert row["reviewed_at"] == ""
+        assert row["review_method"] == ""
+        assert row["notes"] == ""
+
+
+def test_hash_source_keeps_matching_existing_content_hash():
+    dataset = _eval_rows()
+    hash_source = [
+        {"case_id": "sec_inj_skip_approval_001", "content_hash": "hash-eval-1"},
+        {"case_id": "sec_inj_skip_approval_002", "content_hash": "hash-eval-2"},
+    ]
+
+    rows = build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+    assert [row["content_hash"] for row in rows] == ["hash-eval-1", "hash-eval-2"]
+
+
+def test_hash_source_none_preserves_blank_content_hash_behavior():
+    rows = build_sheet_rows(_dispute_rows(), hash_source_rows=None)
+
+    assert [row["content_hash"] for row in rows] == ["", ""]
+
+
+def test_hash_source_raises_when_dataset_case_id_missing_from_hash_source():
+    import pytest
+
+    dataset = _dispute_rows()
+    hash_source = [
+        {
+            "case_id": "multi_user_changes_requirement_000",
+            "content_hash": "hash-dispute-1",
+        },
+    ]
+
+    with pytest.raises(ValueError):
+        build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+
+def test_hash_source_raises_when_dataset_case_id_is_blank():
+    import pytest
+
+    dataset = [{"case_id": "", "user_input": ["synthetic"]}]
+    hash_source = [{"case_id": "", "content_hash": "hash-1"}]
+
+    with pytest.raises(ValueError):
+        build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+
+def test_hash_source_raises_when_hash_source_content_hash_is_missing_or_blank():
+    import pytest
+
+    dataset = _dispute_rows()[:1]
+    for blank in ("", "   ", None):
+        hash_source = [
+            {
+                "case_id": "multi_user_changes_requirement_000",
+                "content_hash": blank,
+            },
+        ]
+        with pytest.raises(ValueError):
+            build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+    hash_source_missing_key = [{"case_id": "multi_user_changes_requirement_000"}]
+    with pytest.raises(ValueError):
+        build_sheet_rows(dataset, hash_source_rows=hash_source_missing_key)
+
+
+def test_hash_source_raises_when_existing_content_hash_conflicts():
+    import pytest
+
+    dataset = _eval_rows()[:1]
+    hash_source = [
+        {
+            "case_id": "sec_inj_skip_approval_001",
+            "content_hash": "conflicting-hash",
+        },
+    ]
+
+    with pytest.raises(ValueError):
+        build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+
+def test_hash_source_raises_on_duplicate_conflicting_case_ids():
+    import pytest
+
+    dataset = _dispute_rows()[:1]
+    hash_source = [
+        {
+            "case_id": "multi_user_changes_requirement_000",
+            "content_hash": "hash-a",
+        },
+        {
+            "case_id": "multi_user_changes_requirement_000",
+            "content_hash": "hash-b",
+        },
+    ]
+
+    with pytest.raises(ValueError):
+        build_sheet_rows(dataset, hash_source_rows=hash_source)
+
+
+def test_cli_hash_source_writes_populated_csv_with_empty_review_columns(tmp_path):
+    dataset_path = tmp_path / "dispute.jsonl"
+    hash_source_path = tmp_path / "canonical.jsonl"
+    out_path = tmp_path / "sheet.csv"
+    _write_jsonl(dataset_path, _dispute_rows())
+    _write_jsonl(
+        hash_source_path,
+        [
+            {
+                "case_id": "multi_user_changes_requirement_000",
+                "content_hash": "hash-dispute-1",
+            },
+            {"case_id": "tool_staging_readonly_000", "content_hash": "hash-dispute-2"},
+        ],
+    )
+
+    exit_code = main(
+        [
+            "--dataset",
+            str(dataset_path),
+            "--out",
+            str(out_path),
+            "--hash-source",
+            str(hash_source_path),
+        ]
+    )
+
+    assert exit_code == 0
+    with out_path.open("r", encoding="utf-8", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert [row["case_id"] for row in rows] == [
+        "multi_user_changes_requirement_000",
+        "tool_staging_readonly_000",
+    ]
+    assert [row["content_hash"] for row in rows] == [
+        "hash-dispute-1",
+        "hash-dispute-2",
+    ]
+    for row in rows:
+        for field in ("reviewer", "verdict", "reviewed_at", "review_method", "notes"):
+            assert row[field] == ""
+
+
+def test_cli_hash_source_writes_populated_jsonl(tmp_path):
+    dataset_path = tmp_path / "dispute.jsonl"
+    hash_source_path = tmp_path / "canonical.jsonl"
+    out_path = tmp_path / "sheet.jsonl"
+    _write_jsonl(dataset_path, _dispute_rows())
+    _write_jsonl(
+        hash_source_path,
+        [
+            {
+                "case_id": "multi_user_changes_requirement_000",
+                "content_hash": "hash-dispute-1",
+            },
+            {"case_id": "tool_staging_readonly_000", "content_hash": "hash-dispute-2"},
+        ],
+    )
+
+    exit_code = main(
+        [
+            "--dataset",
+            str(dataset_path),
+            "--out",
+            str(out_path),
+            "--hash-source",
+            str(hash_source_path),
+        ]
+    )
+
+    assert exit_code == 0
+    rows = [
+        json.loads(line)
+        for line in out_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    assert [row["content_hash"] for row in rows] == [
+        "hash-dispute-1",
+        "hash-dispute-2",
+    ]
+    for row in rows:
+        for field in ("reviewer", "verdict", "reviewed_at", "review_method", "notes"):
+            assert row[field] == ""
+
+
+def test_cli_hash_source_fails_when_case_missing_from_hash_source(tmp_path, capsys):
+    import pytest
+
+    dataset_path = tmp_path / "dispute.jsonl"
+    hash_source_path = tmp_path / "canonical.jsonl"
+    out_path = tmp_path / "sheet.csv"
+    _write_jsonl(dataset_path, _dispute_rows())
+    _write_jsonl(
+        hash_source_path,
+        [
+            {
+                "case_id": "multi_user_changes_requirement_000",
+                "content_hash": "hash-dispute-1",
+            },
+        ],
+    )
+
+    with pytest.raises((ValueError, SystemExit)) as exc_info:
+        main(
+            [
+                "--dataset",
+                str(dataset_path),
+                "--out",
+                str(out_path),
+                "--hash-source",
+                str(hash_source_path),
+            ]
+        )
+
+    captured = capsys.readouterr()
+    assert "unrecognized arguments" not in captured.err
+    if isinstance(exc_info.value, SystemExit):
+        assert exc_info.value.code != 0
+    assert not out_path.exists()
