@@ -54,3 +54,12 @@ chroma_db/
 *.md
 !README.md
 LICENSE
+
+# L3-02: 构建上下文敏感文件与证书/密钥排除
+secrets/
+deploy/nginx/ssl/
+deploy/monitoring/secrets/*
+!deploy/monitoring/secrets/README.md
+!deploy/monitoring/secrets/.gitkeep
+.scratch/
+deploy/compose/*.env*
