@@ -209,6 +209,7 @@ function _sendViaSSE(query) {
 function _sendViaSSEWithImage(query, imageFile) {
   let streaming = null;
   let hasStarted = false;
+  let _isErrorHandled = false;
 
   const _controller = API.sendChatStreamWithImage(
     query,
@@ -248,6 +249,8 @@ function _sendViaSSEWithImage(query, imageFile) {
         loadSessionList();
       },
       onError(errMsg) {
+        if (_isErrorHandled) return;
+        _isErrorHandled = true;
         if (!hasStarted) {
           // SSE 流式失败 → 降级到 REST 同步
           console.log('[SSE-MM] 流式失败，降级到 REST:', errMsg);

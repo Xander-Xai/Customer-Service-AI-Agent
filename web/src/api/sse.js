@@ -27,6 +27,12 @@ export function sendChatStream(query, sessionId, sessionToken, callbacks = {}) {
   } = callbacks;
   const controller = new AbortController();
   let sawDone = false;
+  let errorHandled = false;
+  const handleError = (message) => {
+    if (errorHandled) return;
+    errorHandled = true;
+    if (onError) onError(message);
+  };
 
   const headers = { 'Content-Type': 'application/json' };
   const apiKey = localStorage.getItem('api_key') || '';
@@ -56,19 +62,13 @@ export function sendChatStream(query, sessionId, sessionToken, callbacks = {}) {
         else if (data.type === 'done' && onDone) {
           sawDone = true;
           onDone(data);
-        } else if (data.type === 'error' && onError) onError(data.content);
-        else if ((data.type === 'status' || data.type === 'progress') && onStatus)
-          onStatus(data);
-        else if (data.type === 'thinking' && onThinking)
-          onThinking(data);
-        else if (data.type === 'tool_call' && onToolCall)
-          onToolCall(data);
-        else if (data.type === 'tool_result' && onToolResult)
-          onToolResult(data);
-        else if (data.type === 'rag_status' && onRagStatus)
-          onRagStatus(data);
-        else if (data.type === 'agent_switch' && onAgentSwitch)
-          onAgentSwitch(data);
+        } else if (data.type === 'error') handleError(data.content);
+        else if ((data.type === 'status' || data.type === 'progress') && onStatus) onStatus(data);
+        else if (data.type === 'thinking' && onThinking) onThinking(data);
+        else if (data.type === 'tool_call' && onToolCall) onToolCall(data);
+        else if (data.type === 'tool_result' && onToolResult) onToolResult(data);
+        else if (data.type === 'rag_status' && onRagStatus) onRagStatus(data);
+        else if (data.type === 'agent_switch' && onAgentSwitch) onAgentSwitch(data);
       }
 
       function flushBuffer(final = false) {
@@ -97,7 +97,7 @@ export function sendChatStream(query, sessionId, sessionToken, callbacks = {}) {
           .then(({ done, value }) => {
             if (done) {
               flushBuffer(true);
-              if (!sawDone && onError) onError('SSE 流已结束，但未收到 done 事件');
+              if (!sawDone) handleError('SSE 流已结束，但未收到 done 事件');
               return;
             }
             buffer += decoder.decode(value, { stream: true });
@@ -105,13 +105,13 @@ export function sendChatStream(query, sessionId, sessionToken, callbacks = {}) {
             read();
           })
           .catch((err) => {
-            if (onError) onError(err.message);
+            handleError(err.message);
           });
       }
       read();
     })
     .catch((err) => {
-      if (err.name !== 'AbortError' && onError) onError(err.message);
+      if (err.name !== 'AbortError') handleError(err.message);
     });
 
   return controller;
@@ -141,6 +141,12 @@ export function sendChatStreamWithImage(query, imageFile, sessionId, sessionToke
   } = callbacks;
   const controller = new AbortController();
   let sawDone = false;
+  let errorHandled = false;
+  const handleError = (message) => {
+    if (errorHandled) return;
+    errorHandled = true;
+    if (onError) onError(message);
+  };
 
   const formData = new FormData();
   formData.append('image', imageFile);
@@ -171,19 +177,13 @@ export function sendChatStreamWithImage(query, imageFile, sessionId, sessionToke
         else if (data.type === 'done' && onDone) {
           sawDone = true;
           onDone(data);
-        } else if (data.type === 'error' && onError) onError(data.content);
-        else if ((data.type === 'status' || data.type === 'progress') && onStatus)
-          onStatus(data);
-        else if (data.type === 'thinking' && onThinking)
-          onThinking(data);
-        else if (data.type === 'tool_call' && onToolCall)
-          onToolCall(data);
-        else if (data.type === 'tool_result' && onToolResult)
-          onToolResult(data);
-        else if (data.type === 'rag_status' && onRagStatus)
-          onRagStatus(data);
-        else if (data.type === 'agent_switch' && onAgentSwitch)
-          onAgentSwitch(data);
+        } else if (data.type === 'error') handleError(data.content);
+        else if ((data.type === 'status' || data.type === 'progress') && onStatus) onStatus(data);
+        else if (data.type === 'thinking' && onThinking) onThinking(data);
+        else if (data.type === 'tool_call' && onToolCall) onToolCall(data);
+        else if (data.type === 'tool_result' && onToolResult) onToolResult(data);
+        else if (data.type === 'rag_status' && onRagStatus) onRagStatus(data);
+        else if (data.type === 'agent_switch' && onAgentSwitch) onAgentSwitch(data);
       }
 
       function flushBuffer(final = false) {
@@ -212,7 +212,7 @@ export function sendChatStreamWithImage(query, imageFile, sessionId, sessionToke
           .then(({ done, value }) => {
             if (done) {
               flushBuffer(true);
-              if (!sawDone && onError) onError('SSE 流已结束，但未收到 done 事件');
+              if (!sawDone) handleError('SSE 流已结束，但未收到 done 事件');
               return;
             }
             buffer += decoder.decode(value, { stream: true });
@@ -220,13 +220,13 @@ export function sendChatStreamWithImage(query, imageFile, sessionId, sessionToke
             read();
           })
           .catch((err) => {
-            if (onError) onError(err.message);
+            handleError(err.message);
           });
       }
       read();
     })
     .catch((err) => {
-      if (err.name !== 'AbortError' && onError) onError(err.message);
+      if (err.name !== 'AbortError') handleError(err.message);
     });
 
   return controller;

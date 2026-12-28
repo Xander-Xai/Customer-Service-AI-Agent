@@ -145,49 +145,59 @@ def _fit_structured(value: Any, policy: ToolResultPolicy) -> tuple[Any, bool]:
     if policy.max_tokens is None or _count_tokens(content) <= policy.max_tokens:
         return value, False
     if isinstance(value, list):
-        working = list(value)
-        while working and _count_tokens(_json_content(working)) > policy.max_tokens:
-            working.pop()
+        low, high = 0, len(value)
+        best = 0
+        while low <= high:
+            mid = (low + high) // 2
+            if mid == 0:
+                candidate_content = _json_content([])
+            else:
+                candidate_content = _json_content(value[:mid])
+            if _count_tokens(candidate_content) <= policy.max_tokens:
+                best = mid
+                low = mid + 1
+            else:
+                high = mid - 1
+        working = list(value[:best])
         return working, len(working) != len(value)
     if isinstance(value, dict):
         working = dict(value)
         # Remove the largest non-identifier values first, preserving fields
         # that are commonly needed for downstream calls.
         protected_keys = {"id", "name", "status", "order_id", "product_id", "customer_id"}
+
+        def is_protected(key: str) -> bool:
+            return key in protected_keys or key.endswith("_id")
+
+        key_sizes = {key: len(_json_content(item)) for key, item in working.items()}
         keys = sorted(
             working,
             key=lambda k: (
-                k in protected_keys or k.endswith("_id"),
-                len(_json_content(working[k])),
+                is_protected(k),
+                key_sizes[k],
             ),
             reverse=False,
         )
-        for key in keys:
-            if _count_tokens(_json_content(working)) <= policy.max_tokens:
-                break
-            if key.endswith("_id") or key in {
-                "id",
-                "name",
-                "status",
-                "order_id",
-                "product_id",
-                "customer_id",
-            }:
-                continue
-            # Drop verbose non-continuation fields as a whole. This keeps the
-            # remaining JSON valid and protects IDs/names used by later tools.
-            working.pop(key, None)
-        if _count_tokens(_json_content(working)) > policy.max_tokens:
+        removable = [key for key in keys if not is_protected(key)]
+        low, high = 0, len(removable)
+        best = None
+        while low <= high:
+            mid = (low + high) // 2
+            dropped = set(removable[:mid])
+            candidate = {key: item for key, item in working.items() if key not in dropped}
+            if _count_tokens(_json_content(candidate)) <= policy.max_tokens:
+                best = candidate
+                high = mid - 1
+            else:
+                low = mid + 1
+        if best is None or _count_tokens(_json_content(best)) > policy.max_tokens:
             # A valid JSON object is more useful to a tool-calling model than
             # an arbitrary character slice. Keep continuation identifiers and
             # the first small semantic field, then omit verbose payloads.
-            protected = [
-                key
-                for key in working
-                if key.endswith("_id")
-                or key in {"id", "name", "status", "order_id", "product_id", "customer_id"}
-            ]
+            protected = [key for key in working if is_protected(key)]
             working = {key: working[key] for key in protected}
+        else:
+            working = best
         return working, _json_content(working) != content
     return value, False
 
