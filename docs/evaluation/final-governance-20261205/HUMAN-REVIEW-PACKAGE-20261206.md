@@ -70,11 +70,13 @@ tables above are the human interface.
 
 ## 6. Reproducible tooling (merged on main)
 
-PR #128 (`3b41015`) and PR #129 (`21ecb75`) merged the review/calibration tooling
+PR #128 (`3b41015`, CI `52342595200`: success) and PR #129 (`21ecb75`, CI `52347017134`: success) merged the review/calibration tooling
 into `main`:
 
 - [`scripts/build_review_sheet.py`](../../../scripts/build_review_sheet.py) — generates
-  blank per-case review sheets (`--dataset`, `--out`, `--show-candidates | --hide-candidates`).
+  blank per-case review sheets (`--dataset`, `--out`, `--show-candidates | --hide-candidates`,
+  plus optional `--hash-source <jsonl>` added in follow-up to bind/validate `content_hash`
+  by `case_id`, failing fast on missing, blank, or conflicting hashes).
   Blank sheets do not fabricate labels, reviewer names, verdicts, or timestamps.
 - [`scripts/verify_human_review.py`](../../../scripts/verify_human_review.py) — verifies
   per-case human review bound to `content_hash`

@@ -9,7 +9,7 @@ last_verified: 2026-12-28
 - **合入证据**：PR #128（squash merge `3b41015`，合并后 CI run `52342595200`：success）合入 [`scripts/verify_human_review.py`](../../scripts/verify_human_review.py) 与 [`scripts/build_review_sheet.py`](../../scripts/build_review_sheet.py)；PR #129（squash merge `21ecb75`，合并后 CI run `52347017134`：success，11 个 active job 全部通过，`build-and-push` 与 `deploy` 按设计 skipped）合入 [`scripts/calibrate_judge.py`](../../scripts/calibrate_judge.py)。
 - **工具 CLI**：
   - `scripts/verify_human_review.py`：`--dataset`、`--review`、`--cohort {formal,security_diagnostic}`、`--out`、`--verify-dataset-hashes`、`--fail-on-reject`；按 `content_hash` 核对逐条人审。
-  - `scripts/build_review_sheet.py`：`--dataset`、`--out`、`--show-candidates | --hide-candidates`；生成空白审阅表，不预填 verdict。
+  - `scripts/build_review_sheet.py`：`--dataset`、`--out`、`--show-candidates | --hide-candidates`；另于后续跟进新增可选 `--hash-source <jsonl>`（按 `case_id` 补齐/校验 `content_hash`，缺失/空白/冲突即 fail-fast）；生成空白审阅表，不预填 verdict。
   - `scripts/calibrate_judge.py`：`--dataset`、`--human-review`、`--judge-scores`，可选 `--min-agreement`、`--min-kappa`、`--human-label-field`、`--judge-label-field`、`--out`、`--fail-uncalibrated`；无默认阈值，`oracle_override_allowed` 恒为 `False`。
 - **Issue #107 仍为 OPEN**，剩余均为人工/owner 专属前置：
   1. 正式 301 条（`tests/eval/agent_cases_v2.jsonl`）按 `content_hash` 绑定的逐条人审；

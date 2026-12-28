@@ -78,18 +78,57 @@ def _sheet_tags(value: Any) -> str:
     return str(value)
 
 
+def _required_text(value: Any, label: str) -> str:
+    text = "" if value is None else str(value).strip()
+    if not text:
+        raise ValueError(f"{label} must be a non-blank string")
+    return text
+
+
+def _hash_lookup(hash_source_rows: Iterable[Mapping[str, Any]]) -> dict[str, str]:
+    lookup: dict[str, str] = {}
+    for index, source in enumerate(hash_source_rows):
+        case_id = _required_text(source.get("case_id"), f"hash_source_rows[{index}].case_id")
+        content_hash = _required_text(
+            source.get("content_hash"),
+            f"hash_source_rows[{index}].content_hash",
+        )
+        previous = lookup.get(case_id)
+        if previous is not None and previous != content_hash:
+            raise ValueError(
+                f"hash source has conflicting content_hash values for case_id {case_id!r}"
+            )
+        lookup[case_id] = content_hash
+    return lookup
+
+
 def build_sheet_rows(
     dataset_rows: Iterable[Mapping[str, Any]],
     *,
     show_candidates: bool = False,
+    hash_source_rows: Iterable[Mapping[str, Any]] | None = None,
 ) -> list[dict[str, str]]:
     """Transform dataset rows into blank reviewer sheet rows in dataset order."""
+    hash_lookup = _hash_lookup(hash_source_rows) if hash_source_rows is not None else None
     rows: list[dict[str, str]] = []
     for source in dataset_rows:
         nested = _nested_business_purpose(source)
+        case_id = str(source.get("case_id") or "")
+        existing_content_hash = str(source.get("content_hash") or "")
+        if hash_lookup is not None:
+            case_id = _required_text(source.get("case_id"), "dataset row case_id")
+            if case_id not in hash_lookup:
+                raise ValueError(f"case_id {case_id!r} is missing from hash source")
+            canonical_hash = hash_lookup[case_id]
+            existing_stripped = existing_content_hash.strip()
+            if existing_stripped and existing_stripped != canonical_hash:
+                raise ValueError(
+                    f"dataset row content_hash for case_id {case_id!r} conflicts with hash source"
+                )
+            existing_content_hash = canonical_hash
         sheet = {
-            "case_id": str(source.get("case_id") or ""),
-            "content_hash": str(source.get("content_hash") or ""),
+            "case_id": case_id,
+            "content_hash": existing_content_hash,
             "inputs": _sheet_inputs(source),
             "scenario": str(source.get("scenario") or ""),
             "tags": _sheet_tags(source.get("tags")),
@@ -168,6 +207,11 @@ def _build_parser() -> argparse.ArgumentParser:
         required=True,
         help="Output sheet path (.csv or .jsonl)",
     )
+    parser.add_argument(
+        "--hash-source",
+        default=None,
+        help="Canonical dataset JSONL providing content_hash by case_id",
+    )
     group = parser.add_mutually_exclusive_group()
     group.add_argument(
         "--show-candidates",
@@ -190,7 +234,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     dataset_rows = _load_dataset_rows(args.dataset)
-    sheet_rows = build_sheet_rows(dataset_rows, show_candidates=args.show_candidates)
+    hash_source_rows = (
+        _load_dataset_rows(args.hash_source) if args.hash_source is not None else None
+    )
+    sheet_rows = build_sheet_rows(
+        dataset_rows,
+        show_candidates=args.show_candidates,
+        hash_source_rows=hash_source_rows,
+    )
     write_sheet(sheet_rows, args.out)
     return 0
 
