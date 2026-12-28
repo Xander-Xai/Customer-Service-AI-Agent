@@ -30,6 +30,105 @@ from core.logger import get_logger
 
 logger = get_logger("core.token_quota")
 
+_QUOTA_TTL_SECONDS = 90 * 24 * 3600
+
+_CHECK_LUA = """
+local key = KEYS[1]
+local day = tonumber(ARGV[1])
+local month = tonumber(ARGV[2])
+local ttl = tonumber(ARGV[3])
+local user_id = ARGV[4]
+
+local used_today = tonumber(redis.call('HGET', key, 'used_today') or '0')
+local used_this_month = tonumber(redis.call('HGET', key, 'used_this_month') or '0')
+local last_reset_day = tonumber(redis.call('HGET', key, 'last_reset_day') or '0')
+local last_reset_month = tonumber(redis.call('HGET', key, 'last_reset_month') or '0')
+
+if last_reset_day ~= day then
+    used_today = 0
+    last_reset_day = day
+end
+if last_reset_month ~= month then
+    used_this_month = 0
+    last_reset_month = month
+end
+
+redis.call(
+    'HSET',
+    key,
+    'user_id',
+    user_id,
+    'used_today',
+    used_today,
+    'used_this_month',
+    used_this_month,
+    'last_reset_day',
+    last_reset_day,
+    'last_reset_month',
+    last_reset_month
+)
+redis.call('EXPIRE', key, ttl)
+return {used_today, used_this_month, last_reset_day, last_reset_month}
+"""
+
+_CONSUME_LUA = """
+local key = KEYS[1]
+local tokens = tonumber(ARGV[1])
+local daily_limit = tonumber(ARGV[2])
+local monthly_limit = tonumber(ARGV[3])
+local day = tonumber(ARGV[4])
+local month = tonumber(ARGV[5])
+local ttl = tonumber(ARGV[6])
+local user_id = ARGV[7]
+
+local used_today = tonumber(redis.call('HGET', key, 'used_today') or '0')
+local used_this_month = tonumber(redis.call('HGET', key, 'used_this_month') or '0')
+local last_reset_day = tonumber(redis.call('HGET', key, 'last_reset_day') or '0')
+local last_reset_month = tonumber(redis.call('HGET', key, 'last_reset_month') or '0')
+
+if last_reset_day ~= day then
+    used_today = 0
+    last_reset_day = day
+end
+if last_reset_month ~= month then
+    used_this_month = 0
+    last_reset_month = month
+end
+
+local daily_remaining = daily_limit - used_today
+if daily_remaining < 0 then
+    daily_remaining = 0
+end
+local monthly_remaining = monthly_limit - used_this_month
+if monthly_remaining < 0 then
+    monthly_remaining = 0
+end
+
+redis.call(
+    'HSET',
+    key,
+    'user_id',
+    user_id,
+    'used_today',
+    used_today,
+    'used_this_month',
+    used_this_month,
+    'last_reset_day',
+    last_reset_day,
+    'last_reset_month',
+    last_reset_month
+)
+redis.call('EXPIRE', key, ttl)
+
+if daily_remaining < tokens or monthly_remaining < tokens then
+    return {0, used_today, used_this_month}
+end
+
+local new_today = redis.call('HINCRBY', key, 'used_today', tokens)
+local new_month = redis.call('HINCRBY', key, 'used_this_month', tokens)
+return {1, new_today, new_month}
+"""
+
 
 @dataclass
 class UserQuota:
@@ -85,6 +184,16 @@ class UserQuota:
         )
 
 
+def _deserialize_quota(data: dict[str, Any], user_id: str) -> UserQuota:
+    return UserQuota(
+        user_id=str(data.get("user_id") or user_id),
+        used_today=int(data.get("used_today", 0) or 0),
+        used_this_month=int(data.get("used_this_month", 0) or 0),
+        last_reset_day=int(data.get("last_reset_day", 0) or 0),
+        last_reset_month=int(data.get("last_reset_month", 0) or 0),
+    )
+
+
 class _QuotaBackend:
     """Quota 存储后端抽象（内存 / Redis）"""
 
@@ -95,6 +204,14 @@ class _QuotaBackend:
         raise NotImplementedError
 
     def get_all(self) -> dict[str, UserQuota]:
+        raise NotImplementedError
+
+    def check_and_reset(self, user_id: str) -> UserQuota | None:
+        raise NotImplementedError
+
+    def consume_atomic(
+        self, user_id: str, tokens: int, daily_limit: int, monthly_limit: int
+    ) -> tuple[bool, UserQuota] | None:
         raise NotImplementedError
 
 
@@ -117,6 +234,32 @@ class _MemoryBackend(_QuotaBackend):
         with self._lock:
             return dict(self._quotas)
 
+    def check_and_reset(self, user_id: str) -> UserQuota:
+        with self._lock:
+            quota = self._quotas.get(user_id)
+            if quota is None:
+                quota = UserQuota(user_id=user_id)
+                self._quotas[user_id] = quota
+            quota.reset_if_needed()
+            return UserQuota.from_dict(quota.to_dict())
+
+    def consume_atomic(
+        self, user_id: str, tokens: int, daily_limit: int, monthly_limit: int
+    ) -> tuple[bool, UserQuota]:
+        with self._lock:
+            quota = self._quotas.get(user_id)
+            if quota is None:
+                quota = UserQuota(user_id=user_id)
+                self._quotas[user_id] = quota
+            quota.reset_if_needed()
+            daily_remaining = max(0, daily_limit - quota.used_today)
+            monthly_remaining = max(0, monthly_limit - quota.used_this_month)
+            if daily_remaining < tokens or monthly_remaining < tokens:
+                return False, UserQuota.from_dict(quota.to_dict())
+            quota.used_today += tokens
+            quota.used_this_month += tokens
+            return True, UserQuota.from_dict(quota.to_dict())
+
 
 class _RedisBackend(_QuotaBackend):
     """Redis 存储后端（生产）"""
@@ -136,7 +279,7 @@ class _RedisBackend(_QuotaBackend):
             data = self._client.hgetall(self._key(user_id))
             if not data:
                 return None
-            return UserQuota.from_dict({k: int(v) for k, v in data.items()})
+            return _deserialize_quota(data, user_id)
         except Exception as e:
             from core.industrial import industrial_enabled
 
@@ -148,8 +291,7 @@ class _RedisBackend(_QuotaBackend):
     def set(self, user_id: str, quota: UserQuota) -> None:
         try:
             self._client.hset(self._key(user_id), mapping=quota.to_dict())
-            # TTL: 90 天（覆盖月重置周期）
-            self._client.expire(self._key(user_id), 90 * 24 * 3600)
+            self._client.expire(self._key(user_id), _QUOTA_TTL_SECONDS)
         except Exception as e:
             from core.industrial import industrial_enabled
 
@@ -164,11 +306,70 @@ class _RedisBackend(_QuotaBackend):
                 user_id = key[len(self._prefix) :]
                 data = self._client.hgetall(key)
                 if data:
-                    result[user_id] = UserQuota.from_dict({k: int(v) for k, v in data.items()})
+                    result[user_id] = _deserialize_quota(data, user_id)
             return result
         except Exception as e:
             logger.warning(f"[TokenQuota] Redis get_all failed: {e}")
             return {}
+
+    def check_and_reset(self, user_id: str) -> UserQuota | None:
+        try:
+            now = time.localtime()
+            raw = self._client.eval(
+                _CHECK_LUA,
+                1,
+                self._key(user_id),
+                now.tm_yday,
+                now.tm_mon,
+                _QUOTA_TTL_SECONDS,
+                user_id,
+            )
+            return UserQuota(
+                user_id=user_id,
+                used_today=int(raw[0]),
+                used_this_month=int(raw[1]),
+                last_reset_day=int(raw[2]),
+                last_reset_month=int(raw[3]),
+            )
+        except Exception as e:
+            from core.industrial import industrial_enabled
+
+            if industrial_enabled():
+                raise RuntimeError("Token Quota Redis read unavailable") from e
+            logger.warning(f"[TokenQuota] Redis check failed: {e}, fallback to memory")
+            return None
+
+    def consume_atomic(
+        self, user_id: str, tokens: int, daily_limit: int, monthly_limit: int
+    ) -> tuple[bool, UserQuota] | None:
+        try:
+            now = time.localtime()
+            raw = self._client.eval(
+                _CONSUME_LUA,
+                1,
+                self._key(user_id),
+                tokens,
+                daily_limit,
+                monthly_limit,
+                now.tm_yday,
+                now.tm_mon,
+                _QUOTA_TTL_SECONDS,
+                user_id,
+            )
+            return bool(int(raw[0])), UserQuota(
+                user_id=user_id,
+                used_today=int(raw[1]),
+                used_this_month=int(raw[2]),
+                last_reset_day=now.tm_yday,
+                last_reset_month=now.tm_mon,
+            )
+        except Exception as e:
+            from core.industrial import industrial_enabled
+
+            if industrial_enabled():
+                raise RuntimeError("Token Quota Redis write unavailable") from e
+            logger.warning(f"[TokenQuota] Redis consume failed: {e}, fallback to memory")
+            return None
 
 
 class TokenQuotaManager:
@@ -215,9 +416,10 @@ class TokenQuotaManager:
                 "reason": "",
             }
 
-        quota = self._get_or_create_quota(user_id)
-        quota.reset_if_needed()
-        self._backend.set(user_id, quota)
+        quota = self._backend.check_and_reset(user_id)
+        if quota is None:
+            quota = UserQuota(user_id=user_id)
+            quota.reset_if_needed()
 
         if quota.daily_remaining <= 0:
             return {
@@ -258,27 +460,35 @@ class TokenQuotaManager:
         if tokens <= 0:
             return {"success": True, "daily_remaining": 0, "monthly_remaining": 0, "reason": ""}
 
-        quota = self._get_or_create_quota(user_id)
-        quota.reset_if_needed()
+        consumed = self._backend.consume_atomic(
+            user_id, tokens, TOKEN_QUOTA_DAILY, TOKEN_QUOTA_MONTHLY
+        )
+        if consumed is None:
+            quota = UserQuota(user_id=user_id)
+            quota.reset_if_needed()
+            if quota.daily_remaining < tokens or quota.monthly_remaining < tokens:
+                success = False
+            else:
+                quota.used_today += tokens
+                quota.used_this_month += tokens
+                success = True
+        else:
+            success, quota = consumed
 
-        if quota.daily_remaining < tokens:
-            return {
-                "success": False,
-                "daily_remaining": quota.daily_remaining,
-                "monthly_remaining": quota.monthly_remaining,
-                "reason": f"本次请求需 {tokens} Token，但今日仅剩 {quota.daily_remaining}",
-            }
-        if quota.monthly_remaining < tokens:
+        if not success:
+            if quota.daily_remaining < tokens:
+                return {
+                    "success": False,
+                    "daily_remaining": quota.daily_remaining,
+                    "monthly_remaining": quota.monthly_remaining,
+                    "reason": f"本次请求需 {tokens} Token，但今日仅剩 {quota.daily_remaining}",
+                }
             return {
                 "success": False,
                 "daily_remaining": quota.daily_remaining,
                 "monthly_remaining": quota.monthly_remaining,
                 "reason": f"本次请求需 {tokens} Token，但本月仅剩 {quota.monthly_remaining}",
             }
-
-        quota.used_today += tokens
-        quota.used_this_month += tokens
-        self._backend.set(user_id, quota)
 
         logger.info(
             f"[TokenQuota] user={user_id} consumed={tokens} "

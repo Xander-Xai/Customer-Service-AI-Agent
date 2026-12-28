@@ -206,30 +206,66 @@ class OpenAICompatibleClient:
         except Exception:  # noqa: BLE001 - shutdown must not mask the real error
             pass
 
-    async def _record_token_usage(self, result: dict, latency_ms: float):
-        """v5.1: 记录 Token 用量到全局追踪器"""
+    async def _finalize_usage(
+        self,
+        *,
+        prompt_tokens: int = 0,
+        completion_tokens: int = 0,
+        total_tokens: int = 0,
+        model: str | None = None,
+        user_id: str | None = None,
+        agent: str | None = None,
+        latency_ms: float = 0.0,
+    ) -> None:
+        """Record TokenTracker usage and consume TokenQuota once per completed call."""
+        resolved_agent = agent or ""
         try:
-            from core.token_tracker import get_token_tracker
+            from core.token_tracker import TokenUsage, get_current_agent, get_token_tracker
 
+            if not resolved_agent:
+                resolved_agent = get_current_agent()
             tracker = get_token_tracker()
-            if not tracker:
-                return
-            usage = result.get("usage", {})
-            if not usage:
-                return
-            from core.token_tracker import TokenUsage
-
-            await tracker.record(
-                TokenUsage(
-                    prompt_tokens=usage.get("prompt_tokens", 0),
-                    completion_tokens=usage.get("completion_tokens", 0),
-                    total_tokens=usage.get("total_tokens", 0),
-                    model=result.get("model", self.model),
-                    latency_ms=latency_ms,
+            if tracker:
+                await tracker.record(
+                    TokenUsage(
+                        prompt_tokens=prompt_tokens,
+                        completion_tokens=completion_tokens,
+                        total_tokens=total_tokens,
+                        agent=resolved_agent,
+                        model=model or self.model,
+                        latency_ms=latency_ms,
+                    )
                 )
-            )
         except Exception:
             pass  # 追踪失败不影响主流程
+        if total_tokens > 0 and user_id:
+            try:
+                from core.token_quota import get_quota_manager
+
+                get_quota_manager().consume_tokens(str(user_id), total_tokens)
+            except Exception:
+                pass  # Quota 记录失败不影响主流程
+
+    async def _record_token_usage(
+        self,
+        result: dict,
+        latency_ms: float,
+        user_id: str | None = None,
+        agent: str | None = None,
+    ):
+        """v5.1: 记录 Token 用量到全局追踪器，并扣除 Token Quota。"""
+        usage = result.get("usage", {}) or {}
+        if not isinstance(usage, dict) or not usage:
+            return
+        await self._finalize_usage(
+            prompt_tokens=int(usage.get("prompt_tokens", 0) or 0),
+            completion_tokens=int(usage.get("completion_tokens", 0) or 0),
+            total_tokens=int(usage.get("total_tokens", 0) or 0),
+            model=result.get("model", self.model),
+            user_id=user_id,
+            agent=agent,
+            latency_ms=latency_ms,
+        )
 
     @staticmethod
     def _retry_delay(
@@ -340,7 +376,7 @@ class OpenAICompatibleClient:
                         await self.circuit_breaker.record_success()
                     # v5.1: Token 用量追踪
                     _latency_ms = (time.time() - call_start) * 1000
-                    await self._record_token_usage(result, _latency_ms)
+                    await self._record_token_usage(result, _latency_ms, user_id=user_id)
                     # tracing: usage counts and duration only, never the text.
                     with contextlib.suppress(Exception):
                         _usage = result.get("usage", {}) or {}
@@ -356,17 +392,6 @@ class OpenAICompatibleClient:
                             "csai.token_total", int(_usage.get("total_tokens", 0) or 0)
                         )
                         span_ctx.set_attribute("csai.duration_ms", round(_latency_ms, 2))
-                    # v5.3: Token Quota 消耗
-                    try:
-                        from core.token_quota import get_quota_manager
-
-                        quota_mgr = get_quota_manager()
-                        usage = result.get("usage", {})
-                        total_tokens = usage.get("total_tokens", 0)
-                        if total_tokens > 0 and user_id:
-                            quota_mgr.consume_tokens(str(user_id), total_tokens)
-                    except Exception:
-                        pass
                     if not content.strip() and not parsed_tool_calls:
                         # A non-stream response with no user-visible content and no
                         # tool call is an empty terminal, not a successful answer.
@@ -419,7 +444,9 @@ class OpenAICompatibleClient:
             span_ctx.set_attribute("csai.error_code", "LLMServiceError")
         raise LLMServiceError(f"LLM API 调用失败（已重试 {self.max_retries} 次），请稍后重试")
 
-    async def async_invoke_raw(self, messages: list, timeout: float | None = None):
+    async def async_invoke_raw(
+        self, messages: list, timeout: float | None = None, agent: str | None = None
+    ):
         """使用预格式化的消息列表直接调用（适用于多模态等需要原始 content 格式的场景）
         messages: 已格式化的 OpenAI 格式消息列表 [{"role": "user", "content": [...]}]
         跳过 _format_messages，直接传递。
@@ -456,7 +483,7 @@ class OpenAICompatibleClient:
                     await self.circuit_breaker.record_success()
                 # v5.1: Token 用量追踪
                 _latency_ms = (time.time() - _call_start) * 1000
-                await self._record_token_usage(result, _latency_ms)
+                await self._record_token_usage(result, _latency_ms, user_id=user_id, agent=agent)
                 if "choices" in result and result["choices"]:
                     message = result["choices"][0].get("message", {})
                     return CustomResponse(message.get("content", "") or "")
@@ -481,7 +508,9 @@ class OpenAICompatibleClient:
             await self.circuit_breaker.record_failure()
         raise LLMServiceError(f"LLM API 调用失败（已重试 {self.max_retries} 次），请稍后重试")
 
-    async def async_invoke_stream(self, messages, timeout: float | None = None):
+    async def async_invoke_stream(
+        self, messages, timeout: float | None = None, agent: str | None = None
+    ):
         """流式调用（SSE 逐 chunk 接收）"""
         if self.circuit_breaker and not await self.circuit_breaker.should_allow():
             raise LLMServiceError("CircuitBreaker OPEN: LLM 流式调用已熔断")
@@ -502,6 +531,7 @@ class OpenAICompatibleClient:
         payload.update(self._thinking_params())
         client = await self._get_async_client()
         call_timeout = httpx.Timeout(timeout or self.timeout)
+        _call_start = time.time()
 
         from runtime.context import get_current_user_id
 
@@ -510,6 +540,9 @@ class OpenAICompatibleClient:
         for attempt in range(self.max_retries):
             await self._admit_attempt(payload, user_id)
             usage_attempt = begin_attempt()
+            yielded_any = False
+            stream_usage: dict | None = None
+            stream_model = self.model
             try:
                 async with client.stream(
                     "POST",
@@ -536,6 +569,11 @@ class OpenAICompatibleClient:
                                 chunk = json.loads(data)
                                 if usage_attempt is not None:
                                     usage_attempt.observe(chunk)
+                                if chunk.get("model"):
+                                    stream_model = chunk["model"]
+                                chunk_usage = chunk.get("usage")
+                                if isinstance(chunk_usage, dict) and chunk_usage:
+                                    stream_usage = chunk_usage
                                 choices = chunk.get("choices", [])
                                 if choices:
                                     if choices[0].get("finish_reason"):
@@ -553,6 +591,7 @@ class OpenAICompatibleClient:
                                     content = delta.get("content", "")
                                     if content:
                                         saw_content = True
+                                        yielded_any = True
                                         yield content
                             except json.JSONDecodeError:
                                 continue
@@ -570,6 +609,16 @@ class OpenAICompatibleClient:
                         raise LLMServiceError(
                             "LLM 流式响应为空（无 content / tool_call / reasoning 通道）"
                         )
+                    if stream_usage:
+                        await self._finalize_usage(
+                            prompt_tokens=int(stream_usage.get("prompt_tokens", 0) or 0),
+                            completion_tokens=int(stream_usage.get("completion_tokens", 0) or 0),
+                            total_tokens=int(stream_usage.get("total_tokens", 0) or 0),
+                            model=stream_model,
+                            user_id=user_id,
+                            agent=agent,
+                            latency_ms=(time.time() - _call_start) * 1000,
+                        )
                 return
             except _EmptyStreamError:
                 if attempt == self.max_retries - 1:
@@ -577,6 +626,16 @@ class OpenAICompatibleClient:
                         "LLM 流式响应为空（无 content / tool_call / reasoning 通道）"
                     ) from None
             except (httpx.HTTPStatusError, httpx.RequestError) as e:
+                if yielded_any:
+                    logger.warning(
+                        f"[LLM-stream] [{get_trace_id()}] stream interrupted after partial "
+                        f"output; refusing retry to avoid duplicated text: {e}"
+                    )
+                    if self.circuit_breaker:
+                        await self.circuit_breaker.record_failure()
+                    raise LLMServiceError(
+                        "LLM 流式响应已输出部分内容后中断，已停止重试以避免重复输出"
+                    ) from e
                 if attempt == self.max_retries - 1:
                     break
                 delay = self._retry_delay(
@@ -590,7 +649,7 @@ class OpenAICompatibleClient:
 
         if self.circuit_breaker:
             await self.circuit_breaker.record_failure()
-        raise Exception(f"LLM 流式调用失败（已重试 {self.max_retries} 次），请稍后重试")
+        raise LLMServiceError(f"LLM 流式调用失败（已重试 {self.max_retries} 次），请稍后重试")
 
     async def _admit_attempt(self, payload: dict, user_id: str | None) -> None:
         """Quota + shared provider token-bucket admission before every HTTP attempt.
@@ -602,10 +661,14 @@ class OpenAICompatibleClient:
         from core.industrial import industrial_enabled
 
         if user_id:
-            from core.token_quota import get_quota_manager
+
+            def _check_quota() -> dict[str, Any]:
+                from core.token_quota import get_quota_manager
+
+                return get_quota_manager().check_quota(user_id)
 
             try:
-                quota = get_quota_manager().check_quota(user_id)
+                quota = await asyncio.to_thread(_check_quota)
             except Exception as exc:
                 if industrial_enabled():
                     raise LLMServiceError("Token Quota 不可用，已拒绝 Provider 请求") from exc
