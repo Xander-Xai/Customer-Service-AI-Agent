@@ -30,16 +30,12 @@ def _review_row(case_id="case-1", content_hash="hash-1", **overrides):
 
 
 def _rejection_reasons(report):
-    return " ".join(
-        str(item.get("reason", "")) for item in report.get("rejections", [])
-    ).lower()
+    return " ".join(str(item.get("reason", "")) for item in report.get("rejections", [])).lower()
 
 
 def test_valid_per_case_rows_are_ready_for_formal_metrics():
     dataset = _dataset(3)
-    reviews = [
-        _review_row(f"case-{i}", f"hash-{i}") for i in range(1, 4)
-    ]
+    reviews = [_review_row(f"case-{i}", f"hash-{i}") for i in range(1, 4)]
 
     report = verify_review(dataset, reviews, cohort="formal")
 
@@ -215,9 +211,7 @@ def test_security_diagnostic_cohort_counts_separately_from_formal_metrics():
     assert report["formal_metric_status"] == "NOT_MEASURED"
 
 
-def test_cli_reads_jsonl_dataset_and_csv_review_and_outputs_json(
-    tmp_path, capsys
-):
+def test_cli_reads_jsonl_dataset_and_csv_review_and_outputs_json(tmp_path, capsys):
     dataset_path = tmp_path / "dataset.jsonl"
     review_path = tmp_path / "review.csv"
     dataset_rows = _dataset(2)
@@ -270,9 +264,7 @@ def test_cli_reads_jsonl_dataset_and_csv_review_and_outputs_json(
 def test_cli_empty_review_csv_reports_not_measured(tmp_path, capsys):
     dataset_path = tmp_path / "dataset.jsonl"
     review_path = tmp_path / "review.csv"
-    dataset_path.write_text(
-        json.dumps(_dataset(1)[0]) + "\n", encoding="utf-8"
-    )
+    dataset_path.write_text(json.dumps(_dataset(1)[0]) + "\n", encoding="utf-8")
     review_path.write_text(
         "case_id,content_hash,reviewer,verdict,reviewed_at,review_method\n",
         encoding="utf-8",
@@ -309,9 +301,7 @@ def test_blank_review_method_from_csv_sheet_defaults_to_human_per_case():
 def test_cli_fail_on_reject_returns_nonzero_when_not_ready(tmp_path, capsys):
     dataset_path = tmp_path / "dataset.jsonl"
     review_path = tmp_path / "review.csv"
-    dataset_path.write_text(
-        json.dumps(_dataset(1)[0]) + "\n", encoding="utf-8"
-    )
+    dataset_path.write_text(json.dumps(_dataset(1)[0]) + "\n", encoding="utf-8")
     review_path.write_text(
         "case_id,content_hash,reviewer,verdict,reviewed_at,review_method\n",
         encoding="utf-8",
@@ -338,8 +328,7 @@ def test_cli_verify_dataset_hashes_rejects_stale_hash(tmp_path, capsys):
     dataset_path = tmp_path / "dataset.jsonl"
     review_path = tmp_path / "review.csv"
     dataset_path.write_text(
-        json.dumps({"case_id": "case-1", "content_hash": "stale-hash", "user_goal": "g"})
-        + "\n",
+        json.dumps({"case_id": "case-1", "content_hash": "stale-hash", "user_goal": "g"}) + "\n",
         encoding="utf-8",
     )
     review_path.write_text(

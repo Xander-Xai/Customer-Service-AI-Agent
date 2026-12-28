@@ -57,9 +57,7 @@ CONTENT_HASH_EXCLUDED_FIELDS = frozenset(
 def recompute_content_hash(payload: Mapping[str, Any]) -> str:
     """Recompute the reviewed-content hash used by agent eval v2 cases."""
     material = {
-        key: value
-        for key, value in payload.items()
-        if key not in CONTENT_HASH_EXCLUDED_FIELDS
+        key: value for key, value in payload.items() if key not in CONTENT_HASH_EXCLUDED_FIELDS
     }
     canonical = json.dumps(
         material,
@@ -99,10 +97,7 @@ def _validate_review_row(
 
     reviewer = row.get("reviewer")
     normalized_reviewer = _normalized(reviewer)
-    if (
-        _is_blank(reviewer)
-        or normalized_reviewer in DISALLOWED_REVIEWERS
-    ):
+    if _is_blank(reviewer) or normalized_reviewer in DISALLOWED_REVIEWERS:
         reasons.append(f"disallowed reviewer: {reviewer!r}")
 
     method = _review_method(row)
@@ -132,16 +127,12 @@ def verify_review(
 ) -> dict[str, Any]:
     """Validate review rows against a dataset and summarize the gate status."""
     if cohort not in COHORTS:
-        raise ValueError(
-            f"unsupported cohort {cohort!r}; expected one of {COHORTS}"
-        )
+        raise ValueError(f"unsupported cohort {cohort!r}; expected one of {COHORTS}")
 
     dataset_list = [dict(row) for row in dataset_rows]
     review_list = [dict(row) for row in review_rows]
     dataset_by_id = {
-        str(row.get("case_id")): row
-        for row in dataset_list
-        if not _is_blank(row.get("case_id"))
+        str(row.get("case_id")): row for row in dataset_list if not _is_blank(row.get("case_id"))
     }
 
     rows_by_case: dict[str, list[Mapping[str, Any]]] = {}
@@ -176,8 +167,7 @@ def verify_review(
                 {
                     "case_id": case_id,
                     "reason": (
-                        f"duplicate: case_id appears {len(rows)} times; "
-                        "none count as confirmed"
+                        f"duplicate: case_id appears {len(rows)} times; " "none count as confirmed"
                     ),
                 }
             )
@@ -252,13 +242,9 @@ def load_dataset_rows(path: str | Path) -> list[dict[str, Any]]:
             try:
                 row = json.loads(stripped)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"{path}:{line_no}: invalid JSON: {exc}"
-                ) from exc
+                raise ValueError(f"{path}:{line_no}: invalid JSON: {exc}") from exc
             if not isinstance(row, dict):
-                raise ValueError(
-                    f"{path}:{line_no}: expected JSON object"
-                )
+                raise ValueError(f"{path}:{line_no}: expected JSON object")
             rows.append(row)
     return rows
 
@@ -289,16 +275,12 @@ def _verify_dataset_hashes(dataset_rows: Iterable[Mapping[str, Any]]) -> list[st
         stored = row.get("content_hash")
         computed = recompute_content_hash(row)
         if _is_blank(stored) or stored != computed:
-            mismatches.append(
-                f"{case_id}: stored={stored!r} computed={computed!r}"
-            )
+            mismatches.append(f"{case_id}: stored={stored!r} computed={computed!r}")
     return mismatches
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Verify per-case human review artifacts."
-    )
+    parser = argparse.ArgumentParser(description="Verify per-case human review artifacts.")
     parser.add_argument("--dataset", required=True, help="Dataset JSONL path")
     parser.add_argument(
         "--review",

@@ -80,9 +80,7 @@ def _dispute_rows():
                 "expected_business_outcome": "evidenced",
             },
             "current_expected_route": "order_status",
-            "exact_human_adjudication_question": (
-                "Which read path is authoritative?"
-            ),
+            "exact_human_adjudication_question": ("Which read path is authoritative?"),
             "recommended_disposition": "ALIGN_DATASET",
         },
     ]
@@ -129,10 +127,7 @@ def test_candidate_fields_are_populated_when_enabled():
         assert row["candidate_fields_shown"] == "true"
         assert row["candidate_expected_route"] == source["expected_route"]
         assert row["candidate_expected_outcome"] == source["expected_business_outcome"]
-        assert (
-            row["candidate_recommended_disposition"]
-            == source["recommended_disposition"]
-        )
+        assert row["candidate_recommended_disposition"] == source["recommended_disposition"]
 
 
 def test_review_columns_are_always_empty():
@@ -254,12 +249,8 @@ def test_csv_round_trip_preserves_rows_hashes_and_empty_review_columns(tmp_path)
         csv_rows = list(csv.DictReader(handle))
 
     assert len(csv_rows) == len(dataset)
-    assert [row["case_id"] for row in csv_rows] == [
-        row["case_id"] for row in dataset
-    ]
-    assert [row["content_hash"] for row in csv_rows] == [
-        row["content_hash"] for row in dataset
-    ]
+    assert [row["case_id"] for row in csv_rows] == [row["case_id"] for row in dataset]
+    assert [row["content_hash"] for row in csv_rows] == [row["content_hash"] for row in dataset]
     for row in csv_rows:
         assert row["reviewer"] == ""
         assert row["verdict"] == ""

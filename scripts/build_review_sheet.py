@@ -153,9 +153,7 @@ def _load_dataset_rows(path: str | Path) -> list[dict[str, Any]]:
             try:
                 row = json.loads(stripped)
             except json.JSONDecodeError as exc:
-                raise ValueError(
-                    f"{path}:{line_no}: invalid JSON: {exc}"
-                ) from exc
+                raise ValueError(f"{path}:{line_no}: invalid JSON: {exc}") from exc
             if not isinstance(row, dict):
                 raise ValueError(f"{path}:{line_no}: expected JSON object")
             rows.append(row)
@@ -163,9 +161,7 @@ def _load_dataset_rows(path: str | Path) -> list[dict[str, Any]]:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        description="Build blank per-case human review sheets."
-    )
+    parser = argparse.ArgumentParser(description="Build blank per-case human review sheets.")
     parser.add_argument("--dataset", required=True, help="Dataset JSONL path")
     parser.add_argument(
         "--out",
@@ -194,9 +190,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     dataset_rows = _load_dataset_rows(args.dataset)
-    sheet_rows = build_sheet_rows(
-        dataset_rows, show_candidates=args.show_candidates
-    )
+    sheet_rows = build_sheet_rows(dataset_rows, show_candidates=args.show_candidates)
     write_sheet(sheet_rows, args.out)
     return 0
 
